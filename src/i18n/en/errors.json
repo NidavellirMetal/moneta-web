@@ -48,9 +48,10 @@
   "timeout": "Reading the file took too long.",
   "too_large": "The file is too large to read. Try a file with a shorter period.",
   "unsupported_type": "This file type is not accepted.",
-  "busy": "The server is busy. Try again.",
-  "internal_error": "The server failed to handle the request. Try again.",
-  "parser_unavailable": "The server cannot read files at the moment. Your file is still chosen; try again.",
+  "busy": "The server is busy.",
+  "internal_error": "The server failed to handle the request.",
+  "parser_unavailable": "The server cannot read files at the moment. Your file is still chosen.",
+  "retry_now": "Try again.",
   "retry_in_seconds": "Try again in {{count}} s.",
   "retry_in_minutes": "Try again in {{count}} min."
 }

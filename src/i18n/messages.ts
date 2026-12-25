@@ -68,15 +68,18 @@ interface Shown {
 /** A proxy answers some refusals itself, without a problem body. */
 const STATUS_CODES = new Map([[413, "body_too_large"]]);
 
+/** The same request can work a moment later. */
+const PASSING = new Set(["busy", "internal_error", "parser_unavailable"]);
+
 /**
  * Map a failure, or a bare problem `code`, onto the `errors` namespace. A code
- * this client does not know still names the HTTP status. A `Retry-After` adds
- * how long to wait.
+ * this client does not know still names the HTTP status. The advice to try
+ * again is one sentence at the end, with the time of a `Retry-After`.
  */
 export function errorText(instance: i18n, failure: string | Shown): string {
   const shown = typeof failure === "string" ? { code: failure } : failure;
-  const text = messageOf(instance, shown);
-  return shown.retryAfter === undefined ? text : `${text} ${waitText(instance, shown.retryAfter)}`;
+  const advice = adviceOf(instance, shown);
+  return advice === null ? messageOf(instance, shown) : `${messageOf(instance, shown)} ${advice}`;
 }
 
 function messageOf(instance: i18n, { code, status = 0 }: Shown): string {
@@ -88,6 +91,13 @@ function messageOf(instance: i18n, { code, status = 0 }: Shown): string {
     return instance.t("errors:unknown_status", { status });
   }
   return instance.t(ERROR_KEYS.unknown);
+}
+
+function adviceOf(instance: i18n, { code, retryAfter }: Shown): string | null {
+  if (retryAfter !== undefined) {
+    return waitText(instance, retryAfter);
+  }
+  return PASSING.has(code) ? instance.t("errors:retry_now") : null;
 }
 
 function waitText(instance: i18n, seconds: number): string {

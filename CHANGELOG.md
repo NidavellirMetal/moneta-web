@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A refused request says "Try again" once, not twice, when the server also names a time.
+
 - Ctrl, Cmd, Shift, or the middle button on a link of the navigation opens a tab.
 - The fields of a split, the pickers of Review, and the last column of the transactions have a name.
 - A date in a table no longer breaks over two lines.
