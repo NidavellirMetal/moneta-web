@@ -28,11 +28,13 @@ export interface Moment {
 }
 
 /** Amounts over time, four lines at most. Each line has its own dashes and its name at its end. */
-export function Lines({ text, moments, lines, onNavigate }: {
+export function Lines({ text, moments, lines, plain, onNavigate }: {
   readonly text: ChartText;
   readonly moments: readonly Moment[];
   /** One value for each moment. A fifth line is not drawn, but it is in the table. */
   readonly lines: readonly Line[];
+  /** The labels say which way the money goes, so the table shows no plus. */
+  readonly plain?: boolean | undefined;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
@@ -50,7 +52,7 @@ export function Lines({ text, moments, lines, onNavigate }: {
         <DataTable
           caption={text.title}
           scroll
-          columns={columnsOf(lines, t("kit.chart.period"))}
+          columns={columnsOf(lines, t("kit.chart.period"), plain)}
           rows={moments.map((moment, index) => ({ moment, index }))}
           rowId={(row) => row.moment.period}
         />
@@ -59,14 +61,14 @@ export function Lines({ text, moments, lines, onNavigate }: {
   );
 }
 
-function columnsOf(lines: readonly Line[], period: string): readonly Column<{ readonly moment: Moment; readonly index: number }>[] {
+function columnsOf(lines: readonly Line[], period: string, plain: boolean | undefined): readonly Column<{ readonly moment: Moment; readonly index: number }>[] {
   return [
     { id: "period", header: period, main: true, cell: (row) => row.moment.label },
     ...lines.map((line) => ({
       id: `line-${line.code}`,
       header: line.label,
       align: "end" as const,
-      cell: (row: { readonly index: number }) => <MoneyCell minor={line.values[row.index] ?? null} />,
+      cell: (row: { readonly index: number }) => <MoneyCell minor={line.values[row.index] ?? null} plain={plain} />,
     })),
   ];
 }

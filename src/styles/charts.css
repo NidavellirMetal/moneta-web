@@ -221,9 +221,9 @@
     height: 20px;
   }
 
-  /* Under 480 pixels a stack is one colour, so its legend would name nothing. `NARROW` is the same width. */
+  /* Under 480 pixels a stack is one colour, so its numbers would name nothing. `NARROW` is the same width. */
   @container (max-width: 479.98px) {
-    .legend:has(.fill) {
+    .legend > li:has(.fill) {
       display: none;
     }
   }

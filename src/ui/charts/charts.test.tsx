@@ -20,6 +20,7 @@ const OWN = { ...b, summary: "Casa pesa mais." };
 const EMPTY = { ...g, testId: "bars" };
 const SHOP = "Loja";
 const INCOME = "Receitas";
+const AVERAGE = "Média dos meses anteriores";
 
 const BARS: readonly Bar[] = [
   { code: "casa", label: "Casa", slot: 2, minor: 40000, averageMinor: 30000, href: "/transactions?category=c1" },
@@ -105,7 +106,7 @@ void test("a stack is worked as a whole and by its parts", async () => {
   const view = await renderWithLocale(<Columns text={TEXT.c} stacks={STACKS} series={SERIES} lineLabel={INCOME} onNavigate={() => undefined} />, "pt-PT");
   const plot = byRole(view.host, "group", "Despesas");
   const other = instance.t("kit.chart.other");
-  assert.deepEqual(allByRole(view.host, "listitem").map((item) => item.textContent), ["1Casa", "2Lazer", other]);
+  assert.deepEqual(allByRole(view.host, "listitem").map((item) => item.textContent), ["1Casa", "2Lazer", other, INCOME]);
   const [march, casa] = allByRole(plot, "link");
   assert.ok(march !== undefined && casa !== undefined);
   assert.equal(nameOf(march), `março de 2099, Total: ${euros(40300)}, Receitas: ${euros(90000)}`);
@@ -123,6 +124,24 @@ void test("a stack is worked as a whole and by its parts", async () => {
   await click(byRole(view.host, "button", instance.t("kit.chart.table")));
   assert.deepEqual(allByRole(view.host, "columnheader").map(nameOf), ["Período", "Total", "Receitas", "Casa", "Lazer", other]);
   assert.equal(allByRole(view.host, "row")[2]?.textContent.includes(instance.t("kit.money.missing")), true);
+  view.unmount();
+  sessionStorage.clear();
+});
+
+void test("a long list of bars opens on demand, and the legend names the tick", async () => {
+  const instance = await createI18n("pt-PT");
+  sessionStorage.clear();
+  const view = await renderWithLocale(<BarList text={TEXT.a} averageLabel={AVERAGE} first={1} bars={BARS} onNavigate={() => undefined} />, "pt-PT");
+  assert.deepEqual(allByRole(view.host, "listitem").map((item) => item.textContent), [AVERAGE]);
+  assert.deepEqual(allByRole(view.host, "link").length, 1);
+  const more = byRole(view.host, "button", instance.t("kit.chart.all", { count: 2 }));
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  await click(more);
+  assert.equal(allByRole(view.host, "link").length, 2);
+  await click(byRole(view.host, "button", instance.t("kit.chart.table")));
+  assert.equal(allByRole(view.host, "row").length, 3);
+  await click(byRole(view.host, "button", instance.t("kit.chart.fewer")));
+  assert.equal(allByRole(view.host, "row").length, 2);
   view.unmount();
   sessionStorage.clear();
 });

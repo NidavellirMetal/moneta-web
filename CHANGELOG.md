@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A trend says that spending is positive, and its table no longer marks spending as money in.
 - A category bar of the dashboard opens the lines of the same month, and the list says which category and month it shows.
 - A refused request says "Try again" once, not twice, when the server also names a time.
 - Ctrl, Cmd, Shift, or the middle button on a link of the navigation opens a tab.

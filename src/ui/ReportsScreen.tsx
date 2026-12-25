@@ -179,6 +179,11 @@ function AnnualView({ report }: { readonly report: AnnualReport }) {
   );
 }
 
+function nameOf(point: { readonly period: string } | undefined, locale: Locale): string {
+  return point === undefined ? "" : formatMonth(point.period, locale);
+}
+
+/** The engine turns the sign of a series, so money out is above zero. */
 function TrendView({
   report,
   path,
@@ -197,14 +202,20 @@ function TrendView({
       <TrendForm path={path} now={now} onNavigate={onNavigate} />
       {report.points.length === 0 ? <p data-testid={`${REPORTS}-empty`}>{t("report.none")}</p> : (
         <Lines
-          text={{ id: TREND, title: t("reports.trends"), empty: t("report.none") }}
+          plain
+          text={{
+            id: TREND,
+            title: t("reports.spending_title"),
+            summary: t("reports.spending_note", { from: nameOf(report.points[0], locale), to: nameOf(report.points.at(-1), locale) }),
+            empty: t("report.none"),
+          }}
           moments={report.points.map(({ period }) => ({
             period,
             short: monthName(period, locale, "short"),
             label: formatMonth(period, locale),
             testId: `${REPORTS}-point-${period}`,
           }))}
-          lines={[{ code: TREND, label: t("report.total"), slot: 1, values: report.points.map((point) => point.amountMinor) }]}
+          lines={[{ code: TREND, label: t("reports.spending"), slot: 1, values: report.points.map((point) => point.amountMinor) }]}
           onNavigate={onNavigate}
         />
       )}

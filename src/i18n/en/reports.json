@@ -12,6 +12,9 @@
     "dim_merchant": "Merchant",
     "key": "Key",
     "show": "Show",
+    "spending_title": "Spending by month",
+    "spending": "Spending",
+    "spending_note": "From {{from}} to {{to}}. Spending is positive. Income is below zero.",
     "status_reconciled": "Reconciled",
     "status_missing": "No matching line",
     "status_mismatch": "Amount differs"
