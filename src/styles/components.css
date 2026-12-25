@@ -377,7 +377,7 @@
   }
 
   .alert > p {
-    flex: 1 1 8rem;
+    flex: 1 1 7rem;
     color: var(--text);
   }
 
