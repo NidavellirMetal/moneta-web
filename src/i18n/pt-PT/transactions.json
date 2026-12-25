@@ -1,6 +1,7 @@
 {
   "txn": {
     "empty": "Sem movimentos registados.",
+    "no_result": "Nenhum movimento corresponde aos filtros.",
     "search": "Procurar",
     "date": "Data valor",
     "account": "Conta",

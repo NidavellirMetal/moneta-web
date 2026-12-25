@@ -80,7 +80,7 @@ void test("the dashboard shows the month and opens a category", async () => {
   const previous = view.host.querySelector("[data-testid='dash-prev']");
   assert.ok(previous instanceof HTMLButtonElement);
   act(() => { previous.click(); });
-  assert.deepEqual(visited, ["/transactions?category=c1", "/review", "/dashboard?month=2099-03"]);
+  assert.deepEqual(visited, ["/transactions?from=2099-04-01&to=2099-04-30&category=c1", "/review", "/dashboard?month=2099-03"]);
   view.unmount();
 });
 
@@ -115,7 +115,7 @@ void test("a missing pair and an empty month stay on the page", async () => {
   await settle();
   assert.equal(textByTestId(missing.host, "dash-transfer"), english.t("dash.transfer_missing"));
   const unknown = byRole(byRole(missing.host, "figure", english.t("dash.categories")), "link");
-  assert.equal(unknown.getAttribute("href"), "/transactions");
+  assert.equal(unknown.getAttribute("href"), "/transactions?from=2099-04-01&to=2099-04-30");
   missing.unmount();
   view.unmount();
 });

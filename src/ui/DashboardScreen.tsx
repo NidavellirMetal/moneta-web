@@ -11,7 +11,7 @@ import {
 import { dashSeries } from "../domain/dashSeries.ts";
 import { formatMinor, formatMonth, formatRate, type Locale } from "../domain/format.ts";
 import { monthName } from "../domain/period.ts";
-import { categoryHref } from "../domain/txnPath.ts";
+import { monthLinesHref } from "../domain/txnPath.ts";
 import { BarList } from "./charts/BarList.tsx";
 import { Columns } from "./charts/Columns.tsx";
 import { useLoad } from "./remote.ts";
@@ -90,10 +90,6 @@ function monthHref(month: string): string {
   return `/dashboard?month=${month}`;
 }
 
-function linesHref(id: string | undefined): string {
-  return id === undefined ? "/transactions" : categoryHref(id);
-}
-
 function Pending({
   dashboard,
   locale,
@@ -145,7 +141,7 @@ function CategoryChart({
         ...item,
         minor: row.amountMinor,
         averageMinor: row.averageMinor,
-        href: linesHref(categoryIds[row.code]),
+        href: monthLinesHref(dashboard.month, categoryIds[row.code]),
         testId: `dash-bar-${row.code}`,
       })))}
       onNavigate={onNavigate}

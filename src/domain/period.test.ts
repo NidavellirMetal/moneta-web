@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { inYear, isYear, monthChoices, monthName, movePeriod, yearChoices } from "./period.ts";
+import { inYear, isYear, monthChoices, monthDays, monthName, movePeriod, spanText, yearChoices } from "./period.ts";
 
 void test("a period moves by its own unit", () => {
   assert.equal(movePeriod("2099-12", 1), "2100-01");
@@ -28,4 +28,13 @@ void test("a month has a name in both languages", () => {
   assert.equal(monthName("2099-04", "pt-PT", "long"), "abril");
   assert.equal(monthName("2099-04", "en", "short"), "Apr");
   assert.equal(monthName("2099-S1", "en", "short"), "2099-S1");
+});
+
+void test("a month has its days, and a span of a whole month has its name", () => {
+  assert.deepEqual(monthDays("2096-02"), { from: "2096-02-01", to: "2096-02-29" });
+  assert.equal(spanText("2099-02-01", "2099-02-28", "pt-PT"), "fevereiro de 2099");
+  assert.equal(spanText("2099-02-01", "2099-03-31", "en"), "2099-02-01 – 2099-03-31");
+  assert.equal(spanText("2099-02-01", "", "en"), "2099-02-01 – …");
+  assert.equal(spanText("", "2099-02-28", "en"), "… – 2099-02-28");
+  assert.equal(spanText("", "", "en"), null);
 });

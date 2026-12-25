@@ -1,5 +1,5 @@
 import { shiftMonth } from "./dashboard.ts";
-import type { Locale } from "./format.ts";
+import { formatMonth, type Locale } from "./format.ts";
 
 const YEAR = /^\d{4}$/;
 const MONTH = /^(\d{4})-(\d{2})$/;
@@ -36,6 +36,21 @@ export function inYear(value: string, year: string, latest: string): string {
   }
   const moved = `${year}${value.slice(4)}`;
   return moved > latest && year === latest.slice(0, 4) ? latest : moved;
+}
+
+/** The first and the last day of a `YYYY-MM` month. */
+export function monthDays(month: string): { readonly from: string; readonly to: string } {
+  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
+}
+
+/** A whole month by its name, and any other span by its days. Null without a day. */
+export function spanText(from: string, to: string, locale: Locale): string | null {
+  const whole = monthDays(from.slice(0, 7));
+  if (from !== "" && whole.from === from && whole.to === to) {
+    return formatMonth(from.slice(0, 7), locale);
+  }
+  return from === "" && to === "" ? null : `${from || "…"} – ${to || "…"}`;
 }
 
 /** The name of a month alone, long for a menu and short for an axis. Another stamp stays as it is. */
