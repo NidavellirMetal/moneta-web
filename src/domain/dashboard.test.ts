@@ -57,9 +57,9 @@ void test("a dashboard month is read and a bad body is refused", () => {
 });
 
 void test("a month without money is quiet, and a ledger without anything is new", () => {
-  const state = (body: Readonly<Record<string, unknown>>) => {
+  const state = (body: Readonly<Record<string, unknown>>, latest = "2099-04") => {
     const board = readDashboard({ month: "2099-04", ...body });
-    return board === null ? null : dashboardState(board);
+    return board === null ? null : dashboardState(board, latest);
   };
   assert.equal(state(document), "full");
   assert.equal(state({ cashback_minor: 5 }), "full");
@@ -68,6 +68,7 @@ void test("a month without money is quiet, and a ledger without anything is new"
   assert.equal(state({ months: [{ period: "2099-03", income_minor: 1, categories: [] }] }), "quiet");
   assert.equal(state({ months: document.months.map((row) => ({ ...row, income_minor: 0 })) }), "quiet");
   assert.equal(state({ months: [{ period: "2099-03", income_minor: 0, categories: [] }] }), "new");
+  assert.equal(state({}, "2099-05"), "quiet");
 });
 
 void test("the largest category comes first, and none is left without spending", () => {

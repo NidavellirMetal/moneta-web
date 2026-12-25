@@ -343,3 +343,23 @@ void test("a switch says which of its buttons is on", async () => {
   assert.equal(descriptionOf(group), "");
   view.unmount();
 });
+
+/** A page that moves its own period. */
+function Moving() {
+  const [month, setMonth] = useState("2099-03");
+  const go = (path: string) => { setMonth(path.slice(1)); };
+  return <MonthPicker value={month} latest="2099-04" href={(period) => `/${period}`} onNavigate={go} />;
+}
+
+void test("the last step forward keeps the focus where it was", async () => {
+  const instance = await createI18n("en");
+  const view = await renderWithLocale(<Moving />, "en");
+  const next = byRole(view.host, "link", instance.t("kit.period.next_month"));
+  act(() => { next.focus(); });
+  await click(next);
+  assert.equal(next.getAttribute("aria-disabled"), "true");
+  assert.ok(document.activeElement === next);
+  await click(next);
+  assert.equal(byRole(view.host, "combobox", instance.t("kit.period.month")).querySelector("option:checked")?.textContent, "April");
+  view.unmount();
+});

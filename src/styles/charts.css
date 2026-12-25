@@ -210,6 +210,10 @@
     border-radius: var(--radius-sm);
   }
 
+  .legend > :only-child {
+    grid-column: 1 / -1;
+  }
+
   .legend > .legend-on {
     background: var(--accent-soft);
     font-weight: var(--weight-bold);

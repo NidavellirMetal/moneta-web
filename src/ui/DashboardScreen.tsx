@@ -52,19 +52,20 @@ export function DashboardScreen({
 }) {
   const { t } = useTranslation();
   const month = dashboardMonthFrom(path, now);
+  const latest = dashboardMonth(now);
   const read = useCallback(() => actions.load(month), [actions, month]);
   const loaded = useLoad(read);
   const what = t("dash.what");
   return (
     <>
-      <MonthPicker value={month} latest={dashboardMonth(now)} href={monthHref} testId={MONTH} onNavigate={onNavigate} />
+      <MonthPicker value={month} latest={latest} href={monthHref} testId={MONTH} onNavigate={onNavigate} />
       <Pending board={loaded.value?.dashboard ?? null} onNavigate={onNavigate} />
       {loaded.value === null
         ? <Waiting prefix={DASH} what={what} failure={loaded.failure} onRetry={loaded.reload} />
         : (
           <>
             <Reloaded prefix={DASH} what={what} load={loaded} />
-            <Board bundle={loaded.value} onNavigate={onNavigate} />
+            <Board bundle={loaded.value} latest={latest} onNavigate={onNavigate} />
           </>
         )}
     </>
@@ -96,12 +97,13 @@ function Pending({ board, onNavigate }: { readonly board: Dashboard | null; read
 }
 
 /** Beside each other on a wide page. On a phone the order goes from what matters most. */
-function Board({ bundle, onNavigate }: { readonly bundle: DashboardBundle; readonly onNavigate: (path: string) => void }) {
+function Board({ bundle, latest, onNavigate }: { readonly bundle: DashboardBundle; readonly latest: string; readonly onNavigate: (path: string) => void }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const wide = useMedia(WIDE);
   const { dashboard: board, categories } = bundle;
-  if (dashboardState(board) === "new") {
+  const state = dashboardState(board, latest);
+  if (state === "new") {
     return <EmptyState testId={EMPTY} text={t("dash.empty")} action={<ButtonLink href="/import" variant="primary" onNavigate={onNavigate}>{t("nav.import")}</ButtonLink>} />;
   }
   const series = dashSeries(board, categories, locale);
@@ -111,7 +113,7 @@ function Board({ bundle, onNavigate }: { readonly bundle: DashboardBundle; reado
       {wide ? null : <TransferLine board={board} onNavigate={onNavigate} />}
       <div className="board">
         <div className="board-main">
-          <CategoryChart board={board} series={series} categories={categories} first={wide ? undefined : FIRST} onNavigate={onNavigate} />
+          <CategoryChart board={board} series={series} categories={categories} quiet={state === "quiet"} first={wide ? undefined : FIRST} onNavigate={onNavigate} />
           <MonthChart board={board} series={series} onNavigate={onNavigate} />
         </div>
         <div className="board-side">
@@ -125,10 +127,12 @@ function Board({ bundle, onNavigate }: { readonly bundle: DashboardBundle; reado
   );
 }
 
-function CategoryChart({ board, series, categories, first, onNavigate }: {
+function CategoryChart({ board, series, categories, quiet, first, onNavigate }: {
   readonly board: Dashboard;
   readonly series: readonly Series[];
   readonly categories: readonly TaxCategory[];
+  /** The month has no line at all, and not only no spending. */
+  readonly quiet: boolean;
   readonly first: number | undefined;
   readonly onNavigate: (path: string) => void;
 }) {
@@ -138,7 +142,7 @@ function CategoryChart({ board, series, categories, first, onNavigate }: {
   const ids = new Map(categories.map((row) => [row.code, row.id]));
   return (
     <BarList
-      text={{ ...CATEGORIES, title: t("dash.categories"), empty: dashboardState(board) === "quiet" ? t("dash.no_result", { month }) : t("dash.no_expenses", { month }) }}
+      text={{ ...CATEGORIES, title: t("dash.categories"), empty: quiet ? t("dash.no_result", { month }) : t("dash.no_expenses", { month }) }}
       averageLabel={t("dash.average")}
       first={first}
       bars={rankedCategories(board).map((row) => ({

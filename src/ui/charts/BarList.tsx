@@ -48,7 +48,7 @@ export function BarList({ text, bars, of, averageLabel, first = bars.length, onN
       draw={(width) => drawBars(shown, width, locale, average)}
       legend={hasAverage(bars) ? [{ ...TICK, label: averageLabel ?? average }] : []}
       onNavigate={onNavigate}
-      table={<DataTable caption={text.title} columns={columnsOf(bars, of ?? t("kit.chart.category"), t("kit.chart.amount"), average)} rows={shown} rowId={(bar) => bar.code} />}
+      table={<DataTable caption={text.title} scroll columns={columnsOf(bars, of ?? t("kit.chart.category"), t("kit.chart.amount"), average)} rows={shown} rowId={(bar) => bar.code} />}
       footer={bars.length > first ? <More open={open} count={bars.length} onChange={setOpen} /> : null}
     />
   );

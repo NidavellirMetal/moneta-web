@@ -109,13 +109,17 @@ export function readDashboard(value: unknown): Dashboard | null {
 /** A new ledger, a month without anything, or a month to show. */
 export type DashboardState = "new" | "quiet" | "full";
 
-/** What there is to show. Lines that wait are something, but they are in no total. */
-export function dashboardState(board: Dashboard): DashboardState {
+/**
+ * What there is to show. Lines that wait are something, but they are in no
+ * total. The report ends at its month, so an old one cannot say that the
+ * ledger is new. Only the `latest` month can.
+ */
+export function dashboardState(board: Dashboard, latest: string): DashboardState {
   if (hasMoney(board) || board.pendingCount > 0) {
     return "full";
   }
   const earlier = board.imports.length > 0 || board.months.some((month) => month.incomeMinor !== 0 || month.categories.length > 0);
-  return earlier ? "quiet" : "new";
+  return earlier || board.month < latest ? "quiet" : "new";
 }
 
 function hasMoney(board: Dashboard): boolean {

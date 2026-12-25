@@ -111,7 +111,7 @@ export function TransferLine({ board, onNavigate }: Part) {
       rows={[text]}
       rowId={() => TRANSFER}
       rowHref={() => href}
-      face={(title) => ({ title, end: provisional ?? undefined, detail: until ?? undefined })}
+      face={(title) => ({ title, end: provisional ?? undefined, detail: [t("nav.joint"), until ?? ""].filter((part) => part !== "").join(" · ") })}
       testId={TRANSFER}
       onNavigate={onNavigate}
     />
