@@ -173,14 +173,16 @@ export function pluralGaps(leaves: readonly Leaf[]): readonly string[] {
 }
 
 function mentioned(leaf: Leaf, corpus: string): boolean {
-  const qualified = `${leaf.ns}:${leaf.key}`;
+  // The source asks for the word, and the count chooses its form.
+  const key = leaf.key.replace(/_(?:one|other)$/u, "");
+  const qualified = `${leaf.ns}:${key}`;
   if (corpus.includes(`"${qualified}"`) || corpus.includes(`'${qualified}'`)) {
     return true;
   }
   if (leaf.ns !== "common") {
     return false;
   }
-  return corpus.includes(`"${leaf.key}"`) || corpus.includes(`'${leaf.key}'`);
+  return corpus.includes(`"${key}"`) || corpus.includes(`'${key}'`);
 }
 
 /** Keys that no TypeScript source quotes. */

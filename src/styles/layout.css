@@ -168,6 +168,45 @@
     min-width: 0;
   }
 
+  /* The period of a page stands at the end of the title line, when both fit. */
+  @media (min-width: 640px) {
+    main > h1:has(~ .period) {
+      flex: 1 1 0;
+    }
+
+    main > .period {
+      flex: 0 0 auto;
+    }
+  }
+
+  /* The charts beside the cards that need less width. */
+  .board,
+  .board-main,
+  .board-side {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .board-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board-side {
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  }
+
+  @media (min-width: 1100px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+
+    .board-side {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   main > *,
   main :is(section, form) > :not(button, a, label, select, input),
   main div:not([class]) > :is(section, form, table, ul, ol, dl, div, nav) {

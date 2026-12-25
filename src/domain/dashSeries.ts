@@ -1,17 +1,17 @@
 import { slotOf, type Series } from "./chartOptions.ts";
 import type { Dashboard } from "./dashboard.ts";
 import type { Locale } from "./format.ts";
+import type { TaxCategory } from "./taxonomy.ts";
 import { labelText } from "./txnRead.ts";
 
 /**
- * The categories of the dashboard in the order of the catalog, each with its
- * colour. The report does not say which categories of the catalog are expenses,
- * so only one that it holds takes a slot.
+ * The expense categories in their fixed order, each with its colour, also one
+ * that this month does not have. So a category keeps its colour in every month.
  */
-export function dashSeries(dashboard: Dashboard, catalog: readonly string[], locale: Locale): readonly Series[] {
-  const labels = new Map(dashboard.categories.map((row) => [row.code, labelText(row.label, locale)]));
-  const used = new Set([...labels.keys(), ...dashboard.months.flatMap((month) => month.categories.map((item) => item.code))]);
-  const rest = [...used].filter((code) => !catalog.includes(code)).sort();
-  const order = [...catalog.filter((code) => used.has(code)), ...rest];
-  return order.map((code) => ({ code, label: labels.get(code) ?? code, slot: slotOf(order, code) }));
+export function dashSeries(dashboard: Dashboard, catalog: readonly TaxCategory[], locale: Locale): readonly Series[] {
+  const known = catalog.filter((row) => row.kind === "expense").sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code));
+  const labels = new Map([...dashboard.categories, ...known].map((row) => [row.code, labelText(row.label, locale)]));
+  const used = [...dashboard.categories, ...dashboard.months.flatMap((month) => month.categories)].map((row) => row.code);
+  const order = [...new Set([...known.map((row) => row.code), ...used.sort()])];
+  return order.map((code) => ({ code, label: labels.get(code) || code, slot: slotOf(order, code) }));
 }

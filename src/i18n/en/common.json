@@ -68,6 +68,10 @@
     "retry": "Try again",
     "wait": "Not available yet."
   },
+  "state": {
+    "loading": "Loading {{what}}",
+    "error": "Could not load {{what}}."
+  },
   "session": {
     "expired": "Your session ended. Sign in again."
   },
