@@ -32,21 +32,7 @@ export interface ReviewCard {
   readonly skipReason?: string;
 }
 
-/** The queue and which group is on screen. */
-export interface ReviewState {
-  readonly cards: readonly ReviewCard[];
-  readonly index: number;
-}
-
 export type ReviewCommand = "next" | "prev" | "confirm" | "duplicate" | "not_ours";
-
-export type ReviewEvent =
-  | { readonly type: "next" }
-  | { readonly type: "prev" }
-  | { readonly type: "drop" }
-  | { readonly type: "replace"; readonly card: ReviewCard }
-  | { readonly type: "scope"; readonly index: number; readonly scopeCode: string; readonly id?: string }
-  | { readonly type: "category"; readonly index: number; readonly categoryCode: string; readonly id?: string };
 
 const HASH = 64;
 
@@ -91,35 +77,6 @@ export function heads(cards: readonly ReviewCard[]): readonly ReviewCard[] {
   return found;
 }
 
-/** Check or clear a whole confirmation group. */
-export function toggleIds(cards: readonly ReviewCard[], selected: ReadonlySet<string>, id: string): ReadonlySet<string> {
-  const members = groupIds(cards, id);
-  const next = new Set(selected);
-  const on = members.length > 0 && members.every((item) => next.has(item));
-  for (const item of members) {
-    if (on) {
-      next.delete(item);
-    } else {
-      next.add(item);
-    }
-  }
-  return next;
-}
-
-/** High-confidence rows on this page, plus the rest of each of their groups. */
-export function selectHigh(cards: readonly ReviewCard[]): readonly string[] {
-  const chosen = new Set<string>();
-  for (const card of cards) {
-    if (card.band !== "high") {
-      continue;
-    }
-    for (const id of groupIds(cards, card.id)) {
-      chosen.add(id);
-    }
-  }
-  return cards.filter((item) => chosen.has(item.id)).map((item) => item.id);
-}
-
 /** The selected rows, in page order. */
 export function chosenCards(cards: readonly ReviewCard[], ids: ReadonlySet<string>): readonly ReviewCard[] {
   return cards.filter((item) => ids.has(item.id));
@@ -132,12 +89,6 @@ export function selectionReady(cards: readonly ReviewCard[], ids: ReadonlySet<st
     return false;
   }
   return chosen.every((item) => canConfirm(item) && groupIds(cards, item.id).every((id) => ids.has(id)));
-}
-
-/** Drop the rows a bulk confirm registered. */
-export function dropIds(state: ReviewState, ids: ReadonlySet<string>): ReviewState {
-  const cards = state.cards.filter((item) => !ids.has(item.id));
-  return { cards, index: clamp(state.index, heads(cards).length) };
 }
 
 /** Every id decided with this row. A row without a group is alone. */
@@ -198,23 +149,6 @@ export function reviewCommand(key: string, tag: string): ReviewCommand | null {
   return COMMANDS[key] ?? null;
 }
 
-/** Apply one queue event. The index stays inside the visible groups. */
-export function reduceReview(state: ReviewState, event: ReviewEvent): ReviewState {
-  if (event.type === "next") {
-    return move(state, 1);
-  }
-  if (event.type === "prev") {
-    return move(state, -1);
-  }
-  if (event.type === "drop") {
-    return dropGroup(state);
-  }
-  if (event.type === "replace") {
-    return replace(state, event.card);
-  }
-  return edit(state, event);
-}
-
 /** Pending rows. A row without an id is dropped. */
 export function readReviewPage(value: unknown, status = "pending"): readonly ReviewCard[] {
   const body = record(value);
@@ -231,17 +165,28 @@ export function readReviewPage(value: unknown, status = "pending"): readonly Rev
   return found;
 }
 
-/** Pending count for one batch, or for every batch when the id is empty. */
-export function batchPending(value: unknown, batchId: string): number {
-  const body = record(value);
-  if (body === null || !Array.isArray(body.batches)) {
-    return 0;
+/**
+ * A label change of a purchase. A fee decided with it takes the same label when
+ * both have one part, because the engine does not propose the fee again.
+ */
+export function withGroupLabel(
+  cards: readonly ReviewCard[],
+  card: ReviewCard,
+  index: number,
+  field: "scopeCode" | "categoryCode",
+  code: string,
+): readonly ReviewCard[] {
+  const changed = withLabel(card, index, field, code);
+  if (card.parts.length !== 1 || card.groupId === null) {
+    return [changed];
   }
-  let total = 0;
-  for (const item of body.batches) {
-    total += batchCount(item, batchId);
-  }
-  return total;
+  const fees = cards.filter((item) => item.id !== card.id && item.groupId === card.groupId && item.parts.length === 1);
+  return [changed, ...fees.map((fee) => withLabel(fee, 0, field, code))];
+}
+
+/** The card with one label of one part changed. */
+function withLabel(card: ReviewCard, index: number, field: "scopeCode" | "categoryCode", code: string): ReviewCard {
+  return { ...card, parts: card.parts.map((part, at) => at === index ? { ...part, [field]: code } : part) };
 }
 
 /** The label for a code, or the code when the catalog has no row. */
@@ -292,57 +237,6 @@ function sum(parts: readonly ReviewPart[]): number {
     total += part.amountMinor;
   }
   return total;
-}
-
-function move(state: ReviewState, step: number): ReviewState {
-  return { ...state, index: clamp(state.index + step, heads(state.cards).length) };
-}
-
-function dropGroup(state: ReviewState): ReviewState {
-  const card = heads(state.cards)[state.index];
-  if (card === undefined) {
-    return state;
-  }
-  const ids = new Set(groupIds(state.cards, card.id));
-  const cards = state.cards.filter((item) => !ids.has(item.id));
-  return { cards, index: clamp(state.index, heads(cards).length) };
-}
-
-function replace(state: ReviewState, card: ReviewCard): ReviewState {
-  return { ...state, cards: state.cards.map((item) => item.id === card.id ? card : item) };
-}
-
-function focused(state: ReviewState, id: string | undefined): ReviewCard | undefined {
-  if (id === undefined) {
-    return heads(state.cards)[state.index];
-  }
-  return state.cards.find((item) => item.id === id);
-}
-
-function edit(state: ReviewState, event: Extract<ReviewEvent, { type: "scope" | "category" }>): ReviewState {
-  const card = focused(state, event.id);
-  if (card === undefined) {
-    return state;
-  }
-  const parts = card.parts.map((part, index) => index === event.index ? edited(part, event) : part);
-  return replace(state, { ...card, parts });
-}
-
-function edited(part: ReviewPart, event: Extract<ReviewEvent, { type: "scope" | "category" }>): ReviewPart {
-  if (event.type === "scope") {
-    return { ...part, scopeCode: event.scopeCode };
-  }
-  return { ...part, categoryCode: event.categoryCode };
-}
-
-function clamp(index: number, total: number): number {
-  if (total <= 0 || index < 0) {
-    return 0;
-  }
-  if (index >= total) {
-    return total - 1;
-  }
-  return index;
 }
 
 function readCard(value: unknown, status: string): ReviewCard | null {
@@ -427,6 +321,19 @@ function bandOf(value: unknown): ConfidenceBand {
     return value;
   }
   return "";
+}
+
+/** Pending count for one batch, or for every batch when the id is empty. */
+export function batchPending(value: unknown, batchId: string): number {
+  const body = record(value);
+  if (body === null || !Array.isArray(body.batches)) {
+    return 0;
+  }
+  let total = 0;
+  for (const item of body.batches) {
+    total += batchCount(item, batchId);
+  }
+  return total;
 }
 
 function batchCount(value: unknown, batchId: string): number {

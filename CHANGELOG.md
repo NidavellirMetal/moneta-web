@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `busy`, `parser_unavailable`, and `internal_error` have their own messages, and a `Retry-After` says how long to wait. A busy upload offers Retry after that time and never sends the file again by itself.
 - A confirm of a grouped line names the other members of the group, for engines that have groups.
 - A revert says how many links to other lines it removed and how many lines of other imports went back to Review.
+- Review has three lists: high confidence, to decide, and put aside. Each tab says how many lines are loaded.
+- High confidence is a table grouped by label or by date. "Select this list" ticks up to 200 complete lines and never cuts a group. A possible duplicate, a default scope, or an unsaved edit has no box and a "Decide" button.
+- A line put aside can be restored, at once or from its list.
+- A fee takes the scope or category chosen for its purchase.
 
 ### Fixed
 

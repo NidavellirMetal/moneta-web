@@ -10,7 +10,7 @@ import { ImportScreen } from "../ui/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/ReportsScreen.tsx";
-import { ReviewScreen } from "../ui/ReviewScreen.tsx";
+import { ReviewScreen } from "../ui/review/ReviewScreen.tsx";
 import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { RunScreen } from "../ui/RunScreen.tsx";
@@ -81,7 +81,7 @@ const TRANSACTIONS: Shared = {
 const REVIEW: Shared = {
   group: "daily",
   labelKey: "nav.review",
-  render: (page) => <ReviewScreen path={page.path} actions={page.actions.reviewing} />,
+  render: (page) => <ReviewScreen path={page.path} actions={page.actions.reviewing} onNavigate={page.onNavigate} />,
 };
 const IMPORT: Shared = {
   group: "daily",

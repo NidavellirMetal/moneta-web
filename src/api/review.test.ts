@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ReviewCard } from "../domain/review.ts";
-import { changedCard, confirmCard, confirmMany, loadReview, reviewActions, saveCard, skipCards } from "./review.ts";
+import { changedCard, confirmCard, confirmMany, loadCatalog, loadPage, reopenRow, reviewActions, saveCard, skipCards } from "./review.ts";
 import { answer, apiReturning, fakeApi, record, type Seen } from "../test/api.ts";
 
 const hash = "a".repeat(64);
@@ -45,14 +45,47 @@ function client(status: number, data: unknown) {
   return apiReturning(status, data);
 }
 
-void test("a review page follows the first problem", async () => {
-  const loaded = await loadReview(client(200, { items: [line], batches: [{ batch_id: "b1", count: 1 }], next_cursor: null }), "");
-  assert.equal("cards" in loaded ? loaded.cards[0]?.description : "", "COMPRA LOJA CASA");
-  assert.equal("pending" in loaded ? loaded.pending : -1, 1);
-  const filtered = await loadReview(client(200, { items: [], batches: [{ batch_id: "b1", count: 4 }] }), "b1");
-  assert.equal("pending" in filtered ? filtered.pending : -1, 4);
-  const refused = await loadReview(client(401, { code: "unauthenticated" }), "");
-  assert.equal("code" in refused ? refused.code : "", "unauthenticated");
+/** Answer each list request by its band, and record the query. */
+function rows(queries: string[], byBand: Readonly<Record<string, unknown>>) {
+  return fakeApi((request) => {
+    const query = new URL(request.url).searchParams;
+    queries.push(`${query.get("status") ?? ""}:${query.get("confidence_band") ?? ""}:${query.get("cursor") ?? ""}:${query.get("batch_id") ?? ""}`);
+    return answer(200, byBand[query.get("confidence_band") ?? ""] ?? { items: [] });
+  });
+}
+
+void test("a list asks for one band at a time and goes past an empty one", async () => {
+  const queries: string[] = [];
+  const api = rows(queries, { low: { items: [{ ...line, confidence_band: "low" }], next_cursor: "n1" } });
+  const first = await loadPage(api, "b1", "decide", null);
+  assert.ok("rows" in first);
+  assert.deepEqual(first.rows.map((row) => row.id), ["line"]);
+  assert.equal(first.next, "1|n1");
+  assert.deepEqual(queries, ["pending:medium::b1", "pending:low::b1"]);
+  const last = await loadPage(api, "b1", "decide", first.next);
+  assert.ok("rows" in last);
+  assert.equal(last.next, null);
+  assert.equal(queries.at(-1), "pending:low:n1:b1");
+});
+
+void test("the lines put aside are the skipped ones, and a refusal is returned", async () => {
+  const queries: string[] = [];
+  const aside = await loadPage(rows(queries, { "": { items: [{ ...line, status: "skipped", skip_reason: "not_ours" }] } }), "", "aside", null);
+  assert.ok("rows" in aside);
+  assert.equal(aside.rows[0]?.skipReason, "not_ours");
+  assert.deepEqual(queries, ["skipped:::"]);
+  const failed = await loadPage(client(401, { code: "unauthenticated" }), "", "high", null);
+  assert.equal("code" in failed ? failed.code : "", "unauthenticated");
+});
+
+void test("the catalog is the scopes and the categories, and a restore reopens the row", async () => {
+  const catalog = await loadCatalog(client(200, { items: [{ id: "s1", code: "conjunta", label: { pt: "Conjunta", en: "Joint" } }] }));
+  assert.equal("scopes" in catalog ? catalog.scopes[0]?.code : "", "conjunta");
+  const failed = await loadCatalog(client(401, { code: "unauthenticated" }));
+  assert.equal("code" in failed ? failed.code : "", "unauthenticated");
+  const seen: Seen[] = [];
+  assert.deepEqual(await reopenRow(record(client(200, { ...line }), seen), "line"), { ok: true });
+  assert.equal(seen.length, 1);
 });
 
 void test("confirm, skip, and save follow the response", async () => {
@@ -76,8 +109,8 @@ void test("confirm, skip, and save follow the response", async () => {
   const refused = await saveCard(client(422, { code: "invalid_body" }), card());
   assert.equal("code" in refused ? refused.code : "", "invalid_body");
   const wired = reviewActions(client(200, { items: [], batches: [] }));
-  const page = await wired.load("");
-  assert.equal("cards" in page ? page.cards.length : -1, 0);
+  const page = await wired.page("", "high", null);
+  assert.equal("rows" in page ? page.rows.length : -1, 0);
 });
 
 void test("a bulk confirm sends the summary the dialog showed", async () => {
@@ -112,6 +145,6 @@ void test("a grouped confirm names every other member with its own hash", async 
 
 void test("a member that is no longer pending is not in the queue", async () => {
   const items = [{ ...line, status: "pending", group_id: "g1" }, { ...line, id: "old", status: "confirmed", group_id: "g1" }];
-  const loaded = await loadReview(client(200, { items, batches: [] }), "");
-  assert.deepEqual("cards" in loaded ? loaded.cards.map((item) => item.id) : [], ["line"]);
+  const loaded = await loadPage(client(200, { items }), "", "high", null);
+  assert.deepEqual("rows" in loaded ? loaded.rows.map((item) => item.id) : [], ["line"]);
 });
