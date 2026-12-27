@@ -14,10 +14,13 @@ import {
   type CashReport,
   type CodedChoice,
 } from "../domain/extra.ts";
-import { formatMinor, parseMinor, type Locale } from "../domain/format.ts";
+import { formatDay, formatMinor, parseMinor, type Locale } from "../domain/format.ts";
 import { reportWindow, type ReportWindow } from "../domain/household.ts";
 import { labelText } from "../domain/txnRead.ts";
-import type { Failure } from "../api/outcome.ts";
+import { preventThen } from "../app/actions.ts";
+import { Button } from "./kit/Button.tsx";
+import { Dialog } from "./kit/Dialog.tsx";
+import { useLocale } from "./kit/useLocale.ts";
 import { YearSpan } from "./ReportChrome.tsx";
 import { useAction, useLoad } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
@@ -25,6 +28,8 @@ import { MoneyInput } from "./MoneyInput.tsx";
 
 const CASH = "cash";
 const BLANK = "";
+const AGAIN = "cash-again";
+const DUPLICATE = "duplicate_line";
 
 /** Cash months, lines, and a form whose save is the confirmation. */
 export function CashScreen({
@@ -52,7 +57,7 @@ export function CashScreen({
         span={{ from, to, group }}
         now={now}
         onNavigate={onNavigate}
-        onSave={(body) => actions.saveCash(body)}
+        onSave={actions.saveCash}
         onSaved={loaded.reload}
       />
     </>
@@ -71,7 +76,7 @@ function CashView({
   readonly span: ReportWindow;
   readonly now: Date;
   readonly onNavigate: (path: string) => void;
-  readonly onSave: (body: CashBody) => Promise<Failure | null>;
+  readonly onSave: ExtraActions["saveCash"];
   readonly onSaved: () => void;
 }) {
   return (
@@ -130,7 +135,7 @@ function CashForm({
 }: {
   readonly page: CashPage;
   readonly now: Date;
-  readonly onSave: (body: CashBody) => Promise<Failure | null>;
+  readonly onSave: ExtraActions["saveCash"];
   readonly onSaved: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -153,22 +158,20 @@ function CashForm({
     scopeCode,
     categoryCode,
   });
+  const [asking, setAsking] = useState(false);
+  const save = (again: boolean) => {
+    if (body !== null) {
+      saving.run(() => onSave(body, again), () => {
+        rememberScope(localStorage, scopeCode);
+        setDescription(BLANK);
+        setAmount(BLANK);
+        setAsking(false);
+        onSaved();
+      }, (failure) => { setAsking(failure.code === DUPLICATE); });
+    }
+  };
   return (
-    <form
-      data-testid={`${CASH}-form`}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (body === null) {
-          return;
-        }
-        saving.run(() => onSave(body), () => {
-          rememberScope(localStorage, scopeCode);
-          setDescription(BLANK);
-          setAmount(BLANK);
-          onSaved();
-        });
-      }}
-    >
+    <form data-testid={`${CASH}-form`} onSubmit={preventThen(() => { save(false); })}>
       <AccountSelect accounts={page.catalog.accounts} accountId={accountId} onChange={setAccountId} />
       <label>
         {t("cash.date")}
@@ -198,9 +201,33 @@ function CashForm({
         locale={locale}
         onChange={setCategoryCode}
       />
-      <Alert testId={`${CASH}-save-error`} failure={saving.failure} />
+      <Alert testId={`${CASH}-save-error`} failure={asking ? null : saving.failure} />
       <button data-testid={`${CASH}-save`} type="submit" disabled={body === null || saving.busy}>{t("cash.save")}</button>
+      {asking && body !== null ? <Again body={body} busy={saving.busy} onClose={() => { setAsking(false); }} onSave={() => { save(true); }} /> : null}
     </form>
+  );
+}
+
+/** Two equal purchases on one day are possible, and so is a line that was typed twice. */
+function Again({ body, busy, onClose, onSave }: {
+  readonly body: CashBody;
+  readonly busy: boolean;
+  readonly onClose: () => void;
+  readonly onSave: () => void;
+}) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  return (
+    <Dialog
+      title={t("cash.again_title")}
+      description={t("cash.again_text")}
+      testId={AGAIN}
+      busy={busy}
+      onClose={onClose}
+      actions={<Button variant="primary" busy={busy} onClick={onSave}>{t("cash.again")}</Button>}
+    >
+      <p>{[formatDay(body.value_date, locale), body.description, formatMinor(body.amount_minor, locale)].join(" · ")}</p>
+    </Dialog>
   );
 }
 

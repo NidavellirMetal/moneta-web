@@ -13,7 +13,7 @@ import { useLocale } from "../kit/useLocale.ts";
 import { useLoad } from "../remote.ts";
 import { Reloaded, Waiting } from "../Remote.tsx";
 import { SplitEditor } from "../SplitEditor.tsx";
-import { isKind, KINDS } from "./labels.ts";
+import { isKind, KINDS, personName } from "./labels.ts";
 import { Links } from "./Links.tsx";
 import { Notes } from "./Notes.tsx";
 import { History, Parts } from "./Parts.tsx";
@@ -117,7 +117,7 @@ function Sections({ line, editing, onEditing, onSaved, onLinked, ...props }: Lin
       <Links line={line} onChanged={onLinked} {...props} />
       <Notes line={line} actions={actions} onSaved={onSaved} />
       <Origin line={line} catalog={catalog} />
-      <History events={line.audit} me={me} />
+      <History events={line.audit} catalog={catalog} me={me} />
     </>
   );
 }
@@ -125,7 +125,8 @@ function Sections({ line, editing, onEditing, onSaved, onLinked, ...props }: Lin
 function Summary({ line, catalog, me }: { readonly line: TxnDetail; readonly catalog: TxnCatalog; readonly me: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const by = line.confirmedBy === me ? t("txn.confirmed_you", { at: formatInstant(line.confirmedAt, locale) }) : t("txn.confirmed_else", { at: formatInstant(line.confirmedAt, locale) });
+  const at = formatInstant(line.confirmedAt, locale);
+  const by = line.confirmedBy === me ? t("txn.confirmed_you", { at }) : t("txn.confirmed_by", { name: personName(catalog, line.confirmedBy) ?? t("txn.someone"), at });
   return (
     <div className="line-sum">
       <p className="line-text" data-testid="txn-description">{line.description}</p>

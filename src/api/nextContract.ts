@@ -33,6 +33,9 @@ interface BulkBody {
 
 /** The routes and the bodies that the vendored contract does not have. */
 interface NextPaths {
+  "/api/v1/users": {
+    get: { parameters: { query?: { limit?: number; cursor?: string } }; responses: Answers };
+  };
   "/api/v1/categories/{category_id}/subcategories": {
     get: { parameters: { path: { category_id: string }; query?: { limit?: number; cursor?: string } }; responses: Answers };
   };
@@ -44,6 +47,11 @@ interface NextPaths {
 /** The same client with the routes of the next contract. */
 export function nextApi(api: Client<paths>): Client<NextPaths> {
   return api;
+}
+
+/** The body of a cash line that the person registers although an equal one is there. */
+export function withDuplicate<Body extends object>(body: Body): Body & { readonly allow_duplicate: true } {
+  return { ...body, allow_duplicate: true };
 }
 
 /** A subcategory of one category. */

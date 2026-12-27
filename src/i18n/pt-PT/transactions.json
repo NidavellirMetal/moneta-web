@@ -80,7 +80,6 @@
     "edit_parts": "Editar partes",
     "saved": "Partes guardadas.",
     "confirmed_you": "Confirmado por si, {{at}}",
-    "confirmed_else": "Confirmado por outra pessoa, {{at}}",
     "for": "Para {{name}}",
     "labels_from": "Classificação: {{source}}",
     "raw_text": "Texto do banco",
@@ -127,7 +126,6 @@
     "note_saved": "Nota guardada.",
     "no_history": "Sem registos.",
     "by_you": "por si",
-    "by_else": "por outra pessoa",
     "by_app": "pela aplicação",
     "did_confirm": "Confirmado",
     "did_create": "Registado à mão",
@@ -164,6 +162,9 @@
     "scope_before": "Antes",
     "scope_after": "Depois",
     "scope_confirm": "Mudar o âmbito",
-    "no_subcategory": "Nenhuma"
+    "no_subcategory": "Nenhuma",
+    "confirmed_by": "Confirmado por {{name}}, {{at}}",
+    "someone": "outra pessoa",
+    "by_person": "por {{name}}"
   }
 }

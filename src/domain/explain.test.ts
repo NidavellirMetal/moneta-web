@@ -39,6 +39,8 @@ void test("a missing trace and a quiet rule stay empty", () => {
   assert.ok(quiet !== null);
   assert.equal(quiet.ruleId, null);
   assert.equal(quiet.today, null);
+  const open = readExplain({ step: null, current: { type: "classify", scope_code: null, category_code: "varias" } });
+  assert.deepEqual([open?.step, open?.today], ["none", { scopeCode: null, categoryCode: "varias" }]);
   assert.equal(percentOf("1"), 100);
   assert.equal(percentOf("nope"), null);
   assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r1", code: "high_override" }]), true);

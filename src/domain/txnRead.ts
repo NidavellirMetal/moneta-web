@@ -96,6 +96,8 @@ export interface TxnCatalog {
   readonly tags: readonly TagChoice[];
   /** The people a part can be for. */
   readonly members?: readonly Named[] | undefined;
+  /** The people who sign in. */
+  readonly users?: readonly Named[] | undefined;
 }
 
 /** One page of registered lines. */
@@ -197,21 +199,27 @@ export function readTxnDetail(value: unknown): TxnDetail | null {
   };
 }
 
-/** Accounts, scopes, categories, tags, and members. */
+/** Accounts, scopes, categories, tags, members, and users. */
 export function readCatalog(
   accounts: unknown,
   scopes: unknown,
   categories: unknown,
   tags: unknown,
   members: unknown = null,
+  users: unknown = null,
 ): TxnCatalog {
   return {
     accounts: rows(accounts).map((row) => ({ id: text(row.id), name: text(row.name) })),
-    members: rows(members).map((row) => ({ id: text(row.id), name: text(row.display_name) })),
+    members: people(members),
+    users: people(users),
     scopes: coded(scopes),
     categories: coded(categories),
     tags: rows(tags).map((row) => ({ id: text(row.id), name: text(row.name) })),
   };
+}
+
+function people(value: unknown): readonly Named[] {
+  return rows(value).map((row) => ({ id: text(row.id), name: text(row.display_name) }));
 }
 
 /** Editor state from a detail. Keys are the part ids. */

@@ -10,6 +10,9 @@
     "amount": "Montante",
     "scope": "Âmbito",
     "category": "Categoria",
-    "save": "Registar"
+    "save": "Registar",
+    "again_title": "Registar outra vez?",
+    "again_text": "Já existe um movimento igual nesta conta: o mesmo dia, o mesmo texto e o mesmo montante.",
+    "again": "Registar outra vez"
   }
 }

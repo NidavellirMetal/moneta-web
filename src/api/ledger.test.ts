@@ -44,12 +44,13 @@ const body = {
   },
 };
 
-void test("the names come from five lists, and one refusal is enough", async () => {
+void test("the names come from six lists, and one refusal is enough", async () => {
   const seen: Seen[] = [];
   const named = await loadCatalog(record(client(200, { items: [{ id: "x1", code: "x", name: "Nome", display_name: "Pessoa", label: {} }] }), seen));
   assert.ok("members" in named);
   assert.deepEqual(named.members, [{ id: "x1", name: "Pessoa" }]);
-  assert.deepEqual(seen.map((call) => call.path).sort(), ["accounts", "categories", "members", "scopes", "tags"].map((name) => `/api/v1/${name}`));
+  assert.deepEqual(named.users, [{ id: "x1", name: "Pessoa" }]);
+  assert.deepEqual(seen.map((call) => call.path).sort(), ["accounts", "categories", "members", "scopes", "tags", "users"].map((name) => `/api/v1/${name}`));
   assert.equal(codeOf(await loadCatalog(client(401, { code: "unauthenticated" }))), "unauthenticated");
 });
 

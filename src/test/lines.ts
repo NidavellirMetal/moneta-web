@@ -16,6 +16,7 @@ export const CATALOG: TxnCatalog = {
   ],
   tags: [{ id: "g1", name: "viagemteste" }, { id: "g2", name: "Férias & Sol" }],
   members: [{ id: "m1", name: "Ana Modelo" }],
+  users: [{ id: "user-1", name: "Ana Modelo" }, { id: "user-2", name: "Rui Exemplo" }],
 };
 
 /** The signed-in person of the tests. */

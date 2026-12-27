@@ -103,7 +103,10 @@ function Stale({ trace: { today }, catalog, runs, onNavigate }: {
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const labels = today === null ? "" : `${codeLabel(catalog.scopes, today.scopeCode, locale)} · ${codeLabel(catalog.categories, today.categoryCode, locale)}`;
+  const labels = today === null ? "" : [
+    ...(today.scopeCode === null ? [] : [codeLabel(catalog.scopes, today.scopeCode, locale)]),
+    codeLabel(catalog.categories, today.categoryCode, locale),
+  ].join(" · ");
   return (
     <>
       <p data-testid="txn-explain-stale">{t("txn.stale")}</p>

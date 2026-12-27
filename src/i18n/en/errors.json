@@ -53,5 +53,14 @@
   "parser_unavailable": "The server cannot read files at the moment. Your file is still chosen.",
   "retry_now": "Try again.",
   "retry_in_seconds": "Try again in {{count}} s.",
-  "retry_in_minutes": "Try again in {{count}} min."
+  "retry_in_minutes": "Try again in {{count}} min.",
+  "account_mismatch": "The file is of another account.",
+  "balance_mismatch": "The balances of the file do not agree with its lines.",
+  "duplicate_line": "There is an equal transaction already.",
+  "fixed_exceeds": "The fixed amounts are more than the amount of the transaction.",
+  "mixed_shares": "A template uses percents or ratios, not both.",
+  "percent_sum": "The percents must add up to 100, or leave a remainder for one part.",
+  "profile_mismatch": "The file does not match the chosen format.",
+  "two_remainders": "Only one part can take the remainder.",
+  "unallocated": "The template leaves a part of the amount out."
 }

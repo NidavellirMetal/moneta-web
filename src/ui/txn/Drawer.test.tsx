@@ -60,6 +60,7 @@ void test("a line says its labels, its origin, and who did what", async () => {
       audit: [
         { id: "1", at: "2099-04-03T10:00:00Z", action: "confirm", userId: "user-2" },
         { id: "2", at: "2099-04-04T10:00:00Z", action: "follow", userId: ME },
+        { id: "4", at: "2099-04-04T11:00:00Z", action: "note", userId: "user-9" },
         { id: "3", at: "2099-04-05T10:00:00Z", action: "novelty", userId: "" },
       ],
     })),
@@ -68,12 +69,12 @@ void test("a line says its labels, its origin, and who did what", async () => {
   const [first, second] = [...byRole(view.host, "region", view.t("title.transaction")).querySelectorAll("[data-testid='txn-parts'] > li")];
   assert.equal(first?.textContent, "Conjunta · Saúde · Farmácia-6,00\u00a0€Para Ana ModeloFérias & SolgoneMetadeClassificação: Regra");
   assert.equal(second?.textContent, "Ana · Várias-4,00\u00a0€Classificação: Manual");
-  assert.ok(textByTestId(view.host, "txn-confirmed").startsWith("Confirmado por outra pessoa, "));
+  assert.ok(textByTestId(view.host, "txn-confirmed").startsWith("Confirmado por Rui Exemplo, "));
   assert.ok(textByTestId(view.host, "txn-origin").includes("Data do movimento01/04/2099"));
   assert.ok(textByTestId(view.host, "txn-origin").includes("TipoCompra"));
   const events = [...view.host.querySelectorAll("[data-testid='txn-audit'] > li")].map((item) => item.textContent);
   assert.deepEqual(events.map((text) => text.replace(/\d.*\d/u, "|")), [
-    "Confirmado|por outra pessoa", "Etiquetas iguais às da compra|por si", "novelty|pela aplicação",
+    "Confirmado|por Rui Exemplo", "Etiquetas iguais às da compra|por si", "Nota alterada|por outra pessoa", "novelty|pela aplicação",
   ]);
   view.unmount();
 });

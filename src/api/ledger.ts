@@ -56,17 +56,18 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
 
 const ALL = { params: { query: { limit: 200 } } } as const;
 
-/** Read the names of accounts, scopes, categories, tags, and members. */
+/** Read the names of accounts, scopes, categories, tags, members, and of the people who sign in. */
 export async function loadCatalog(api: Client<paths>): Promise<TxnCatalog | Failure> {
-  const [accounts, scopes, categories, tags, members] = await Promise.all([
+  const [accounts, scopes, categories, tags, members, users] = await Promise.all([
     outcome(api.GET("/api/v1/accounts", ALL)),
     outcome(api.GET("/api/v1/scopes", ALL)),
     outcome(api.GET("/api/v1/categories", ALL)),
     outcome(api.GET("/api/v1/tags", ALL)),
     outcome(api.GET("/api/v1/members", ALL)),
+    outcome(nextApi(api).GET("/api/v1/users", ALL)),
   ]);
-  return firstFailure(accounts, scopes, categories, tags, members)
-    ?? readCatalog(dataOf(accounts), dataOf(scopes), dataOf(categories), dataOf(tags), dataOf(members));
+  return firstFailure(accounts, scopes, categories, tags, members, users)
+    ?? readCatalog(dataOf(accounts), dataOf(scopes), dataOf(categories), dataOf(tags), dataOf(members), dataOf(users));
 }
 
 /** Read one page of registered lines, the newest first. */

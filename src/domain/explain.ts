@@ -14,7 +14,8 @@ interface InactiveRule {
 }
 
 interface RuleLabels {
-  readonly scopeCode: string;
+  /** Null when the rule leaves the scope of the account. */
+  readonly scopeCode: string | null;
   readonly categoryCode: string;
 }
 
@@ -39,10 +40,10 @@ export interface ExplainTrace {
 
 export function readExplain(value: unknown): ExplainTrace | null {
   const body = record(value);
-  if (body === null || typeof body.step !== "string") {
+  if (body === null || (typeof body.step !== "string" && body.step !== null)) {
     return null;
   }
-  return traceOf(body, body.step);
+  return traceOf(body, body.step ?? "none");
 }
 
 function traceOf(body: Record<string, unknown>, step: string): ExplainTrace {
@@ -99,8 +100,8 @@ function historyShare(value: unknown): number | null {
 }
 
 function labelsOf(action: Record<string, unknown> | null): RuleLabels | null {
-  return action !== null && typeof action.scope_code === "string" && typeof action.category_code === "string"
-    ? { scopeCode: action.scope_code, categoryCode: action.category_code }
+  return action !== null && typeof action.category_code === "string"
+    ? { scopeCode: textOrNull(action.scope_code), categoryCode: action.category_code }
     : null;
 }
 

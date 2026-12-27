@@ -7,7 +7,7 @@ import { Badge } from "../kit/Badge.tsx";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { sourceLabel } from "../review/labels.ts";
-import { choiceName } from "./labels.ts";
+import { choiceName, personName } from "./labels.ts";
 
 /** What each part of a line is for. */
 export function Parts({ parts, catalog, subcategories }: {
@@ -61,11 +61,16 @@ function isAction(value: string): value is keyof typeof ACTIONS {
   return Object.hasOwn(ACTIONS, value);
 }
 
-/** What happened to a line, the oldest first. The engine names no other person. */
-export function History({ events, me }: { readonly events: readonly TxnAudit[]; readonly me: string }) {
+/** What happened to a line, the oldest first. */
+export function History({ events, catalog, me }: { readonly events: readonly TxnAudit[]; readonly catalog: TxnCatalog; readonly me: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const who = (id: string) => id === "" ? t("txn.by_app") : id === me ? t("txn.by_you") : t("txn.by_else");
+  const who = (id: string) => {
+    if (id === "") {
+      return t("txn.by_app");
+    }
+    return id === me ? t("txn.by_you") : t("txn.by_person", { name: personName(catalog, id) ?? t("txn.someone") });
+  };
   return (
     <>
       <h3>{t("txn.section_history")}</h3>

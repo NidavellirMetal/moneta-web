@@ -10,6 +10,9 @@
     "amount": "Amount",
     "scope": "Scope",
     "category": "Category",
-    "save": "Save"
+    "save": "Save",
+    "again_title": "Register it again?",
+    "again_text": "This account has an equal transaction: the same day, the same text, and the same amount.",
+    "again": "Register it again"
   }
 }

@@ -48,3 +48,8 @@ export function scopeNames(row: TxnRow, catalog: TxnCatalog, locale: Locale): st
 export function categoryNames(row: TxnRow, catalog: TxnCatalog, locale: Locale): string {
   return names(row.allocations, (part) => choiceName(catalog.categories, part.categoryId, locale));
 }
+
+/** The person of the engine by name, or null for an id that has none. */
+export function personName(catalog: TxnCatalog, id: string): string | null {
+  return catalog.users?.find((user) => user.id === id)?.name ?? null;
+}

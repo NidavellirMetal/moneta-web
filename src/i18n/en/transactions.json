@@ -80,7 +80,6 @@
     "edit_parts": "Edit the parts",
     "saved": "Parts saved.",
     "confirmed_you": "Confirmed by you, {{at}}",
-    "confirmed_else": "Confirmed by someone else, {{at}}",
     "for": "For {{name}}",
     "labels_from": "Labels: {{source}}",
     "raw_text": "Text of the bank",
@@ -127,7 +126,6 @@
     "note_saved": "Note saved.",
     "no_history": "No records.",
     "by_you": "by you",
-    "by_else": "by someone else",
     "by_app": "by the application",
     "did_confirm": "Confirmed",
     "did_create": "Registered by hand",
@@ -164,6 +162,9 @@
     "scope_before": "Before",
     "scope_after": "After",
     "scope_confirm": "Change the scope",
-    "no_subcategory": "None"
+    "no_subcategory": "None",
+    "confirmed_by": "Confirmed by {{name}}, {{at}}",
+    "someone": "someone else",
+    "by_person": "by {{name}}"
   }
 }
