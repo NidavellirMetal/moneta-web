@@ -64,7 +64,7 @@
     "import": "Import",
     "who": "Whose is it?",
     "what_for": "What was it?",
-    "subcategory": "Subcategory: {{name}}",
+    "subcategory": "Subcategory",
     "why": "Why: proposed by {{source}}",
     "split": "Split",
     "split_amount": "Amount of part {{index}}",
@@ -109,6 +109,21 @@
     "rule_name_needed": "Give the rule a name.",
     "rule_editor": "Open in the editor",
     "rule_save": "Save rule",
-    "rule_saved": "Rule created. Lines still need confirming."
+    "rule_saved": "Rule created. Lines still need confirming.",
+    "other_category": "Another category",
+    "key_pick": "Pick: {{name}}",
+    "why_none": "Why: no clue, so the default of the account.",
+    "why_manual": "Why: chosen by a person.",
+    "why_rule": "Why: rule",
+    "why_history": "Why: {{same}} of {{total}} earlier transactions had these labels.",
+    "why_model": "Why: model {{percent}}%.",
+    "why_purchase": "Why: follows its purchase.",
+    "why_settlement": "Why: it is the payment of the card.",
+    "why_withdrawal": "Why: it is a cash withdrawal.",
+    "split_hint": "This is often split.",
+    "calculating": "Working out proposals…",
+    "calculating_late": "The proposals are still being worked out.",
+    "recalculated": "There are new proposals.",
+    "refresh": "Update proposals"
   }
 }

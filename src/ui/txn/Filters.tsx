@@ -12,7 +12,7 @@ import type { Chip } from "../kit/look.ts";
 import { useLocale } from "../kit/useLocale.ts";
 import { sourceLabel } from "../review/labels.ts";
 import { choiceName, isKind, KIND_IDS, KINDS } from "./labels.ts";
-import { useSubcategories } from "./useSubcategories.ts";
+import { useSubcategories } from "../useSubcategories.ts";
 
 const SEARCH = "txn-search";
 const BAR = "txn-filters";

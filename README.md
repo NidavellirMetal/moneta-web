@@ -1,6 +1,6 @@
 # moneta-web
 
-Web client for the [moneta](https://github.com/pirlruc/moneta-engine) personal ledger. It is a React application that calls the engine HTTP API. The contract is the [engine v0.1.0 OpenAPI document](https://github.com/pirlruc/moneta-engine/releases/download/v0.1.0/openapi.json), stored at `vendor/moneta/openapi.json` and pinned by release and digest in `vendor/moneta/contract.lock.json`.
+Web client for the [moneta](https://github.com/pirlruc/moneta-engine) personal ledger. It is a React application that calls the engine HTTP API. The contract is the [engine v0.2.0 OpenAPI document](https://github.com/pirlruc/moneta-engine/releases/download/v0.2.0/openapi.json), stored at `vendor/moneta/openapi.json` and pinned by release and digest in `vendor/moneta/contract.lock.json`.
 
 ## Run
 

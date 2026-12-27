@@ -6,8 +6,10 @@ import { act, createElement } from "react";
 import { refused, type Failure } from "../api/outcome.ts";
 import type { TaxonomyActions } from "../api/taxonomy.ts";
 import type { LegacyMap, TaxCategory, TaxTag } from "../domain/taxonomy.ts";
+import { shortcutsOn } from "../domain/shortcuts.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { byRole } from "../test/roles.ts";
 import { SettingsScreen, TaxonomyScreen } from "./TaxonomyScreen.tsx";
 
 const varias: TaxCategory = {
@@ -377,6 +379,28 @@ void test("legacy refusals stay on the page", async () => {
   await settle();
   assert.equal(textByTestId(held.host, "tax-legacy-error").length > 0, true);
   held.unmount();
+});
+
+void test("the profile turns the keys of one character off and on", async () => {
+  localStorage.clear();
+  const open = () => renderWithLocale(createElement(SettingsScreen, {
+    path: "/settings/profile", onNavigate: () => undefined, onLocale: () => undefined, actions: actions(),
+  }), "pt-PT");
+  const view = await open();
+  const box = byRole(view.host, "checkbox", "Atalhos de uma tecla em Rever");
+  assert.ok(box instanceof HTMLInputElement);
+  assert.equal(box.checked, true);
+  act(() => { box.click(); });
+  assert.equal(shortcutsOn(localStorage), false);
+  view.unmount();
+  const again = await open();
+  const kept = byRole(again.host, "checkbox", "Atalhos de uma tecla em Rever");
+  assert.ok(kept instanceof HTMLInputElement);
+  assert.equal(kept.checked, false);
+  act(() => { kept.click(); });
+  assert.equal(shortcutsOn(localStorage), true);
+  again.unmount();
+  localStorage.clear();
 });
 
 void test("settings switches language and downloads a csv", async () => {

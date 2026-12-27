@@ -179,6 +179,29 @@ export interface paths {
         patch: operations["patch_member_api_v1_members__member_id__patch"];
         trace?: never;
     };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Users
+         * @description List the users, also a disabled one, because older lines name them.
+         *
+         *     Returns:
+         *         One page of users, or a problem response.
+         */
+        get: operations["list_users_api_v1_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scopes": {
         parameters: {
             query?: never;
@@ -216,7 +239,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read Shares
+         * @description List every share of a scope, newest date first.
+         *
+         *     Returns:
+         *         The shares, or a problem response. A date counts until the next one.
+         */
+        get: operations["read_shares_api_v1_scopes__scope_id__shares_get"];
         /**
          * Replace Shares
          * @description Replace the shares of one scope for one date.
@@ -300,7 +330,7 @@ export interface paths {
         head?: never;
         /**
          * Patch Account
-         * @description Replace the public fields of an account.
+         * @description Change the fields the body names.
          *
          *     Returns:
          *         The updated account, or a problem response.
@@ -368,7 +398,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Subcategories
+         * @description List the subcategories of a category, active or not.
+         *
+         *     Returns:
+         *         One page, or a problem response. An unknown category has an empty page.
+         */
+        get: operations["list_subcategories_api_v1_categories__category_id__subcategories_get"];
         put?: never;
         /**
          * Create Subcategory
@@ -573,6 +610,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/import-profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Profile
+         * @description Replace an import profile. Files that were read with it stay as they are.
+         *
+         *     Returns:
+         *         The updated profile, or a problem response.
+         */
+        put: operations["replace_profile_api_v1_import_profiles__profile_id__put"];
+        post?: never;
+        /**
+         * Delete Profile
+         * @description Delete an import profile. The imports that used it stay.
+         *
+         *     Returns:
+         *         An empty response, or a problem response.
+         */
+        delete: operations["delete_profile_api_v1_import_profiles__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/legacy-label-map": {
         parameters: {
             query?: never;
@@ -693,7 +760,7 @@ export interface paths {
          * @description Discard the inbox rows and this batch's registered lines.
          *
          *     Returns:
-         *         The reverted batch, or a refusal.
+         *         The reverted batch with what changed elsewhere, or a refusal.
          */
         post: operations["revert_api_v1_imports__batch_id__revert_post"];
         delete?: never;
@@ -713,10 +780,10 @@ export interface paths {
         put?: never;
         /**
          * Reclassify
-         * @description Recompute pending proposals the person has not edited.
+         * @description Ask the worker to recompute the pending proposals the person has not edited.
          *
          *     Returns:
-         *         How many rows changed, or a missing batch.
+         *         How many rows will be recomputed and the job that does it, or a missing batch.
          */
         post: operations["reclassify_api_v1_imports__batch_id__reclassify_post"];
         delete?: never;
@@ -1056,6 +1123,264 @@ export interface paths {
          *         An empty success, or a problem response.
          */
         delete: operations["delete_link_api_v1_transactions__txn_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Statements
+         * @description List card statements, newest first.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_statements_api_v1_statements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statements/{statement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Statement
+         * @description Read a statement with its lines and its debit.
+         *
+         *     Returns:
+         *         The statement, or a problem response.
+         */
+        get: operations["read_statement_api_v1_statements__statement_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statements/{statement_id}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Debit
+         * @description Set the debit of a statement. It replaces the one that is set.
+         *
+         *     Returns:
+         *         The statement, or a problem response.
+         */
+        put: operations["put_debit_api_v1_statements__statement_id__settlement_put"];
+        post?: never;
+        /**
+         * Delete Debit
+         * @description Remove the debit of a statement.
+         *
+         *     Returns:
+         *         Nothing, or a problem response.
+         */
+        delete: operations["delete_debit_api_v1_statements__statement_id__settlement_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashback/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Programs
+         * @description List cashback programmes, active or not.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_programs_api_v1_cashback_programs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashback/programs/{program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Program
+         * @description Edit a programme.
+         *
+         *     Returns:
+         *         The programme, or a problem response.
+         */
+        patch: operations["patch_program_api_v1_cashback_programs__program_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/cashback/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Entries
+         * @description List cashback entries, newest first.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_entries_api_v1_cashback_entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/reference-income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Incomes
+         * @description List the reference incomes, oldest first.
+         *
+         *     Returns:
+         *         The whole list, or a problem response.
+         */
+        get: operations["list_incomes_api_v1_settings_reference_income_get"];
+        /**
+         * Put Incomes
+         * @description Replace the reference incomes.
+         *
+         *     Returns:
+         *         The stored list, or a problem response.
+         */
+        put: operations["put_incomes_api_v1_settings_reference_income_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/settlement-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Adjustments
+         * @description List settlement adjustments, newest first.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_adjustments_api_v1_settings_settlement_adjustments_get"];
+        put?: never;
+        /**
+         * Create Adjustment
+         * @description Record an amount the payer owes the payee. A payment is a transfer line, not this.
+         *
+         *     Returns:
+         *         The adjustment, or a problem response.
+         */
+        post: operations["create_adjustment_api_v1_settings_settlement_adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/settlement-adjustments/{adjustment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Adjustment
+         * @description Delete an adjustment.
+         *
+         *     Returns:
+         *         An empty response, or a problem response.
+         */
+        delete: operations["delete_adjustment_api_v1_settings_settlement_adjustments__adjustment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/saved-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Views
+         * @description List the saved views of the signed-in user.
+         *
+         *     Returns:
+         *         The whole list, or a problem response.
+         */
+        get: operations["list_views_api_v1_settings_saved_views_get"];
+        /**
+         * Put Views
+         * @description Replace the saved views of the signed-in user.
+         *
+         *     Returns:
+         *         The stored list, or a problem response.
+         */
+        put: operations["put_views_api_v1_settings_saved_views_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1482,7 +1807,7 @@ export interface paths {
         put?: never;
         /**
          * Accept
-         * @description Return the prefilled draft. The rule is not saved.
+         * @description Return the prefilled draft. The suggestion stays open until a rule is saved with it.
          *
          *     Returns:
          *         The draft.
@@ -2125,6 +2450,66 @@ export interface components {
          */
         AccountKind: "checking" | "credit_card" | "cash" | "investment" | "external";
         /**
+         * AccountPage
+         * @description One page of accounts.
+         */
+        AccountPage: {
+            /** Items */
+            items: components["schemas"]["AccountView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * AccountPatch
+         * @description The fields an account edit changes. A field that is left out keeps its value.
+         *
+         *     The first four can be left out but not be null. Their defaults are never stored.
+         *
+         *     `settlement_merchant_key` is the merchant key of the bank line that pays a card. The first
+         *     confirmed debit sets it, and null makes the next one set it again.
+         */
+        AccountPatch: {
+            /** Name */
+            name?: string;
+            kind?: components["schemas"]["AccountKind"];
+            /** Institution */
+            institution?: string;
+            /** Currency */
+            currency?: string;
+            /** Default Scope Code */
+            default_scope_code?: string | null;
+            /** Closed On */
+            closed_on?: string | null;
+            /** Settlement Merchant Key */
+            settlement_merchant_key?: string | null;
+        };
+        /**
+         * AccountView
+         * @description An account. Of its number only the last four characters are kept in the clear.
+         *
+         *     They and `settlement_merchant_key` are null until a confirmed line sets them.
+         */
+        AccountView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Institution */
+            institution: string;
+            /** Currency */
+            currency: string;
+            /** Default Scope Id */
+            default_scope_id: string | null;
+            /** Identifier Last4 */
+            identifier_last4: string | null;
+            /** Closed On */
+            closed_on: string | null;
+            /** Settlement Merchant Key */
+            settlement_merchant_key: string | null;
+        };
+        /**
          * AdHoc
          * @description A synthetic line. It is not a ledger row.
          */
@@ -2145,8 +2530,77 @@ export interface components {
             account_id: string;
         };
         /**
+         * AdjustmentDraft
+         * @description An amount the payer owes the payee, outside the ledger. It is a debt, not a payment.
+         */
+        AdjustmentDraft: {
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Label */
+            label: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Payer Member Id
+             * Format: uuid
+             */
+            payer_member_id: string;
+            /**
+             * Payee Member Id
+             * Format: uuid
+             */
+            payee_member_id: string;
+        };
+        /**
+         * AdjustmentPage
+         * @description One page of adjustments, newest first.
+         */
+        AdjustmentPage: {
+            /** Items */
+            items: components["schemas"]["AdjustmentView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * AdjustmentView
+         * @description An amount the payer owes the payee, outside the ledger. It is a debt, not a payment.
+         */
+        AdjustmentView: {
+            /** Id */
+            id: string;
+            /** Entry Date */
+            entry_date: string;
+            /** Label */
+            label: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Payer Member Id */
+            payer_member_id: string;
+            /** Payee Member Id */
+            payee_member_id: string;
+        };
+        /**
+         * AfterParts
+         * @description The parts that the preview proposes.
+         */
+        AfterParts: {
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["RunPart"][];
+            /**
+             * Scope Change
+             * @default false
+             */
+            scope_change: boolean;
+        };
+        /**
          * AliasDraft
-         * @description A merchant rewrite. The pattern is stored, not compiled.
+         * @description A merchant rewrite. A regular expression is in the RE2 syntax.
          */
         AliasDraft: {
             /** Pattern */
@@ -2162,6 +2616,32 @@ export interface components {
              * Priority
              * @default 0
              */
+            priority: number;
+        };
+        /**
+         * AliasPage
+         * @description One page of merchant aliases.
+         */
+        AliasPage: {
+            /** Items */
+            items: components["schemas"]["AliasView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * AliasView
+         * @description A merchant rewrite. A higher `priority` is tried first.
+         */
+        AliasView: {
+            /** Id */
+            id: string;
+            /** Pattern */
+            pattern: string;
+            /** Is Regex */
+            is_regex: boolean;
+            /** Canonical */
+            canonical: string;
+            /** Priority */
             priority: number;
         };
         /**
@@ -2204,6 +2684,23 @@ export interface components {
          */
         AllocationSource: "rule" | "history" | "model" | "manual" | "legacy" | "inherited" | "template";
         /**
+         * AnnualReport
+         * @description Every year that has spending, oldest first.
+         */
+        AnnualReport: {
+            pending: components["schemas"]["PendingView"];
+            /** Years */
+            years: components["schemas"]["YearTotal"][];
+        };
+        /**
+         * AppliedView
+         * @description How many legacy mappings were marked as applied.
+         */
+        AppliedView: {
+            /** Applied */
+            applied: number;
+        };
+        /**
          * ApplyBody
          * @description Which previewed lines a person accepted.
          */
@@ -2228,6 +2725,39 @@ export interface components {
             total_count: number;
             /** Total Minor */
             total_minor: number;
+        };
+        /**
+         * BalanceCheck
+         * @description The rows whose balance does not follow from the row before. The first fifty are named.
+         */
+        BalanceCheck: {
+            /** Mismatch Count */
+            mismatch_count: number;
+            /** Mismatch Rows */
+            mismatch_rows: number[];
+        };
+        /**
+         * Bands
+         * @description Pending rows by how sure their proposal is.
+         */
+        Bands: {
+            /** High */
+            high: number;
+            /** Medium */
+            medium: number;
+            /** Low */
+            low: number;
+        };
+        /**
+         * BeforeParts
+         * @description The parts of a line when it was previewed.
+         */
+        BeforeParts: {
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["RunPart"][];
         };
         /**
          * BudgetClass
@@ -2274,7 +2804,148 @@ export interface components {
             subcategory_code?: string | null;
             /** Tags */
             tags?: string[] | null;
+            /** Add Tags */
+            add_tags?: string[] | null;
             attestation?: components["schemas"]["Attestation"] | null;
+        };
+        /**
+         * CardReport
+         * @description Every statement and its debit.
+         */
+        CardReport: {
+            pending: components["schemas"]["PendingView"];
+            /** Statements */
+            statements: components["schemas"]["CardStatement"][];
+        };
+        /**
+         * CardStatement
+         * @description Whether the debit of a statement was found and has its amount.
+         *
+         *     `status` is `missing_statement`, `amount_mismatch`, or `reconciled` today.
+         */
+        CardStatement: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Difference Minor */
+            difference_minor: number;
+            /** Amount Debited Minor */
+            amount_debited_minor: number;
+        };
+        /**
+         * CashLine
+         * @description One line of a cash account.
+         */
+        CashLine: {
+            /** Value Date */
+            value_date: string;
+            /** Merchant Key */
+            merchant_key: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /**
+         * CashMonth
+         * @description Withdrawals of a month, what was recorded, and what nobody explained.
+         */
+        CashMonth: {
+            /** Period */
+            period: string;
+            /** Withdrawals Minor */
+            withdrawals_minor: number;
+            /** Recorded Minor */
+            recorded_minor: number;
+            /** Unexplained Minor */
+            unexplained_minor: number;
+        };
+        /**
+         * CashReport
+         * @description Cash month by month, and its lines.
+         */
+        CashReport: {
+            pending: components["schemas"]["PendingView"];
+            /** Months */
+            months: components["schemas"]["CashMonth"][];
+            /** Lines */
+            lines: components["schemas"]["CashLine"][];
+        };
+        /**
+         * CashbackMonth
+         * @description The cashback of one month.
+         */
+        CashbackMonth: {
+            /** Period */
+            period: string;
+            /** Reported Minor */
+            reported_minor: number;
+            /** Estimated Minor */
+            estimated_minor: number;
+        };
+        /**
+         * CashbackReport
+         * @description One programme for one year.
+         */
+        CashbackReport: {
+            /** Program */
+            program: string;
+            /** Year */
+            year: number;
+            pending: components["schemas"]["PendingView"];
+            /** Statements */
+            statements: components["schemas"]["CashbackStatement"][];
+            /** Months */
+            months: components["schemas"]["CashbackMonth"][];
+            /** Cumulative Minor */
+            cumulative_minor: number;
+        };
+        /**
+         * CashbackStatement
+         * @description The cashback of one statement. The estimate uses the rate of the programme.
+         */
+        CashbackStatement: {
+            /** Id */
+            id: string;
+            /** Period */
+            period: string;
+            /** Eligible Minor */
+            eligible_minor: number;
+            /** Reported Minor */
+            reported_minor: number;
+            /** Estimated Minor */
+            estimated_minor: number;
+            /** Difference Minor */
+            difference_minor: number;
+        };
+        /**
+         * CategoryAmount
+         * @description Spending in one category. A positive amount is money spent.
+         */
+        CategoryAmount: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /**
+         * CategoryAverage
+         * @description Spending of the month, beside the average of the twelve months before it.
+         */
+        CategoryAverage: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Amount Minor */
+            amount_minor: number;
+            /** Average Minor */
+            average_minor: number;
         };
         /**
          * CategoryDraft
@@ -2296,6 +2967,16 @@ export interface components {
          */
         CategoryKind: "expense" | "income" | "transfer" | "investment" | "settlement" | "withdrawal";
         /**
+         * CategoryPage
+         * @description One page of categories.
+         */
+        CategoryPage: {
+            /** Items */
+            items: components["schemas"]["CategoryView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * CategoryPatch
          * @description Fields a category edit may change.
          */
@@ -2308,14 +2989,71 @@ export interface components {
             active?: boolean | null;
         };
         /**
+         * CategoryView
+         * @description A category. `label` maps a locale to its text.
+         */
+        CategoryView: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Kind */
+            kind: string;
+            /** Budget Class */
+            budget_class: string;
+            /** Sort */
+            sort: number;
+            /** Active */
+            active: boolean;
+        };
+        /**
+         * ClassifyView
+         * @description An action that gives a scope and a category.
+         */
+        ClassifyView: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "classify";
+            /** Scope Code */
+            scope_code?: string | null;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /** Tags */
+            tags?: string[];
+        };
+        /**
+         * CodeAmount
+         * @description Spending of one category code. A positive amount is money spent.
+         */
+        CodeAmount: {
+            /** Code */
+            code: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /**
          * ConfirmBody
          * @description The allocations the person saw, and the hash of that proposal.
+         *
+         *     A row in a confirmation group also names every other pending member of the group.
          */
         ConfirmBody: {
             /** Allocations */
             allocations: components["schemas"]["AllocationDraft"][];
             /** Proposal Hash */
             proposal_hash: string;
+            /** Members */
+            members?: components["schemas"]["ConfirmItem"][] | null;
         };
         /**
          * ConfirmItem
@@ -2329,6 +3067,154 @@ export interface components {
             row_id: string;
             /** Proposal Hash */
             proposal_hash: string;
+        };
+        /**
+         * ConfirmedView
+         * @description The lines that a confirmation registered. `status` is confirmed.
+         */
+        ConfirmedView: {
+            /** Status */
+            status: string;
+            /** Txn Ids */
+            txn_ids: string[];
+        };
+        /**
+         * CopiedAlias
+         * @description A merchant alias in an exported document.
+         */
+        CopiedAlias: {
+            /** Pattern */
+            pattern: string;
+            /** Is Regex */
+            is_regex: boolean;
+            /** Canonical */
+            canonical: string;
+            /** Priority */
+            priority: number;
+        };
+        /**
+         * CopiedGroup
+         * @description A group in an exported document.
+         */
+        CopiedGroup: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Sort */
+            sort: number;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * CopiedRule
+         * @description A rule in an exported document. A condition names an account by its display name.
+         */
+        CopiedRule: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Group */
+            group: string | null;
+            /** Priority */
+            priority: number | null;
+            /** Enabled */
+            enabled: boolean;
+            match: components["schemas"]["MatchView"];
+            /** Action */
+            action: components["schemas"]["ClassifyView"] | components["schemas"]["SplitView"] | components["schemas"]["moneta__schemas__rules__TagView"];
+        };
+        /**
+         * CopiedTemplate
+         * @description A split template in an exported document.
+         */
+        CopiedTemplate: {
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: components["schemas"]["TemplatePartView"][];
+        };
+        /**
+         * DashboardReport
+         * @description One month. `transfer_minor` is null when no two adults settle.
+         */
+        DashboardReport: {
+            /** Month */
+            month: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Expenses Minor */
+            expenses_minor: number;
+            /** Savings Minor */
+            savings_minor: number;
+            /** Savings Rate Bp */
+            savings_rate_bp: number;
+            /** Invested Minor */
+            invested_minor: number;
+            /** Cashback Minor */
+            cashback_minor: number;
+            pending: components["schemas"]["PendingView"];
+            /** Categories */
+            categories: components["schemas"]["CategoryAverage"][];
+            /** Months */
+            months: components["schemas"]["StackedMonth"][];
+            /** Transfer Minor */
+            transfer_minor: number | null;
+            /** Unexplained Cash Minor */
+            unexplained_cash_minor: number;
+            /** Imports */
+            imports: components["schemas"]["RecentImport"][];
+            /** Merchants */
+            merchants: components["schemas"]["MerchantAmount"][];
+        };
+        /**
+         * DebitBody
+         * @description The bank line a person says pays the statement.
+         */
+        DebitBody: {
+            /**
+             * Txn Id
+             * Format: uuid
+             */
+            txn_id: string;
+        };
+        /**
+         * DebitView
+         * @description The bank line that pays a statement.
+         */
+        DebitView: {
+            /** Txn Id */
+            txn_id: string;
+            /** Account Id */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Merchant Key */
+            merchant_key: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /**
+         * DecidingRule
+         * @description The rule that decides the line today, and how each rule before it did.
+         */
+        DecidingRule: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number | null;
+            /** Tag Rules */
+            tag_rules: string[];
+            /** Tags */
+            tags: string[];
+            /** Trace */
+            trace: components["schemas"]["TraceView"][];
         };
         /**
          * DismissBody
@@ -2351,6 +3237,229 @@ export interface components {
             action: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * DraftPart
+         * @description A part that a template proposes for an amount.
+         */
+        DraftPart: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code: string | null;
+            /** Beneficiary Id */
+            beneficiary_id: string | null;
+            /** Tags */
+            tags: string[];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Note */
+            note: string | null;
+            /** Source */
+            source: string;
+        };
+        /**
+         * DraftView
+         * @description A prefilled rule. `several_parts` says that only the first part of a split was taken.
+         */
+        DraftView: {
+            match: components["schemas"]["MatchView"];
+            /** Action */
+            action: components["schemas"]["ClassifyView"] | components["schemas"]["SplitView"] | components["schemas"]["moneta__schemas__rules__TagView"];
+            /** Saved */
+            saved: boolean;
+            /** Several Parts */
+            several_parts: boolean;
+        };
+        /**
+         * EditedRowView
+         * @description An edited line, and the conversion fees that took over its labels.
+         */
+        EditedRowView: {
+            /** Id */
+            id: string;
+            /** Batch Id */
+            batch_id: string;
+            /** Row No */
+            row_no: number;
+            /** Status */
+            status: string;
+            /** Skip Reason */
+            skip_reason: string | null;
+            /** Group Id */
+            group_id: string | null;
+            parsed: components["schemas"]["StoredParsed"];
+            proposal: components["schemas"]["StoredProposal"] | null;
+            /** Proposal Hash */
+            proposal_hash: string | null;
+            /** Confidence Band */
+            confidence_band: string | null;
+            /** Edited */
+            edited: boolean;
+            explanation: components["schemas"]["ExplanationView"] | null;
+            /** Followed */
+            followed: components["schemas"]["RowView"][];
+        };
+        /**
+         * EntryPage
+         * @description One page of entries, newest first.
+         */
+        EntryPage: {
+            /** Items */
+            items: components["schemas"]["EntryView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * EntryView
+         * @description One amount of cashback. `source` is `estimated`, `statement`, or `legacy`.
+         */
+        EntryView: {
+            /** Id */
+            id: string;
+            /** Program Id */
+            program_id: string;
+            /** Program Code */
+            program_code: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Merchant */
+            merchant: string;
+            /** Base Minor */
+            base_minor: number;
+            /** Cashback Minor */
+            cashback_minor: number;
+            /** Rate Bp */
+            rate_bp: number | null;
+            /** Source */
+            source: string;
+            /** Txn Id */
+            txn_id: string | null;
+            /** Statement Id */
+            statement_id: string | null;
+        };
+        /**
+         * EventView
+         * @description One change of the line. What changed is not told, because a note is personal.
+         */
+        EventView: {
+            /** Id */
+            id: number;
+            /** At */
+            at: string;
+            /** User Id */
+            user_id: string | null;
+            /** Action */
+            action: string;
+        };
+        /**
+         * ExplainView
+         * @description The step that decided, and what each step says about the line.
+         *
+         *     `step` is `manual`, `linker`, `rule`, `history`, `model`, `fallback`, `legacy`, or `none`
+         *     today. `stale_rule_version` says that the rule changed since it labelled the line, and
+         *     `current` is what the rules would propose now.
+         */
+        ExplainView: {
+            /** Step */
+            step: string | null;
+            /** Linker */
+            linker: string | null;
+            history: components["schemas"]["HistoryShare"] | null;
+            model: components["schemas"]["ModelGuess"] | null;
+            rule: components["schemas"]["DecidingRule"] | null;
+            /** Inactive Higher */
+            inactive_higher: components["schemas"]["InactiveRule"][];
+            /** Stale Rule Version */
+            stale_rule_version: boolean;
+            /** Current */
+            current: (components["schemas"]["ClassifyView"] | components["schemas"]["SplitView"] | components["schemas"]["moneta__schemas__rules__TagView"]) | null;
+        };
+        /**
+         * ExplanationView
+         * @description Why a row was proposed. `step` names what decided, or manual after an edit.
+         */
+        ExplanationView: {
+            /** Step */
+            step?: string | null;
+            /** Model Version */
+            model_version?: string | null;
+            /** Band */
+            band?: string | null;
+            /** Default Scope */
+            default_scope?: boolean | null;
+            /** Linker */
+            linker?: string | null;
+            /**
+             * Tag Rules
+             * @default []
+             */
+            tag_rules: string[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Rule Version */
+            rule_version?: number | null;
+            /** Rule Name */
+            rule_name?: string | null;
+            history?: components["schemas"]["HistorySeen"] | null;
+            model?: components["schemas"]["ModelSeen"] | null;
+            /** History Capped */
+            history_capped?: boolean | null;
+        };
+        /**
+         * FieldError
+         * @description One invalid location in a payload.
+         */
+        FieldError: {
+            /** Pointer */
+            pointer: string;
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * FindingDetail
+         * @description What a finding points at: rules, codes, or what people chose instead.
+         */
+        FindingDetail: {
+            /** Refs */
+            refs: string[];
+        };
+        /**
+         * FindingPage
+         * @description One page of findings.
+         */
+        FindingPage: {
+            /** Items */
+            items: components["schemas"]["FindingView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * FindingView
+         * @description One finding of the last check of the rules.
+         */
+        FindingView: {
+            /** Id */
+            id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Code */
+            code: string;
+            detail: components["schemas"]["FindingDetail"];
+            /** Ruleset Version */
+            ruleset_version: number;
         };
         /**
          * FixedPart
@@ -2399,6 +3508,16 @@ export interface components {
             enabled: boolean;
         };
         /**
+         * GroupPage
+         * @description One page of groups.
+         */
+        GroupPage: {
+            /** Items */
+            items: components["schemas"]["GroupView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * GroupPatch
          * @description Fields a group edit may change.
          */
@@ -2412,10 +3531,57 @@ export interface components {
             /** Enabled */
             enabled?: boolean | null;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
+        /**
+         * GroupView
+         * @description A folder of rules. Its switch covers every rule in it.
+         */
+        GroupView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Sort */
+            sort: number;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * HeldPart
+         * @description A part as it is, or as the draft would write it.
+         */
+        HeldPart: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Source */
+            source: string;
+        };
+        /**
+         * HistorySeen
+         * @description The confirmed lines of the merchant that the proposal was read from.
+         */
+        HistorySeen: {
+            /** Count */
+            count: number;
+            /** Share */
+            share: string;
+        };
+        /**
+         * HistoryShare
+         * @description How many earlier lines of the merchant agree. `share` is a decimal between 0 and 1.
+         */
+        HistoryShare: {
+            /** Count */
+            count: number;
+            /** Share */
+            share: string;
         };
         /**
          * ImportBody
@@ -2435,6 +3601,192 @@ export interface components {
             document: components["schemas"]["PortableDocument"];
         };
         /**
+         * ImportPage
+         * @description One page of uploads, newest first.
+         */
+        ImportPage: {
+            /** Items */
+            items: components["schemas"]["ImportView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ImportPlan
+         * @description The steps of an import, by kind.
+         */
+        ImportPlan: {
+            /** Groups */
+            groups: components["schemas"]["PlanStep"][];
+            /** Templates */
+            templates: components["schemas"]["PlanStep"][];
+            /** Aliases */
+            aliases: components["schemas"]["PlanStep"][];
+            /** Rules */
+            rules: components["schemas"]["PlanStep"][];
+        };
+        /**
+         * ImportReport
+         * @description The plan, and what is wrong with the document. An import with an error writes nothing.
+         */
+        ImportReport: {
+            summary: components["schemas"]["ImportPlan"];
+            /** Errors */
+            errors: components["schemas"]["FieldError"][];
+        };
+        /**
+         * ImportView
+         * @description One upload. `status` is open, done, reverted, or failed.
+         *
+         *     `balance` is null when the file holds no balances.
+         */
+        ImportView: {
+            /** Id */
+            id: string;
+            /** Account Id */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /** File Name */
+            file_name: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at: string;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Pending */
+            pending: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Skipped */
+            skipped: number;
+            /** Lines */
+            lines: number;
+            /** Possible Duplicates */
+            possible_duplicates: number;
+            balance: components["schemas"]["BalanceCheck"] | null;
+            bands: components["schemas"]["Bands"];
+            /** Refresh Pending */
+            refresh_pending: boolean;
+        };
+        /**
+         * InactiveRule
+         * @description A rule that is off or archived and would match.
+         */
+        InactiveRule: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Archived */
+            archived: boolean;
+        };
+        /**
+         * IncomeDraft
+         * @description A reference income, from a date until the next one.
+         */
+        IncomeDraft: {
+            /** Label */
+            label: string;
+            /** Monthly Minor */
+            monthly_minor: number;
+            /**
+             * Months Per Year
+             * @default 14
+             */
+            months_per_year: number;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /**
+         * IncomeList
+         * @description Every reference income, oldest first.
+         */
+        IncomeList: {
+            /** Items */
+            items: components["schemas"]["IncomeView"][];
+        };
+        /**
+         * IncomeView
+         * @description A reference income, from a date until the next one.
+         */
+        IncomeView: {
+            /** Label */
+            label: string;
+            /** Monthly Minor */
+            monthly_minor: number;
+            /** Months Per Year */
+            months_per_year: number;
+            /** Valid From */
+            valid_from: string;
+        };
+        /**
+         * IncomesBody
+         * @description The whole list. It replaces the stored one.
+         */
+        IncomesBody: {
+            /** Items */
+            items: components["schemas"]["IncomeDraft"][];
+        };
+        /**
+         * JobView
+         * @description A background job. `status` is queued, running, done, failed, or dead.
+         */
+        JobView: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Attempts */
+            attempts: number;
+            /** Run After */
+            run_after: string;
+            /** Last Error Code */
+            last_error_code: string | null;
+        };
+        /**
+         * JointPeriod
+         * @description Joint spending of a month, a semester, or a year.
+         *
+         *     `partner` is null when no two adults settle. A rate is in basis points of the reference income
+         *     of a year, and null in a shorter group or without a reference income.
+         */
+        JointPeriod: {
+            /** Period */
+            period: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryAmount"][];
+            /** Total Minor */
+            total_minor: number;
+            partner: components["schemas"]["PartnerFigures"] | null;
+            /** Fixed Rate Bp */
+            fixed_rate_bp: number | null;
+            /** Discretionary Rate Bp */
+            discretionary_rate_bp: number | null;
+        };
+        /**
+         * JointReport
+         * @description The joint report. `settlement` is null when no two adults settle.
+         */
+        JointReport: {
+            /** Mode */
+            mode: string;
+            /** Group */
+            group: string;
+            pending: components["schemas"]["PendingView"];
+            /** Periods */
+            periods: components["schemas"]["JointPeriod"][];
+            settlement: components["schemas"]["SettlementView"] | null;
+        };
+        Json: unknown;
+        /**
          * LegacyDraft
          * @description A legacy workbook label that has not been applied yet.
          */
@@ -2452,6 +3804,16 @@ export interface components {
             tag_ids: string[];
         };
         /**
+         * LegacyPage
+         * @description One page of legacy mappings.
+         */
+        LegacyPage: {
+            /** Items */
+            items: components["schemas"]["LegacyView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * LegacyPatch
          * @description A change to one legacy mapping.
          */
@@ -2460,6 +3822,24 @@ export interface components {
             subcategory_id?: string | null;
             /** Tag Ids */
             tag_ids?: string[] | null;
+        };
+        /**
+         * LegacyView
+         * @description A label of the legacy workbook, and what it maps to.
+         */
+        LegacyView: {
+            /** Id */
+            id: string;
+            /** Legacy Category */
+            legacy_category: string;
+            /** Legacy Label */
+            legacy_label: string;
+            /** Subcategory Id */
+            subcategory_id: string | null;
+            /** Tag Ids */
+            tag_ids: string[];
+            /** Applied */
+            applied: boolean;
         };
         /**
          * LinkBody
@@ -2474,11 +3854,41 @@ export interface components {
             link_type: components["schemas"]["LinkType"];
         };
         /**
+         * LinkRef
+         * @description The other end of a proposed link. `type` names the kind of link.
+         */
+        LinkRef: {
+            /** Type */
+            type: string;
+            /** Statement Id */
+            statement_id?: string | null;
+            /** Parent Row Id */
+            parent_row_id?: string | null;
+            /** Parent Txn Id */
+            parent_txn_id?: string | null;
+        };
+        /**
          * LinkType
          * @description Relationship between two registered lines.
          * @enum {string}
          */
         LinkType: "fx_fee" | "refund" | "card_settlement" | "cash_withdrawal";
+        /**
+         * LinkView
+         * @description A link between two lines, such as a fee and its purchase.
+         */
+        LinkView: {
+            /** Id */
+            id: string;
+            /** From Txn Id */
+            from_txn_id: string;
+            /** To Txn Id */
+            to_txn_id: string;
+            /** Link Type */
+            link_type: string;
+            /** Created By */
+            created_by: string;
+        };
         /**
          * LocaleBody
          * @description The only profile field a user may change.
@@ -2541,6 +3951,31 @@ export interface components {
             notes?: string | null;
             /** Allocations */
             allocations: components["schemas"]["AllocationDraft"][];
+            /**
+             * Allow Duplicate
+             * @description Register the line although an equal one exists.
+             * @default false
+             */
+            allow_duplicate: boolean;
+        };
+        /**
+         * MatchView
+         * @description One node of a condition tree: a group of nodes, or a field with its operator.
+         *
+         *     A node has one of `all`, `any`, `not`, or `field`.
+         */
+        MatchView: {
+            /** All */
+            all?: components["schemas"]["MatchView"][];
+            /** Any */
+            any?: components["schemas"]["MatchView"][];
+            not?: components["schemas"]["MatchView"] | null;
+            /** Field */
+            field?: string | null;
+            /** Op */
+            op?: string | null;
+            /** Value */
+            value?: string | number | (string | number)[] | null;
         };
         /**
          * MemberDraft
@@ -2563,6 +3998,16 @@ export interface components {
          */
         MemberKind: "adult" | "child" | "pet" | "other";
         /**
+         * MemberPage
+         * @description One page of members.
+         */
+        MemberPage: {
+            /** Items */
+            items: components["schemas"]["MemberView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * MemberPatch
          * @description Fields a member edit may change.
          */
@@ -2576,6 +4021,77 @@ export interface components {
             active?: boolean | null;
         };
         /**
+         * MemberPeriod
+         * @description One adult's month, semester, or year.
+         *
+         *     `categories` and `own_minor` are what the adult spent alone, `share_minor` the part of the
+         *     joint spending, and `expenses_minor` both, as a negative amount. A rate is in basis points of
+         *     what the adult received in a year, and null in a shorter group or when nothing was received.
+         */
+        MemberPeriod: {
+            /** Period */
+            period: string;
+            /** Received Minor */
+            received_minor: number;
+            /** Invested Minor */
+            invested_minor: number;
+            /** Categories */
+            categories: components["schemas"]["CategoryAmount"][];
+            /** Own Minor */
+            own_minor: number;
+            /** Share Minor */
+            share_minor: number;
+            /** Expenses Minor */
+            expenses_minor: number;
+            /** Difference Minor */
+            difference_minor: number;
+            /** Fixed Rate Bp */
+            fixed_rate_bp: number | null;
+            /** Discretionary Rate Bp */
+            discretionary_rate_bp: number | null;
+            /** Investment Rate Bp */
+            investment_rate_bp: number | null;
+        };
+        /**
+         * MemberReport
+         * @description The report of one adult.
+         */
+        MemberReport: {
+            /** Mode */
+            mode: string;
+            /** Group */
+            group: string;
+            pending: components["schemas"]["PendingView"];
+            /** Periods */
+            periods: components["schemas"]["MemberPeriod"][];
+        };
+        /**
+         * MemberView
+         * @description A household member. `kind` is `adult` or `child` today.
+         */
+        MemberView: {
+            /** Id */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Kind */
+            kind: string;
+            /** Is Settlement Party */
+            is_settlement_party: boolean;
+            /** Active */
+            active: boolean;
+        };
+        /**
+         * MerchantAmount
+         * @description Spending at one merchant.
+         */
+        MerchantAmount: {
+            /** Merchant Key */
+            merchant_key: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /**
          * MergeBody
          * @description The subcategory that keeps the source's references.
          */
@@ -2587,12 +4103,165 @@ export interface components {
             into_id: string;
         };
         /**
+         * ModelGuess
+         * @description The three best scopes and labels of the model, as pairs of a code and a probability.
+         */
+        ModelGuess: {
+            /** Version */
+            version: string | null;
+            /** Scopes */
+            scopes: string[][];
+            /** Labels */
+            labels: string[][];
+        };
+        /**
+         * ModelSeen
+         * @description The best guesses of the classifier. Each is a code and its share, as two texts.
+         */
+        ModelSeen: {
+            /** Scopes */
+            scopes: string[][];
+            /** Labels */
+            labels: string[][];
+        };
+        /**
+         * ModelView
+         * @description The active classifier.
+         *
+         *     `metrics` and `thresholds` hold decimal strings. A run that could not be measured has
+         *     `skipped` in `metrics`.
+         */
+        ModelView: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string;
+            /** Trained At */
+            trained_at: string;
+            /** N Samples */
+            n_samples: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: string;
+            };
+            /** Thresholds */
+            thresholds: {
+                [key: string]: string;
+            };
+            /** Active */
+            active: boolean;
+        };
+        /**
+         * MonthCount
+         * @description The pending rows of one month, as `YYYY-MM`.
+         */
+        MonthCount: {
+            /** Month */
+            month: string;
+            /** Count */
+            count: number;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /**
          * NoteEdit
          * @description The only field of a registered line a person may rewrite.
          */
         NoteEdit: {
             /** Notes */
             notes: string | null;
+        };
+        /**
+         * ParsedView
+         * @description The line as the file gave it, and as it was normalised.
+         */
+        ParsedView: {
+            /** Booking Date */
+            booking_date?: string | null;
+            /** Value Date */
+            value_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Description Norm */
+            description_norm?: string | null;
+            /** Merchant Key */
+            merchant_key?: string | null;
+            /** Txn Type */
+            txn_type?: string | null;
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Balance After Minor */
+            balance_after_minor?: number | null;
+            /** Cashback Minor */
+            cashback_minor?: number | null;
+            /** Original Amount Minor */
+            original_amount_minor?: number | null;
+            /** Original Currency */
+            original_currency?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+        };
+        /**
+         * PartView
+         * @description One part of a registered line.
+         *
+         *     `source` is `manual`, `rule`, `history`, `inherited`, `model`, `template`, or `legacy` today.
+         *     `tags` holds tag ids.
+         */
+        PartView: {
+            /** Id */
+            id: string;
+            /** Position */
+            position: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Scope Id */
+            scope_id: string;
+            /** Category Id */
+            category_id: string;
+            /** Subcategory Id */
+            subcategory_id: string | null;
+            /** Beneficiary Id */
+            beneficiary_id: string | null;
+            /** Note */
+            note: string | null;
+            /** Source */
+            source: string;
+            /** Tags */
+            tags: string[];
+        };
+        /**
+         * PartnerFigures
+         * @description What the partner brought in, and the partner's part of the joint spending.
+         *
+         *     `expenses_minor` is negative. The contribution adds the first three figures, and the
+         *     difference is the contribution less the share.
+         */
+        PartnerFigures: {
+            /** Received Minor */
+            received_minor: number;
+            /** Transferred Minor */
+            transferred_minor: number;
+            /** Expenses Minor */
+            expenses_minor: number;
+            /** Contribution Minor */
+            contribution_minor: number;
+            /** Share Minor */
+            share_minor: number;
+            /** Difference Minor */
+            difference_minor: number;
+        };
+        /**
+         * PartyView
+         * @description An adult who settles the joint spending.
+         */
+        PartyView: {
+            /** Member Id */
+            member_id: string;
+            /** Display Name */
+            display_name: string;
         };
         /**
          * PasswordBody
@@ -2603,6 +4272,31 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * PendingBatch
+         * @description The pending rows of one batch.
+         */
+        PendingBatch: {
+            /** Batch Id */
+            batch_id: string;
+            /** Count */
+            count: number;
+            /** Total Minor */
+            total_minor: number;
+            bands: components["schemas"]["Bands"];
+            /** Refresh Pending */
+            refresh_pending: boolean;
+        };
+        /**
+         * PendingView
+         * @description Rows of the period that wait for a person. They are not in the totals.
+         */
+        PendingView: {
+            /** Count */
+            count: number;
+            /** Total Minor */
+            total_minor: number;
         };
         /**
          * PercentPart
@@ -2629,6 +4323,18 @@ export interface components {
             part: "percent";
             /** Bp */
             bp: number;
+        };
+        /**
+         * PlanStep
+         * @description What an import does with one entry: `create`, `skip`, `replace`, or `rename`.
+         */
+        PlanStep: {
+            /** Op */
+            op: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
         };
         /**
          * PortableAlias
@@ -2749,7 +4455,7 @@ export interface components {
         };
         /**
          * ProfileDraft
-         * @description A saved parser. Options are string pairs.
+         * @description A saved parser. The options of `generic_csv` are a column mapping.
          */
         ProfileDraft: {
             /** Code */
@@ -2763,10 +4469,82 @@ export interface components {
              * @default {}
              */
             options: {
-                [key: string]: string;
+                [key: string]: unknown;
             };
             /** Account Id */
             account_id?: string | null;
+        };
+        /**
+         * ProfilePage
+         * @description One page of import profiles.
+         */
+        ProfilePage: {
+            /** Items */
+            items: components["schemas"]["ProfileView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ProfileView
+         * @description A saved parser. The keys of `options` depend on `parser`.
+         */
+        ProfileView: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parser */
+            parser: string;
+            /** Options */
+            options: {
+                [key: string]: components["schemas"]["Json"];
+            };
+            /** Account Id */
+            account_id: string | null;
+        };
+        /**
+         * ProgramPage
+         * @description One page of programmes.
+         */
+        ProgramPage: {
+            /** Items */
+            items: components["schemas"]["ProgramView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ProgramPatch
+         * @description The fields a programme edit may change. A field that is not sent stays.
+         */
+        ProgramPatch: {
+            /** Name */
+            name?: string | null;
+            /** Active */
+            active?: boolean | null;
+            /** Default Rate Bp */
+            default_rate_bp?: number | null;
+            /** Account Id */
+            account_id?: string | null;
+        };
+        /**
+         * ProgramView
+         * @description A cashback programme.
+         */
+        ProgramView: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Active */
+            active: boolean;
+            /** Default Rate Bp */
+            default_rate_bp: number | null;
+            /** Account Id */
+            account_id: string | null;
         };
         /**
          * ProposalEdit
@@ -2775,6 +4553,96 @@ export interface components {
         ProposalEdit: {
             /** Allocations */
             allocations: components["schemas"]["AllocationDraft"][];
+        };
+        /**
+         * ProposalView
+         * @description What the inbox proposes for a row.
+         *
+         *     `source` names what decided, `band` is high, medium, or low, and `unresolved` is
+         *     scope_required while the account has no scope to give.
+         */
+        ProposalView: {
+            /**
+             * Allocations
+             * @default []
+             */
+            allocations: components["schemas"]["ProposedPart"][];
+            /** Source */
+            source?: string | null;
+            /** Hash */
+            hash?: string | null;
+            /** Confidence */
+            confidence?: string | null;
+            /** Band */
+            band?: string | null;
+            /** Default Scope */
+            default_scope?: boolean | null;
+            /** Possible Duplicate Of */
+            possible_duplicate_of?: string | null;
+            /** Needs Split Hint */
+            needs_split_hint?: boolean | null;
+            /** Unresolved */
+            unresolved?: string | null;
+            link?: components["schemas"]["LinkRef"] | null;
+        };
+        /**
+         * ProposedPart
+         * @description One part that a confirmation would register.
+         *
+         *     `scope_code` is null while a person has to choose it. `source` is rule, history, model,
+         *     manual, legacy, inherited, template, or fallback.
+         */
+        ProposedPart: {
+            /** Scope Code */
+            scope_code: string | null;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Note */
+            note?: string | null;
+            /** Source */
+            source: string;
+        };
+        /**
+         * QueuedCheck
+         * @description The job that checks the rules.
+         */
+        QueuedCheck: {
+            /** Job Id */
+            job_id: string;
+        };
+        /**
+         * QueuedRunView
+         * @description The preview whose accepted lines wait for the job.
+         */
+        QueuedRunView: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Result Hash */
+            result_hash: string;
+            counts: components["schemas"]["RunCounts"];
+            /** Ruleset Version */
+            ruleset_version: number;
+            /** Rule Id */
+            rule_id: string | null;
+            /** Job Id */
+            job_id: string;
+            /** Written */
+            written: number;
         };
         /**
          * RatioPart
@@ -2801,6 +4669,28 @@ export interface components {
             part: "ratio";
             /** Weight */
             weight: number;
+        };
+        /**
+         * RecentImport
+         * @description An upload, by its state and time.
+         */
+        RecentImport: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at: string;
+        };
+        /**
+         * RefreshView
+         * @description How many pending rows will get a new proposal, and the job that does it.
+         */
+        RefreshView: {
+            /** Updated */
+            updated: number;
+            /** Job Id */
+            job_id: string | null;
         };
         /**
          * RemainderPart
@@ -2847,8 +4737,96 @@ export interface components {
             change_note?: string | null;
         };
         /**
+         * RevertedImport
+         * @description A reverted batch, with what changed in other batches and lines.
+         */
+        RevertedImport: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Unlinked Count */
+            unlinked_count: number;
+            /** Reopened Count */
+            reopened_count: number;
+        };
+        /**
+         * RevertedView
+         * @description How many lines were restored, and how many were left as a person had edited them.
+         */
+        RevertedView: {
+            /** Reverted */
+            reverted: number;
+            /** Skipped Modified */
+            skipped_modified: number;
+        };
+        /**
+         * RevisionList
+         * @description Every version of a rule, oldest first.
+         */
+        RevisionList: {
+            /** Items */
+            items: components["schemas"]["RevisionView"][];
+        };
+        /**
+         * RevisionView
+         * @description One version of a rule, and which fields it changed.
+         */
+        RevisionView: {
+            /** Version */
+            version: number;
+            /** Changed By */
+            changed_by: string;
+            /** Changed At */
+            changed_at: string;
+            /** Change Note */
+            change_note: string | null;
+            /** Changed Fields */
+            changed_fields: string[];
+            snapshot: components["schemas"]["RuleSnapshot"];
+        };
+        /**
+         * RowPage
+         * @description One page of the inbox.
+         */
+        RowPage: {
+            /** Items */
+            items: components["schemas"]["RowView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * RowView
+         * @description One staged line. `status` is pending, confirmed, or skipped.
+         */
+        RowView: {
+            /** Id */
+            id: string;
+            /** Batch Id */
+            batch_id: string;
+            /** Row No */
+            row_no: number;
+            /** Status */
+            status: string;
+            /** Skip Reason */
+            skip_reason: string | null;
+            /** Group Id */
+            group_id: string | null;
+            parsed: components["schemas"]["StoredParsed"];
+            proposal: components["schemas"]["StoredProposal"] | null;
+            /** Proposal Hash */
+            proposal_hash: string | null;
+            /** Confidence Band */
+            confidence_band: string | null;
+            /** Edited */
+            edited: boolean;
+            explanation: components["schemas"]["ExplanationView"] | null;
+        };
+        /**
          * RuleBody
          * @description A new rule. Priority is omitted to place it last.
+         *
+         *     `suggestion_id` names the open suggestion that the rule answers, which is then accepted.
          */
         RuleBody: {
             /** Name */
@@ -2874,6 +4852,40 @@ export interface components {
             priority?: number | null;
             /** Change Note */
             change_note?: string | null;
+            /** Suggestion Id */
+            suggestion_id?: string | null;
+        };
+        /**
+         * RuleCounters
+         * @description How often people kept or changed what the rule proposed.
+         */
+        RuleCounters: {
+            /** Hits Total */
+            hits_total: number;
+            /** Hits 30D */
+            hits_30d: number;
+            /** Overridden Total */
+            overridden_total: number;
+        };
+        /**
+         * RuleName
+         * @description A rule that is named beside a line.
+         */
+        RuleName: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RulePage
+         * @description One page of rules.
+         */
+        RulePage: {
+            /** Items */
+            items: components["schemas"]["RuleView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * RulePatch
@@ -2907,6 +4919,117 @@ export interface components {
             change_note?: string | null;
         };
         /**
+         * RuleSnapshot
+         * @description What a revision keeps of a rule. `priority` is null when the rule is archived.
+         *
+         *     `origin` is `manual`, `from_transaction`, `suggestion`, or `imported` today.
+         */
+        RuleSnapshot: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Priority */
+            priority: number | null;
+            /** Enabled */
+            enabled: boolean;
+            match: components["schemas"]["MatchView"];
+            /** Action */
+            action: components["schemas"]["ClassifyView"] | components["schemas"]["SplitView"] | components["schemas"]["moneta__schemas__rules__TagView"];
+            /** Origin */
+            origin: string;
+            /** Archived At */
+            archived_at: string | null;
+        };
+        /**
+         * RuleTest
+         * @description What a draft would do.
+         *
+         *     A test with one invented line answers only `ad_hoc`. A test of a period answers every other
+         *     field; `truncated` says that the period has more lines than the test reads.
+         */
+        RuleTest: {
+            ad_hoc?: components["schemas"]["SyntheticTrace"] | null;
+            /**
+             * Matched Count
+             * @default 0
+             */
+            matched_count: number;
+            /**
+             * Changes Count
+             * @default 0
+             */
+            changes_count: number;
+            /**
+             * Pending Matched Count
+             * @default 0
+             */
+            pending_matched_count: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /** Sample */
+            sample?: components["schemas"]["SampleLine"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
+         * RuleView
+         * @description One rule. `ruleset_version` is also the ETag.
+         */
+        RuleView: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Priority */
+            priority: number | null;
+            /** Enabled */
+            enabled: boolean;
+            match: components["schemas"]["MatchView"];
+            /** Action */
+            action: components["schemas"]["ClassifyView"] | components["schemas"]["SplitView"] | components["schemas"]["moneta__schemas__rules__TagView"];
+            /** Origin */
+            origin: string;
+            /** Archived At */
+            archived_at: string | null;
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Ruleset Version */
+            ruleset_version: number;
+            stats: components["schemas"]["RuleCounters"];
+            /** Lint Codes */
+            lint_codes: string[];
+        };
+        /**
+         * RulesDocument
+         * @description The ruleset without ids, so that another install can read it. It holds merchant names.
+         */
+        RulesDocument: {
+            /** Format */
+            format: string;
+            /** Schema Version */
+            schema_version: number;
+            /** Exported At */
+            exported_at: string;
+            /** Groups */
+            groups: components["schemas"]["CopiedGroup"][];
+            /** Rules */
+            rules: components["schemas"]["CopiedRule"][];
+            /** Split Templates */
+            split_templates: components["schemas"]["CopiedTemplate"][];
+            /** Merchant Aliases */
+            merchant_aliases: components["schemas"]["CopiedAlias"][];
+        };
+        /**
          * RunBody
          * @description A request to preview rule changes on registered lines.
          */
@@ -2921,6 +5044,183 @@ export interface components {
             filter: components["schemas"]["Window"];
         };
         /**
+         * RunCounts
+         * @description How the lines of the window sit against a preview.
+         *
+         *     `skipped_modified` appears once the apply job has run.
+         */
+        RunCounts: {
+            /**
+             * Would Change
+             * @default 0
+             */
+            would_change: number;
+            /**
+             * Scope Changes
+             * @default 0
+             */
+            scope_changes: number;
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
+            /**
+             * Skipped Manual
+             * @default 0
+             */
+            skipped_manual: number;
+            /**
+             * Skipped Linked
+             * @default 0
+             */
+            skipped_linked: number;
+            /**
+             * Skipped Modified
+             * @default 0
+             */
+            skipped_modified: number;
+        };
+        /**
+         * RunItem
+         * @description One line that a preview would change.
+         */
+        RunItem: {
+            /** Txn Id */
+            txn_id: string;
+            before: components["schemas"]["BeforeParts"];
+            after: components["schemas"]["AfterParts"];
+            /** Applied */
+            applied: boolean;
+            /** Scope Change */
+            scope_change: boolean;
+        };
+        /**
+         * RunItemPage
+         * @description One page of the lines of a preview.
+         */
+        RunItemPage: {
+            /** Items */
+            items: components["schemas"]["RunItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * RunPage
+         * @description One page of previews.
+         */
+        RunPage: {
+            /** Items */
+            items: components["schemas"]["RunView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * RunPart
+         * @description One part of a line, as it was copied. A key that was not copied is absent.
+         */
+        RunPart: {
+            /** Id */
+            id?: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code: string;
+            /** Source */
+            source: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Note */
+            note?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /** Confidence */
+            confidence?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Rule Version */
+            rule_version?: number | null;
+            /** Model Version */
+            model_version?: string | null;
+        };
+        /**
+         * RunView
+         * @description One preview.
+         *
+         *     `kind` is rule or ruleset. `status` is previewed, applying, applied, reverted, stale, or
+         *     failed.
+         */
+        RunView: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Result Hash */
+            result_hash: string;
+            counts: components["schemas"]["RunCounts"];
+            /** Ruleset Version */
+            ruleset_version: number;
+            /** Rule Id */
+            rule_id: string | null;
+        };
+        /**
+         * SampleLine
+         * @description A registered line that the draft matches.
+         *
+         *     `shadowed_by` is the rule that decides before the draft. `would_shadow` says that the draft
+         *     would decide before a later rule that matches too.
+         */
+        SampleLine: {
+            /** Id */
+            id: string;
+            /** Description Norm */
+            description_norm: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Current */
+            current: components["schemas"]["HeldPart"][];
+            /** Proposed */
+            proposed: components["schemas"]["HeldPart"][];
+            /** Manual */
+            manual: boolean;
+            /** Scope Change */
+            scope_change: boolean;
+            /** Linked */
+            linked: boolean;
+            shadowed_by: components["schemas"]["RuleName"] | null;
+            /** Would Shadow */
+            would_shadow: boolean;
+        };
+        /**
+         * SavedView
+         * @description A name for the filters of a list.
+         */
+        SavedView: {
+            /** Name */
+            name: string;
+            /** Page */
+            page: string;
+            /** Query */
+            query: string;
+        };
+        /**
+         * SavedViewList
+         * @description The saved views of the signed-in user, in their order.
+         */
+        SavedViewList: {
+            /** Items */
+            items: components["schemas"]["SavedView"][];
+        };
+        /**
          * ScopeAttestation
          * @description How many selected lines, and their total, fall in one scope.
          */
@@ -2930,6 +5230,18 @@ export interface components {
              * Format: uuid
              */
             scope_id: string;
+            /** Count */
+            count: number;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /**
+         * ScopeCount
+         * @description The pending parts that propose one scope.
+         */
+        ScopeCount: {
+            /** Scope Code */
+            scope_code: string;
             /** Count */
             count: number;
             /** Total Minor */
@@ -2954,11 +5266,51 @@ export interface components {
          */
         ScopeKind: "joint" | "personal";
         /**
+         * ScopePage
+         * @description One page of scopes.
+         */
+        ScopePage: {
+            /** Items */
+            items: components["schemas"]["ScopeView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * ScopePatch
          * @description The label a scope edit may change.
          */
         ScopePatch: {
             label?: components["schemas"]["LocalizedLabel"] | null;
+        };
+        /**
+         * ScopeView
+         * @description A scope. `label` maps a locale to its text.
+         */
+        ScopeView: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Kind */
+            kind: string;
+            /** Member Id */
+            member_id: string | null;
+        };
+        /**
+         * SettlementView
+         * @description What the partner owes the payer at the end of the period, since the first line.
+         *
+         *     A negative figure means that the payer owes the partner.
+         */
+        SettlementView: {
+            payer: components["schemas"]["PartyView"];
+            partner: components["schemas"]["PartyView"];
+            /** Transfer Minor */
+            transfer_minor: number;
         };
         /**
          * ShareDraft
@@ -2979,12 +5331,32 @@ export interface components {
             valid_from: string;
         };
         /**
+         * ShareView
+         * @description One member's share of a joint scope from one date, in basis points.
+         */
+        ShareView: {
+            /** Member Id */
+            member_id: string;
+            /** Share Bp */
+            share_bp: number;
+            /** Valid From */
+            valid_from: string;
+        };
+        /**
          * SharesBody
          * @description The shares that replace one date.
          */
         SharesBody: {
             /** Shares */
             shares: components["schemas"]["ShareDraft"][];
+        };
+        /**
+         * SharesResult
+         * @description Shares of one scope.
+         */
+        SharesResult: {
+            /** Shares */
+            shares: components["schemas"]["ShareView"][];
         };
         /**
          * SkipBody
@@ -3000,6 +5372,231 @@ export interface components {
             reason: "duplicate" | "not_ours" | "other";
         };
         /**
+         * SkippedView
+         * @description How many rows were set aside. `status` is skipped.
+         */
+        SkippedView: {
+            /** Status */
+            status: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * SplitPreview
+         * @description The parts of one amount. They add up to it.
+         */
+        SplitPreview: {
+            /** Allocations */
+            allocations: components["schemas"]["DraftPart"][];
+        };
+        /**
+         * SplitView
+         * @description An action that applies a split template.
+         */
+        SplitView: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "split";
+            /** Template Id */
+            template_id: string;
+        };
+        /**
+         * StackedMonth
+         * @description The income of a month and its spending by category. Categories at zero are left out.
+         */
+        StackedMonth: {
+            /** Period */
+            period: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Categories */
+            categories: components["schemas"]["CodeAmount"][];
+        };
+        /**
+         * StatementDetail
+         * @description A statement with its lines and its debit.
+         */
+        StatementDetail: {
+            /** Id */
+            id: string;
+            /** Account Id */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Statement Date
+             * Format: date
+             */
+            statement_date: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Previous Balance Minor */
+            previous_balance_minor: number;
+            /** Purchases Minor */
+            purchases_minor: number;
+            /** Payments Minor */
+            payments_minor: number;
+            /** New Balance Minor */
+            new_balance_minor: number;
+            /** Amount Debited Minor */
+            amount_debited_minor: number;
+            /** Cashback Reported Minor */
+            cashback_reported_minor: number | null;
+            /** Settlement Txn Id */
+            settlement_txn_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "missing_debit" | "debit_mismatch" | "lines_missing" | "reconciled";
+            /** Debit Difference Minor */
+            debit_difference_minor: number | null;
+            /** Lines Minor */
+            lines_minor: number;
+            /** Lines Difference Minor */
+            lines_difference_minor: number;
+            /** Line Count */
+            line_count: number;
+            /** Pending Count */
+            pending_count: number;
+            /** Pending Minor */
+            pending_minor: number;
+            /** Lines */
+            lines: components["schemas"]["StatementLine"][];
+            debit: components["schemas"]["DebitView"] | null;
+        };
+        /**
+         * StatementLine
+         * @description A registered line that the file of a statement prints.
+         */
+        StatementLine: {
+            /** Txn Id */
+            txn_id: string;
+            /**
+             * Booking Date
+             * Format: date
+             */
+            booking_date: string;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Description */
+            description: string;
+            /** Merchant Key */
+            merchant_key: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Cashback Minor */
+            cashback_minor: number | null;
+        };
+        /**
+         * StatementPage
+         * @description One page of statements, newest first.
+         */
+        StatementPage: {
+            /** Items */
+            items: components["schemas"]["StatementView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * StatementView
+         * @description One card statement and how far it is covered.
+         *
+         *     `amount_debited_minor` is positive. A bank line is negative. `lines_minor` adds the
+         *     registered purchases, and `lines_difference_minor` is every registered line of the file
+         *     minus what the statement prints, so zero means that nothing is missing.
+         *     `debit_difference_minor` is the debit minus the amount debited, without their signs.
+         */
+        StatementView: {
+            /** Id */
+            id: string;
+            /** Account Id */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Statement Date
+             * Format: date
+             */
+            statement_date: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Previous Balance Minor */
+            previous_balance_minor: number;
+            /** Purchases Minor */
+            purchases_minor: number;
+            /** Payments Minor */
+            payments_minor: number;
+            /** New Balance Minor */
+            new_balance_minor: number;
+            /** Amount Debited Minor */
+            amount_debited_minor: number;
+            /** Cashback Reported Minor */
+            cashback_reported_minor: number | null;
+            /** Settlement Txn Id */
+            settlement_txn_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "missing_debit" | "debit_mismatch" | "lines_missing" | "reconciled";
+            /** Debit Difference Minor */
+            debit_difference_minor: number | null;
+            /** Lines Minor */
+            lines_minor: number;
+            /** Lines Difference Minor */
+            lines_difference_minor: number;
+            /** Line Count */
+            line_count: number;
+            /** Pending Count */
+            pending_count: number;
+            /** Pending Minor */
+            pending_minor: number;
+        };
+        /**
+         * StatusView
+         * @description The answer of a probe.
+         */
+        StatusView: {
+            /** Status */
+            status: string;
+        };
+        StoredParsed: components["schemas"]["ParsedView"] | {
+            [key: string]: components["schemas"]["Json"];
+        };
+        StoredProposal: components["schemas"]["ProposalView"] | {
+            [key: string]: components["schemas"]["Json"];
+        };
+        /**
          * SubcategoryDraft
          * @description A detail under one category.
          */
@@ -3009,6 +5606,101 @@ export interface components {
             label: components["schemas"]["LocalizedLabel"];
             /** Active */
             active?: boolean | null;
+        };
+        /**
+         * SubcategoryPage
+         * @description One page of the subcategories of a category.
+         */
+        SubcategoryPage: {
+            /** Items */
+            items: components["schemas"]["SubcategoryView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * SubcategoryView
+         * @description A detail under one category.
+         */
+        SubcategoryView: {
+            /** Id */
+            id: string;
+            /** Category Id */
+            category_id: string;
+            /** Code */
+            code: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Active */
+            active: boolean;
+        };
+        /**
+         * SuggestionPage
+         * @description One page of open suggestions.
+         */
+        SuggestionPage: {
+            /** Items */
+            items: components["schemas"]["SuggestionView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * SuggestionState
+         * @description A suggestion after it was dismissed or put off.
+         */
+        SuggestionState: {
+            /** Status */
+            status: string;
+            /** Snooze Until */
+            snooze_until: string | null;
+        };
+        /**
+         * SuggestionView
+         * @description A rule that the confirmed lines or corrections of a merchant suggest.
+         */
+        SuggestionView: {
+            /** Id */
+            id: string;
+            /** Merchant Key */
+            merchant_key: string;
+            /** Sign */
+            sign: string;
+            /** Support */
+            support: number;
+            /** Share Bp */
+            share_bp: number;
+            /** Status */
+            status: string;
+            /** Snooze Until */
+            snooze_until: string | null;
+        };
+        /**
+         * SummaryView
+         * @description The pending rows, counted by batch, scope, and month.
+         */
+        SummaryView: {
+            /** Batches */
+            batches: components["schemas"]["PendingBatch"][];
+            bands: components["schemas"]["Bands"];
+            /** Refresh Pending */
+            refresh_pending: boolean;
+            /** Scopes */
+            scopes: components["schemas"]["ScopeCount"][];
+            /** Months */
+            months: components["schemas"]["MonthCount"][];
+        };
+        /**
+         * SyntheticTrace
+         * @description What a draft does with one invented line. The draft's own id is `draft`.
+         */
+        SyntheticTrace: {
+            /** Matched */
+            matched: boolean;
+            /** Decided */
+            decided: boolean;
+            /** Trace */
+            trace: components["schemas"]["TraceView"][];
         };
         /**
          * TagDraft
@@ -3026,6 +5718,41 @@ export interface components {
          */
         TagKind: "trip" | "event" | "project" | "person" | "other";
         /**
+         * TagPage
+         * @description One page of tags.
+         */
+        TagPage: {
+            /** Items */
+            items: components["schemas"]["moneta__schemas__reference__TagView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * TagReport
+         * @description Every tag used in the period.
+         */
+        TagReport: {
+            pending: components["schemas"]["PendingView"];
+            /** Tags */
+            tags: components["schemas"]["TagTotal"][];
+        };
+        /**
+         * TagTotal
+         * @description The spending under one tag, and its first and last value date.
+         */
+        TagTotal: {
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Total Minor */
+            total_minor: number;
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
+        };
+        /**
          * TemplateBody
          * @description A named split. The parts are checked before they are stored.
          */
@@ -3036,6 +5763,42 @@ export interface components {
             parts: (components["schemas"]["FixedPart"] | components["schemas"]["PercentPart"] | components["schemas"]["RatioPart"] | components["schemas"]["RemainderPart"])[];
         };
         /**
+         * TemplatePage
+         * @description One page of templates.
+         */
+        TemplatePage: {
+            /** Items */
+            items: components["schemas"]["TemplateView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * TemplatePartView
+         * @description One part of a template.
+         *
+         *     `part` is `fixed` with `minor`, `percent` with `bp`, `ratio` with `weight`, or `remainder`.
+         */
+        TemplatePartView: {
+            /** Part */
+            part: string;
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /** Tags */
+            tags?: string[];
+            /** Minor */
+            minor?: number | null;
+            /** Bp */
+            bp?: number | null;
+            /** Weight */
+            weight?: number | null;
+        };
+        /**
          * TemplatePatch
          * @description A rename, a new part list, or both.
          */
@@ -3044,6 +5807,18 @@ export interface components {
             name?: string | null;
             /** Parts */
             parts?: (components["schemas"]["FixedPart"] | components["schemas"]["PercentPart"] | components["schemas"]["RatioPart"] | components["schemas"]["RemainderPart"])[] | null;
+        };
+        /**
+         * TemplateView
+         * @description A saved split.
+         */
+        TemplateView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: components["schemas"]["TemplatePartView"][];
         };
         /**
          * TestBody
@@ -3074,23 +5849,198 @@ export interface components {
             priority?: number | null;
         };
         /**
+         * TraceView
+         * @description Whether one rule matched, and the conditions that did not hold.
+         */
+        TraceView: {
+            /** Rule Id */
+            rule_id: string;
+            /** Matched */
+            matched: boolean;
+            /** Failed */
+            failed: string[];
+        };
+        /**
+         * TrendPoint
+         * @description Spending of one month. A month without lines is zero.
+         */
+        TrendPoint: {
+            /** Period */
+            period: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /**
+         * TrendReport
+         * @description A monthly series, oldest first.
+         */
+        TrendReport: {
+            pending: components["schemas"]["PendingView"];
+            /** Points */
+            points: components["schemas"]["TrendPoint"][];
+        };
+        /**
+         * TxnDetail
+         * @description One registered line with its links and its history.
+         */
+        TxnDetail: {
+            /** Id */
+            id: string;
+            /** Account Id */
+            account_id: string;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Merchant Key */
+            merchant_key: string;
+            /** Txn Type */
+            txn_type: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Notes */
+            notes: string | null;
+            /** Confirmed At */
+            confirmed_at: string;
+            /** Confirmed By */
+            confirmed_by: string;
+            /** Description */
+            description: string;
+            /** Linked */
+            linked: boolean;
+            /** Allocations */
+            allocations: components["schemas"]["PartView"][];
+            /**
+             * Booking Date
+             * Format: date
+             */
+            booking_date: string;
+            /** Updated At */
+            updated_at: string;
+            /** Links */
+            links: components["schemas"]["LinkView"][];
+            /** Audit */
+            audit: components["schemas"]["EventView"][];
+        };
+        /**
+         * TxnPage
+         * @description One page, newest first, with the count and total of everything the filters match.
+         */
+        TxnPage: {
+            /** Items */
+            items: components["schemas"]["TxnView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Count */
+            count: number;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /**
          * TxnType
          * @description Normalized type of a source line.
          * @enum {string}
          */
         TxnType: "refund" | "purchase" | "direct_debit" | "withdrawal" | "fx_fee" | "fee" | "tax" | "social_security" | "bill_payment" | "investment" | "transfer_out" | "transfer_in" | "other";
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
+        /**
+         * TxnView
+         * @description One registered line, as a list shows it.
+         */
+        TxnView: {
+            /** Id */
+            id: string;
+            /** Account Id */
+            account_id: string;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Merchant Key */
+            merchant_key: string;
+            /** Txn Type */
+            txn_type: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Notes */
+            notes: string | null;
+            /** Confirmed At */
+            confirmed_at: string;
+            /** Confirmed By */
+            confirmed_by: string;
+            /** Description */
+            description: string;
+            /** Linked */
+            linked: boolean;
+            /** Allocations */
+            allocations: components["schemas"]["PartView"][];
+        };
+        /**
+         * UpdatedView
+         * @description How many rows a change of several rows reached.
+         */
+        UpdatedView: {
+            /** Updated */
+            updated: number;
+        };
+        /**
+         * UploadedView
+         * @description The batch that an upload staged. `status` is open.
+         */
+        UploadedView: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Pending */
+            pending: number;
+            /** Skipped */
+            skipped: number;
+            /** Possible Duplicates */
+            possible_duplicates: number;
+        };
+        /**
+         * UserPage
+         * @description One page of users.
+         */
+        UserPage: {
+            /** Items */
+            items: components["schemas"]["moneta__schemas__users__UserView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ValidView
+         * @description The draft can be saved. A draft that cannot is a problem response.
+         */
+        ValidView: {
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * ViewDraft
+         * @description One view. `query` is the query string of the page, without the question mark.
+         */
+        ViewDraft: {
+            /** Name */
+            name: string;
+            /** Page */
+            page: string;
+            /** Query */
+            query: string;
+        };
+        /**
+         * ViewsBody
+         * @description The whole list. It replaces the stored one.
+         */
+        ViewsBody: {
+            /** Items */
+            items: components["schemas"]["ViewDraft"][];
         };
         /**
          * Window
@@ -3114,6 +6064,96 @@ export interface components {
              * @default false
              */
             include_manual: boolean;
+        };
+        /**
+         * WrittenView
+         * @description Nothing was queued: the preview was applied before, or no line was accepted.
+         */
+        WrittenView: {
+            /** Status */
+            status: string;
+            /** Written */
+            written: number;
+        };
+        /**
+         * YearTotal
+         * @description The spending of one year.
+         */
+        YearTotal: {
+            /** Year */
+            year: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Categories */
+            categories: components["schemas"]["CategoryAmount"][];
+        };
+        /**
+         * UserView
+         * @description The signed-in user, without a password hash.
+         */
+        moneta__auth__payloads__UserView: {
+            /** Id */
+            id: string;
+            /** Username */
+            username: string;
+            /** Display Name */
+            display_name: string;
+            /** Locale */
+            locale: string;
+        };
+        /**
+         * TagView
+         * @description A free-form tag. `kind` is trip, event, project, or other.
+         */
+        moneta__schemas__reference__TagView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+        };
+        /**
+         * TagView
+         * @description An action that adds tags and decides nothing else.
+         */
+        moneta__schemas__rules__TagView: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tag";
+            /** Tags */
+            tags: string[];
+        };
+        /**
+         * UserView
+         * @description A person who can sign in, as others in the household see them.
+         */
+        moneta__schemas__users__UserView: {
+            /** Id */
+            id: string;
+            /** Display Name */
+            display_name: string;
+        };
+        /**
+         * Problem
+         * @description RFC 9457 problem details, a stable `code`, and the fields at fault.
+         */
+        Problem: {
+            /** Type */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /**
+             * Code
+             * @description A stable word. Treat a code you do not know by its status.
+             */
+            code: string;
+            /** Errors */
+            errors?: components["schemas"]["FieldError"][];
         };
     };
     responses: never;
@@ -3139,7 +6179,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["StatusView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3163,16 +6212,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["moneta__auth__payloads__UserView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3195,6 +6253,22 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Done. No body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     me_api_v1_auth_me_get: {
@@ -3212,7 +6286,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["moneta__auth__payloads__UserView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3236,16 +6319,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["moneta__auth__payloads__UserView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3272,13 +6364,29 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
+            /** @description Done. No body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3301,16 +6409,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3334,16 +6451,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3369,16 +6495,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_users_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3401,16 +6577,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ScopePage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3434,16 +6619,65 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ScopeView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_shares_api_v1_scopes__scope_id__shares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharesResult"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3469,16 +6703,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SharesResult"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3504,16 +6747,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ScopeView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3536,16 +6788,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccountPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3569,16 +6830,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccountView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3594,7 +6864,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AccountDraft"];
+                "application/json": components["schemas"]["AccountPatch"];
             };
         };
         responses: {
@@ -3604,16 +6874,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccountView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3636,16 +6915,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CategoryPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3669,16 +6957,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CategoryView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3706,16 +7003,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CategoryView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_subcategories_api_v1_categories__category_id__subcategories_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubcategoryPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3741,16 +7090,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SubcategoryView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3778,16 +7136,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SubcategoryView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3813,16 +7180,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SubcategoryView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3845,16 +7221,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TagPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3878,16 +7263,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["moneta__schemas__reference__TagView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3913,16 +7307,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["moneta__schemas__reference__TagView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3945,16 +7348,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AliasPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -3978,16 +7390,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AliasView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4010,13 +7431,22 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4042,16 +7472,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AliasView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4074,16 +7513,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ProfilePage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4107,16 +7555,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ProfileView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    replace_profile_api_v1_import_profiles__profile_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileView"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_profile_api_v1_import_profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4139,16 +7678,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LegacyPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4172,16 +7720,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LegacyView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4207,16 +7764,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LegacyView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4236,7 +7802,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AppliedView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4260,16 +7835,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ImportPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4281,7 +7865,18 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: uuid */
+                    account_id: string;
+                    /** Format: binary */
+                    file: File;
+                    /** Format: uuid */
+                    profile_id?: string;
+                };
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -4289,7 +7884,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UploadedView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4313,16 +7917,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RevertedImport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4344,16 +7957,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RefreshView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4375,16 +7997,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ImportView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4415,16 +8046,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RowPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4444,7 +8084,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SummaryView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4470,16 +8119,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EditedRowView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4505,16 +8163,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfirmedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4538,16 +8205,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfirmedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4571,16 +8247,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SkippedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4602,16 +8287,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RowView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4650,16 +8344,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TxnPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4683,16 +8386,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TxnDetail"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4714,16 +8426,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TxnDetail"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4749,16 +8470,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TxnDetail"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4784,16 +8514,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TxnDetail"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4817,16 +8556,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UpdatedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4852,16 +8600,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LinkView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4885,13 +8642,579 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_statements_api_v1_statements_get: {
+        parameters: {
+            query?: {
+                account_id?: string | null;
+                year?: number | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_statement_api_v1_statements__statement_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementDetail"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_debit_api_v1_statements__statement_id__settlement_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebitBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementDetail"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_debit_api_v1_statements__statement_id__settlement_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_programs_api_v1_cashback_programs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_program_api_v1_cashback_programs__program_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramView"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_entries_api_v1_cashback_entries_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                program?: string | null;
+                year?: number | null;
+                statement_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_incomes_api_v1_settings_reference_income_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeList"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_incomes_api_v1_settings_reference_income_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncomesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeList"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_adjustments_api_v1_settings_settlement_adjustments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_adjustment_api_v1_settings_settlement_adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentView"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_adjustment_api_v1_settings_settlement_adjustments__adjustment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adjustment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_views_api_v1_settings_saved_views_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewList"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_views_api_v1_settings_saved_views_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedViewList"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4914,16 +9237,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TemplatePage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4947,16 +9279,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TemplateView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -4980,16 +9321,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SplitPreview"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5014,13 +9364,22 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5046,23 +9405,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TemplateView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
     };
     list_rules_api_v1_rules_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                q?: string | null;
+                group_id?: string | null;
+                enabled?: boolean | null;
+                archived?: boolean;
+                lint_code?: string | null;
+                origin?: ("manual" | "from_transaction" | "suggestion" | "imported") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5075,7 +9452,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RulePage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5099,16 +9494,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5130,16 +9534,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5167,16 +9580,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5198,16 +9620,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RevisionList"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5229,16 +9660,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5260,16 +9700,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5291,16 +9740,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5326,16 +9784,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5359,16 +9826,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UpdatedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5392,16 +9868,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UpdatedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5424,16 +9909,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["GroupPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5457,16 +9951,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["GroupView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5492,23 +9995,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["GroupView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
     };
     lint_page_api_v1_rules_lint_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5521,7 +10036,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FindingPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5541,14 +10074,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QueuedCheck"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
     };
     suggestions_api_v1_rule_suggestions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5561,7 +10106,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SuggestionPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5583,16 +10146,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["DraftView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5618,16 +10190,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SuggestionState"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5647,7 +10228,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RulesDocument"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5671,23 +10261,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ImportReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
     };
     listed_api_v1_reclassify_runs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5700,7 +10302,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RunPage"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5724,16 +10344,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RunView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5755,23 +10384,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RunView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
     };
     items_api_v1_reclassify_runs__run_id__items_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description Only the lines that would change scope. */
+                scope_change?: boolean;
+            };
             header?: never;
             path: {
                 run_id: string;
@@ -5786,16 +10429,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RunItemPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5823,16 +10475,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["WrittenView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuedRunView"];
+                };
+            };
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5854,16 +10524,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RevertedView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5887,16 +10566,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ValidView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5920,16 +10608,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RuleTest"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5951,16 +10648,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["DraftView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5982,16 +10688,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ExplainView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6011,7 +10726,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ModelView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6031,7 +10755,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6053,16 +10786,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["JobView"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6087,16 +10829,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["JointReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6123,16 +10874,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6154,16 +10914,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["DashboardReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6183,7 +10952,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AnnualReport"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6208,16 +10986,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TrendReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6240,16 +11027,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TagReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6273,16 +11069,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CashbackReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6305,16 +11110,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CashReport"];
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6334,7 +11148,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CardReport"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6353,22 +11176,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description The file. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": string;
+                    "text/csv": string;
                 };
             };
-            /** @description Validation Error */
+            /** @description The request was refused. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6388,7 +11221,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["StatusView"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

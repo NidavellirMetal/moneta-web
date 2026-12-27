@@ -15,7 +15,7 @@ const trace = {
   },
   inactive_higher: [{ id: "r3", name: "Regra teste", archived: true }, { id: "" }],
   history: { count: 4, share: "0.950" },
-  model: { scopes: [["conjunta", "0.800"], ["nope"]], labels: [["varias", "0.200"]] },
+  model: { scopes: [["conjunta", "0.800"], ["nope"]], labels: [["varias|cinema", "0.200"], ["casa", "0.100"]] },
   stale_rule_version: true,
   current: { type: "classify", scope_code: "conjunta", category_code: "varias" },
 };
@@ -27,7 +27,10 @@ void test("a trace keeps the deciding rule and drops a broken row", () => {
   assert.equal(read.matched, 1);
   assert.equal(read.historyShare, 95);
   assert.equal(read.scopes[0]?.percent, 80);
-  assert.equal(read.labels[0]?.code, "varias");
+  assert.deepEqual(read.labels, [
+    { categoryCode: "varias", subcategoryCode: "cinema", percent: 20 },
+    { categoryCode: "casa", subcategoryCode: null, percent: 10 },
+  ]);
   assert.equal(read.inactive[0]?.archived, true);
   assert.equal(read.stale, true);
   assert.deepEqual(read.today, { scopeCode: "conjunta", categoryCode: "varias" });

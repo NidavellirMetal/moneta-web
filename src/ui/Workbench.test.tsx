@@ -37,7 +37,7 @@ function editorActions(): EditorActions {
 function actions(over: Partial<BenchActions> = {}): BenchActions {
   return {
     suggestions: () => Promise.resolve({ items: [{ id: "s1", merchant: "LOJA CASA", sign: "debit", support: 12, shareBp: 9500 }], complete: true }),
-    accept: () => Promise.resolve({ draft: { match: { all: [{ field: "merchant", op: "equals", value: "LOJA CASA" }, { field: "sign", op: "is", value: "debit" }] }, action: { type: "classify", scope_code: "conjunta", category_code: "varias", tags: [] } } }),
+    accept: () => Promise.resolve({ draft: { match: { all: [{ field: "merchant", op: "equals", value: "LOJA CASA" }, { field: "sign", op: "is", value: "debit" }] }, action: { type: "classify", scope_code: "conjunta", category_code: "varias", tags: [] }, suggestion_id: "s1" } }),
     dismiss: () => Promise.resolve({ status: "dismissed" }),
     findings: () => Promise.resolve({ items: [{ id: "f1", ruleId: "r1", code: "broad_match" }], complete: true }),
     lint: () => Promise.resolve({ jobId: "j1" }),
@@ -75,7 +75,7 @@ function typeText(host: ParentNode, testId: string, value: string): void {
   });
 }
 
-void test("accepting a suggestion opens a prefilled rule", async () => {
+void test("accepting a suggestion opens a prefilled rule, which is saved with its id", async () => {
   const visited: string[] = [];
   const view = await renderWithLocale(createElement(Workbench, {
     path: "/rules/suggestions",
@@ -88,15 +88,23 @@ void test("accepting a suggestion opens a prefilled rule", async () => {
   await settle();
   assert.equal(visited[0], "/rules/new");
   view.unmount();
+  const saved: unknown[] = [];
   const editor = await renderWithLocale(createElement(RuleEditor, {
     path: "/rules/new",
-    actions: editorActions(),
+    actions: { ...editorActions(), createRule: (body) => {
+      saved.push(body.suggestionId);
+      return Promise.resolve({ id: "r1", version: 1 });
+    } },
     onNavigate: () => undefined,
   }), "pt-PT");
   await settle();
   const field = editor.host.querySelector("[data-testid='editor-value-n0']");
   assert.ok(field instanceof HTMLInputElement);
   assert.equal(field.value, "LOJA CASA");
+  typeText(editor.host, "editor-name", "Regra teste");
+  press(editor.host, "editor-save");
+  await settle();
+  assert.deepEqual(saved, ["s1"]);
   editor.unmount();
 });
 

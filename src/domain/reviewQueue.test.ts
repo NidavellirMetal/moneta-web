@@ -45,14 +45,15 @@ void test("the address names the list and keeps the import", () => {
   assert.equal(tabHref("b1", "decide"), "/review?batch=b1&tab=decide");
 });
 
-void test("a page is newest first, with a group under its purchase", () => {
+void test("a page keeps the order of the engine, with a group under its purchase", () => {
   const rows = [
-    row("old", { valueDate: "2099-01-01" }),
+    row("undated", { valueDate: "" }),
     row("fee", { groupId: "buy", valueDate: "2099-01-20" }),
     row("new", { valueDate: "2099-01-15" }),
     row("buy", { groupId: "buy", valueDate: "2099-01-05" }),
+    row("old", { valueDate: "2099-01-01" }),
   ];
-  assert.deepEqual(ids(pageRows(rows, ["high"])), ["new", "buy", "fee", "old"]);
+  assert.deepEqual(ids(pageRows(rows, ["high"])), ["undated", "buy", "fee", "new", "old"]);
 });
 
 void test("a group is shown in the list of its purchase only", () => {

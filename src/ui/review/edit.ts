@@ -1,10 +1,15 @@
-import { chosenCards, groupIds, withGroupLabel, type ReviewCard } from "../../domain/review.ts";
+import { chosenCards, groupIds, withLabels, withParts, type Labels, type ReviewCard, type ReviewPart } from "../../domain/review.ts";
 import type { Listed } from "../../domain/reviewQueue.ts";
 import { isEdited, type Desk } from "./decisions.ts";
 
-/** Keep a label the person chose as a draft of the line and of its fees. */
-export function editLabel(desk: Desk, card: ReviewCard, index: number, field: "scopeCode" | "categoryCode", code: string): void {
-  for (const changed of withGroupLabel(desk.list.cards, card, index, field, code)) {
+/** Keep labels the person chose for the one part of a line. */
+export function editLabels(desk: Desk, card: ReviewCard, labels: Labels): void {
+  editParts(desk, card, withLabels(card.parts, 0, labels));
+}
+
+/** Keep parts the person chose as a draft of the line and of its fees. */
+export function editParts(desk: Desk, card: ReviewCard, parts: readonly ReviewPart[]): void {
+  for (const changed of withParts(desk.list.cards, card, parts)) {
     desk.queue.apply({ type: "edit", card: changed });
   }
   desk.setChanged(null);

@@ -31,12 +31,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An address with no page says so and links to the dashboard.
 - The security policy asks for a private report through GitHub.
 - `busy`, `parser_unavailable`, and `internal_error` have their own messages, and a `Retry-After` says how long to wait. A busy upload offers Retry after that time and never sends the file again by itself.
-- A confirm of a grouped line names the other members of the group, for engines that have groups.
+- A confirm of a grouped line names the other members of the group.
 - A revert says how many links to other lines it removed and how many lines of other imports went back to Review.
 - Review has three lists: high confidence, to decide, and put aside. Each tab says how many lines are loaded.
 - High confidence is a table grouped by label or by date. "Select this list" ticks up to 200 complete lines and never cuts a group. A possible duplicate, a default scope, or an unsaved edit has no box and a "Decide" button.
 - A line put aside can be restored, at once or from its list.
-- A fee takes the scope or category chosen for its purchase.
+- A fee takes the labels and the split chosen for its purchase, and the card shows them before the confirm.
+- The card offers the three best guesses of the model with the keys 1, 2, and 3. A key picks a guess and does not confirm.
+- The card names the account, picks a subcategory, and says in one sentence why a line was proposed, with a link to the rule. It also says when lines of a merchant are often split.
+- Review says when proposals are being worked out, and reads the lines again when they are ready. With an edit on the screen it waits for a button.
+- On a phone the confirm button of the card stays in sight.
+- The settings can turn off the keys of one character in Review.
+- The rule of a suggestion is saved with its id, which accepts the suggestion. Leaving the editor keeps it open.
 - The review card asks whose line it is with one button for each scope, has a split editor, shows a possible duplicate beside the registered line, and can restore the proposal.
 - The card has keys for every decision, listed behind "?". Enter does nothing for a quarter of a second after a new card.
 - A confirmation says what was registered and links to the line. The lines decided in this visit are listed beside the card.
@@ -96,7 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
-- **Breaking:** the transactions pages need the engine release after `0.1.0`.
+- **Breaking:** the client needs engine `0.2.0`. The OpenAPI document is pinned to its release `v0.2.0`.
+- A label that a person picks in Review is saved as manual, so a later run of the rules leaves it alone.
 - A line with a subcategory can be edited. Saving its parts keeps the subcategory and the person.
 - The engine contract is pinned in `vendor/moneta/contract.lock.json`.
 

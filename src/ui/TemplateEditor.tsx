@@ -11,7 +11,7 @@ import {
 } from "../domain/templates.ts";
 import type { TxnCatalog } from "../domain/txnRead.ts";
 import { codeLabel } from "../domain/review.ts";
-import type { Subcategory } from "../api/nextContract.ts";
+import type { Subcategory } from "../domain/txnRead.ts";
 import { errorText } from "../i18n/messages.ts";
 import { Button } from "./kit/Button.tsx";
 import { Dialog } from "./kit/Dialog.tsx";
@@ -22,7 +22,7 @@ import { useLocale } from "./kit/useLocale.ts";
 import { PartFields, type LabelChange, type PartLabel } from "./PartFields.tsx";
 import { useAction, useDebounced, useLoad } from "./remote.ts";
 import { Alert } from "./Remote.tsx";
-import { useSubcategories } from "./txn/useSubcategories.ts";
+import { useSubcategories } from "./useSubcategories.ts";
 
 const FORM = "template-form";
 const NAME = "template-name";

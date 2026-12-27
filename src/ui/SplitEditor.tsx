@@ -18,7 +18,7 @@ import { useAction, type Action } from "./remote.ts";
 import { Alert } from "./Remote.tsx";
 import { ApplyTemplate, KeepTemplate } from "./TemplateTools.tsx";
 import { ScopeDialog } from "./txn/ScopeDialog.tsx";
-import { useSubcategories, type Subcategories } from "./txn/useSubcategories.ts";
+import { useSubcategories, type Subcategories } from "./useSubcategories.ts";
 
 const FORM = "split-editor";
 const LEFT = "split-left";

@@ -28,6 +28,7 @@ import {
   type TaxTag,
 } from "../domain/taxonomy.ts";
 import { reportWindow } from "../domain/household.ts";
+import { shortcutsOn, writeShortcuts } from "../domain/shortcuts.ts";
 import { useAction, useLoad } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 
@@ -553,7 +554,28 @@ function LanguagePane({ locale, onLocale }: { readonly locale: string; readonly 
       <button data-testid={`${SET}-locale-en`} type="button" aria-pressed={locale.startsWith("en")} onClick={() => { onLocale("en"); }}>
         {t("locale.en")}
       </button>
+      <ShortcutsChoice />
     </div>
+  );
+}
+
+/** Keys of one character can collide with speech input, so a person can turn them off (WCAG 2.1.4). */
+function ShortcutsChoice() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(() => shortcutsOn(localStorage));
+  return (
+    <label>
+      <input
+        data-testid={`${SET}-shortcuts`}
+        type="checkbox"
+        checked={on}
+        onChange={(event) => {
+          writeShortcuts(localStorage, event.currentTarget.checked);
+          setOn(event.currentTarget.checked);
+        }}
+      />
+      {t("set.shortcuts")}
+    </label>
   );
 }
 

@@ -4,123 +4,17 @@ import { mock, test } from "node:test";
 import { act, createElement } from "react";
 
 import { refused, type Failure } from "../../api/outcome.ts";
-import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
 import type { RuleSave } from "../../api/ruleEditor.ts";
 import type { ReviewCard } from "../../domain/review.ts";
 import { createI18n } from "../../i18n/index.ts";
+import { actions, answerTo, card, categories, change, finish, inbox, key, plain, press, recording, scopes, screen, settle, type Bundle, type Given } from "../../test/review.tsx";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
 import { byRole } from "../../test/roles.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
 import { SETTLE_MS } from "./Card.tsx";
-import { ReviewScreen } from "./ReviewScreen.tsx";
-
-const hash = "a".repeat(64);
-
-function card(id = "line", groupId: string | null = null, scope = "conjunta"): ReviewCard {
-  return {
-    id,
-    groupId,
-    description: id === "fee" ? "TAXA TESTE" : "COMPRA LOJA CASA",
-    valueDate: "2024-01-02",
-    amountMinor: -1000,
-    currency: "EUR",
-    hash,
-    band: id === "fee" ? "medium" : "high",
-    defaultScope: id === "line",
-    duplicateOf: id === "line" ? "row-9" : null,
-    parts: [{
-      scopeCode: scope,
-      categoryCode: "varias",
-      subcategoryCode: null,
-      beneficiaryId: null,
-      tags: [],
-      amountMinor: -1000,
-      note: null,
-      source: "rule",
-    }],
-  };
-}
-
-const scopes = [{ id: "s1", code: "conjunta", label: { pt: "Conjunta", en: "Joint" } }, { id: "s2", code: "pessoal", label: { pt: "Pessoal", en: "Personal" } }];
-const categories = [{ id: "c1", code: "varias", label: { pt: "Várias", en: "Other" } }];
-const two = [...categories, { id: "c2", code: "lazer", label: { pt: "Lazer", en: "Leisure" } }];
-
-/** What a queue holds. Every line is in the list to decide, so the card opens first. */
-interface Bundle {
-  readonly cards: readonly ReviewCard[];
-  readonly scopes: ReviewCatalog["scopes"];
-  readonly categories: ReviewCatalog["categories"];
-}
-
-type Given = Partial<ReviewActions> & { readonly load?: () => Promise<Bundle | Failure> };
-
-const registeredLine = {
-  id: "row-9",
-  accountId: "a1",
-  valueDate: "2024-01-01",
-  merchantKey: "loja casa",
-  txnType: "card",
-  amountMinor: -1000,
-  currency: "EUR",
-  confirmedAt: "2024-01-02T10:00:00Z",
-  bookingDate: "2024-01-01",
-  description: "COMPRA LOJA CASA",
-  confirmedBy: "u1",
-  notes: "",
-  linked: false,
-  allocations: [],
-  links: [],
-  audit: [],
-};
-
-function actions({ load, ...overrides }: Given = {}): ReviewActions {
-  const read = load ?? (() => Promise.resolve({ cards: [card(), card("fee", "g1"), card("line", "g1")], scopes, categories }));
-  return {
-    catalog: () => Promise.resolve({ scopes, categories: two }),
-    page: async (_batch, tab) => {
-      if (tab !== "decide") {
-        return { rows: [], next: null };
-      }
-      const value = await read();
-      return "cards" in value ? { rows: value.cards, next: null } : value;
-    },
-    original: () => Promise.resolve(registeredLine),
-    ruleFrom: () => Promise.resolve({ draft: { match: { field: "description", op: "contains", value: "loja casa" }, action: { type: "classify", category_code: "varias", tags: [] } } }),
-    createRule: () => Promise.resolve({ id: "r1", version: 1 }),
-    reopen: () => Promise.resolve({ ok: true }),
-    confirm: () => Promise.resolve({ ok: true }),
-    skip: () => Promise.resolve({ ok: true }),
-    save: (row) => Promise.resolve({ ...row, hash: "b".repeat(64) }),
-    bulk: () => Promise.resolve({ ok: true }),
-    ...overrides,
-  };
-}
-
-function screen(given: ReviewActions, path = "/review", went: string[] = []) {
-  return createElement(ReviewScreen, { path, actions: given, onNavigate: (to: string) => { went.push(to); } });
-}
-
-/** A line with nothing to think about, so that the table can select it. */
-function plain(id: string, groupId: string | null = null, scope = "conjunta"): ReviewCard {
-  return { ...card(id, groupId, scope), defaultScope: false, duplicateOf: null };
-}
 
 function box(host: ParentNode, id: string): HTMLInputElement | null {
   return host.querySelector<HTMLInputElement>(`tr[data-row='${id}'] input[type='checkbox']`);
-}
-
-async function settle(): Promise<void> {
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
-function press(host: ParentNode, testId: string): void {
-  const node = host.querySelector(`[data-testid='${testId}']`);
-  assert.ok(node instanceof HTMLButtonElement);
-  act(() => {
-    node.click();
-  });
 }
 
 void test("every picker has a name, on a card and in the table", async () => {
@@ -176,7 +70,7 @@ void test("confirm registers the line and skip keeps the group together", async 
   await settle();
   const instance = await createI18n("pt-PT");
   assert.equal(textByTestId(view.host, "review-description"), "COMPRA LOJA CASA");
-  assert.equal(textByTestId(view.host, "review-default"), instance.t("review.default_scope"));
+  assert.equal(textByTestId(view.host, "review-default"), instance.t("review.why_none"));
   assert.equal(textByTestId(view.host, "review-duplicate").startsWith(instance.t("review.duplicate")), true);
   assert.equal(textByTestId(view.host, "review-fees").includes("TAXA TESTE"), true);
   press(view.host, "review-confirm");
@@ -212,7 +106,7 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
         },
         save: (row) => {
           saved.push(row.parts[0]?.scopeCode ?? "");
-          return Promise.resolve({ ...row, hash: "b".repeat(64) });
+          return Promise.resolve(answerTo(row));
         },
         confirm: () => Promise.resolve(refused(409, "proposal_changed", {
           proposal: {
@@ -381,7 +275,7 @@ void test("a refused edit keeps the card, and a moved hash with no proposal read
         },
         save: (row) => {
           saves += 1;
-          return Promise.resolve(saves === 1 ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+          return Promise.resolve(saves === 1 ? refused(409, "conflict") : answerTo(row));
         },
         confirm: () => Promise.resolve(refused(409, "proposal_changed")),
       })),
@@ -423,62 +317,6 @@ void test("a split line lists every part in the table", async () => {
   assert.equal(view.host.textContent.includes(", "), true);
   view.unmount();
 });
-
-function change(host: ParentNode, testId: string, value: string): void {
-  const node = host.querySelector(`[data-testid='${testId}']`);
-  assert.ok(node instanceof HTMLSelectElement);
-  act(() => {
-    node.value = value;
-    node.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-}
-
-/** A key as the browser sends it. False means the page took the native action. */
-function key(host: ParentNode, testId: string, name: string, repeat = false): boolean {
-  const node = host.querySelector(`[data-testid='${testId}']`);
-  assert.ok(node instanceof HTMLElement);
-  let allowed = true;
-  act(() => {
-    allowed = node.dispatchEvent(new KeyboardEvent("keydown", { key: name, repeat, bubbles: true, cancelable: true }));
-  });
-  return allowed;
-}
-
-/** Every write, in order, as `save:<id>:<category>` or `<call>:<id>:<hash>`. */
-function recording(cards: readonly ReviewCard[], calls: string[], overrides: Given = {}): ReviewActions {
-  return actions({
-    load: () => Promise.resolve({ cards, scopes, categories }),
-    save: (row) => {
-      calls.push(`save:${row.id}:${row.parts[0]?.categoryCode ?? ""}`);
-      return Promise.resolve({ ...row, hash: "b".repeat(64) });
-    },
-    confirm: (row) => {
-      calls.push(`confirm:${row.id}:${row.hash.slice(0, 1)}`);
-      return Promise.resolve({ ok: true });
-    },
-    skip: (ids) => {
-      calls.push(`skip:${ids.join(",")}`);
-      return Promise.resolve({ ok: true });
-    },
-    bulk: (rows) => {
-      calls.push(`bulk:${rows.map((row) => `${row.id}:${row.hash.slice(0, 1)}`).join(",")}`);
-      return Promise.resolve({ ok: true });
-    },
-    ...overrides,
-  });
-}
-
-async function inbox(given: ReviewActions) {
-  const view = await renderWithLocale(screen(given), "en");
-  await settle();
-  return view;
-}
-
-async function finish(): Promise<void> {
-  for (let turn = 0; turn < 8; turn += 1) {
-    await settle();
-  }
-}
 
 void test("a card key leaves the key of a focused control alone", async () => {
   const calls: string[] = [];
@@ -541,14 +379,14 @@ void test("one refused save registers nothing and keeps the edit", async () => {
   const view = await inbox(recording([plain("line", "g1"), plain("fee", "g1")], calls, {
     save: (row) => {
       calls.push(`save:${row.id}`);
-      return Promise.resolve(row.id === "fee" ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+      return Promise.resolve(refused(409, "conflict"));
     },
   }));
   change(view.host, "review-category-0", "lazer");
   press(view.host, "review-confirm");
   await finish();
   const instance = await createI18n("en");
-  assert.deepEqual(calls, ["save:line", "save:fee"]);
+  assert.deepEqual(calls, ["save:line"]);
   assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
   assert.equal(textByTestId(view.host, "review-unsaved"), instance.t("review.unsaved"));
   assert.equal(view.host.querySelector<HTMLSelectElement>("[data-testid='review-category-0']")?.value, "lazer");
@@ -566,14 +404,50 @@ void test("an edited card is saved before confirm after moving away and back", a
   view.unmount();
 });
 
-void test("a fee follows its purchase, and both are saved before the confirm", async () => {
+void test("a fee follows its purchase, and is confirmed as the engine answered", async () => {
   const calls: string[] = [];
   const view = await inbox(recording([plain("line", "g1"), plain("fee", "g1")], calls));
   change(view.host, "review-category-0", "lazer");
   assert.equal(textByTestId(view.host, "review-fees").includes("Leisure"), true);
   press(view.host, "review-confirm");
   await finish();
-  assert.deepEqual(calls, ["save:line:lazer", "save:fee:lazer", "confirm:line:b"]);
+  assert.deepEqual(calls, ["save:line:lazer", "confirm:line:b:fee:b"]);
+  view.unmount();
+});
+
+void test("the split of a purchase is shown on its fee, and only the purchase is saved", async () => {
+  const calls: string[] = [];
+  const fee = { ...plain("fee", "g1"), amountMinor: -45 };
+  const view = await inbox(recording([plain("line", "g1"), fee], calls));
+  press(view.host, "review-split");
+  press(view.host, "review-split-add");
+  change(view.host, "review-split-scope-1", "pessoal");
+  press(view.host, "review-split-equal");
+  press(view.host, "review-split-apply");
+  assert.equal(textByTestId(view.host, "review-fees").includes("Joint · Other, Personal · Other"), true);
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line:varias", "confirm:line:b:fee:b"]);
+  view.unmount();
+});
+
+void test("a fee that comes back with other labels is shown before anything is registered", async () => {
+  const calls: string[] = [];
+  const cards = [plain("line", "g1"), plain("fee", "g1")];
+  const view = await inbox(recording(cards, calls, {
+    save: (row) => {
+      calls.push(`save:${row.id}`);
+      return Promise.resolve({ card: { ...row, hash: "b".repeat(64) }, followed: [] });
+    },
+  }));
+  change(view.host, "review-category-0", "lazer");
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line"]);
+  assert.equal(textByTestId(view.host, "review-changed").startsWith("TAXA TESTE: "), true);
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line", "confirm:line:b:fee:a"]);
   view.unmount();
 });
 
@@ -790,7 +664,7 @@ void test("a split is saved with the line when it is confirmed", async () => {
     load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }),
     save: (row) => {
       sent.push(row.parts.map((part) => `${part.scopeCode}:${String(part.amountMinor)}`).join("+"));
-      return Promise.resolve({ ...row, hash: "b".repeat(64) });
+      return Promise.resolve(answerTo(row));
     },
   }));
   press(view.host, "review-split");

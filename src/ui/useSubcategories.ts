@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { LedgerActions } from "../../api/ledger.ts";
-import type { Subcategory } from "../../api/nextContract.ts";
-import { isFailure, type Failure } from "../../api/outcome.ts";
+import type { LedgerActions } from "../api/ledger.ts";
+import type { Subcategory } from "../domain/txnRead.ts";
+import { isFailure, type Failure } from "../api/outcome.ts";
 
 export interface Subcategories {
   /** The subcategories of every category that was read. */
@@ -17,7 +17,7 @@ export interface Subcategories {
 type Held = ReadonlyMap<string, readonly Subcategory[]>;
 
 /** The subcategories of these categories. Each category is read once for each page. */
-export function useSubcategories(actions: LedgerActions, categoryIds: readonly string[]): Subcategories {
+export function useSubcategories(actions: Pick<LedgerActions, "subcategories">, categoryIds: readonly string[]): Subcategories {
   const [held, setHeld] = useState<Held>(new Map());
   const [failure, setFailure] = useState<Failure | null>(null);
   const asked = useRef(new Set<string>());

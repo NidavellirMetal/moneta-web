@@ -12,9 +12,11 @@ import {
   selectionReady,
   proposalOf,
   readReviewPage,
+  refreshWaits,
   reviewBatch,
   sameDraft,
-  withGroupLabel,
+  withLabels,
+  withParts,
   type ReviewCard,
 } from "./review.ts";
 
@@ -59,15 +61,26 @@ void test("a group is chosen and counted whole", () => {
   assert.deepEqual(chosenCards(cards, picked).map((item) => item.id), ["line", "fee"]);
 });
 
-void test("a fee takes the label of its purchase when both have one part", () => {
-  const [line, fee, other] = [card("line", "g1"), card("fee", "g1"), card("other", null)];
-  const changed = withGroupLabel([line, fee, other], line, 0, "categoryCode", "casa");
-  assert.deepEqual(changed.map((item) => [item.id, item.parts[0]?.categoryCode]), [["line", "casa"], ["fee", "casa"]]);
-  const part = line.parts[0];
+void test("a fee has the parts of its purchase in the same ratio, and one with its own labels stays", () => {
+  const line = card("line", "g1");
+  const [fee, own] = [{ ...card("fee", "g1"), amountMinor: -45, followsId: "line" }, card("own", "g1")];
+  const labels = withLabels(line.parts, 0, { categoryCode: "casa", subcategoryCode: "obras" });
+  const whole = withParts([line, fee, own], line, labels);
+  assert.deepEqual(whole.map((item) => [item.id, item.parts[0]?.subcategoryCode, item.parts[0]?.source]), [["line", "obras", "manual"], ["fee", "obras", "inherited"]]);
+  const [part] = line.parts;
   assert.ok(part !== undefined);
-  const split = { ...line, parts: [part, part] };
-  assert.deepEqual(withGroupLabel([split, fee], split, 1, "scopeCode", "pessoal").map((item) => item.id), ["line"]);
-  assert.deepEqual(withGroupLabel([other, card("alone", null)], other, 0, "scopeCode", "pessoal").map((item) => item.id), ["other"]);
+  const split = withParts([line, fee], line, [{ ...part, amountMinor: -250 }, { ...part, amountMinor: -750 }, { ...part, amountMinor: 0 }]);
+  assert.deepEqual(split[1]?.parts.map((item) => item.amountMinor), [-11, -34]);
+  assert.deepEqual(withParts([line, fee], line, [{ ...part, amountMinor: 0 }])[1]?.parts, fee.parts);
+});
+
+void test("another category forgets the subcategory, and another scope keeps it", () => {
+  const parts = card("line", null).parts.map((part) => ({ ...part, subcategoryCode: "super" }));
+  assert.equal(withLabels(parts, 0, { categoryCode: "casa" })[0]?.subcategoryCode, null);
+  assert.equal(withLabels(parts, 0, { scopeCode: "pessoal" })[0]?.subcategoryCode, "super");
+  assert.equal(withLabels(parts, 1, { scopeCode: "pessoal" })[0]?.source, "rule");
+  const line = card("line", null);
+  assert.equal(sameDraft({ ...line, parts }, line), false);
 });
 
 void test("confirm waits for a hash, a scope, and a matching sum", () => {
@@ -97,7 +110,7 @@ void test("a line whose owner the engine does not know waits for a choice", () =
   assert.ok(open !== undefined);
   assert.equal(open.parts[0]?.scopeCode, "");
   assert.equal(canConfirm(open), false);
-  assert.deepEqual(withGroupLabel([open], open, 0, "scopeCode", "pessoal").map(canConfirm), [true]);
+  assert.deepEqual(withParts([open], open, withLabels(open.parts, 0, { scopeCode: "pessoal" })).map(canConfirm), [true]);
 });
 
 void test("a page keeps rows with an id and a changed proposal replaces the parts", () => {
@@ -173,4 +186,11 @@ void test("a hole in the parts does not match the draft", () => {
   const left = card("line", null);
   const right = { ...left, parts: [undefined] as unknown as ReviewCard["parts"] };
   assert.equal(sameDraft(left, right), false);
+});
+
+void test("a refresh waits for one batch, or for any", () => {
+  const summary = { refresh_pending: true, batches: [{ batch_id: "b1", refresh_pending: false }, { batch_id: "b2", refresh_pending: true }] };
+  assert.deepEqual(["", "b1", "b2", "b3"].map((id) => refreshWaits(summary, id)), [true, false, true, false]);
+  assert.equal(refreshWaits(null, ""), false);
+  assert.equal(refreshWaits({}, "b1"), false);
 });

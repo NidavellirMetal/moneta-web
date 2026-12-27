@@ -1,3 +1,5 @@
+import type { paths } from "../generated/schema.ts";
+
 /** One rule on the workbench list. Stats are the counters the engine stores. */
 export interface RuleRow {
   readonly id: string;
@@ -33,7 +35,7 @@ export interface RuleQuery {
   readonly groupId: string;
   readonly enabled: "" | "true" | "false";
   readonly archived: boolean;
-  readonly origin: string;
+  readonly origin: "" | RuleOrigin;
   readonly lint: string;
 }
 
@@ -93,20 +95,24 @@ export function canReorder(query: RuleQuery): boolean {
 }
 
 /** Query string fields for `GET /rules`. Archived stays off unless asked. */
-export function listQuery(query: RuleQuery, cursor: string): Record<string, string | number> {
-  const params: Record<string, string | number> = { limit: 200 };
-  setRecord(params, "q", query.q.trim());
-  setRecord(params, "group_id", query.groupId);
-  setRecord(params, "enabled", query.enabled);
-  setRecord(params, "origin", query.origin);
-  setRecord(params, "lint_code", query.lint.trim());
-  if (query.archived) {
-    params.archived = "true";
-  }
-  if (cursor !== "") {
-    params.cursor = cursor;
-  }
-  return params;
+export function listQuery(query: RuleQuery, cursor: string): ListQuery {
+  return {
+    limit: 200,
+    ...asked("q", query.q.trim()),
+    ...asked("group_id", query.groupId),
+    ...(query.enabled === "" ? {} : { enabled: query.enabled === "true" }),
+    ...(query.origin === "" ? {} : { origin: query.origin }),
+    ...asked("lint_code", query.lint.trim()),
+    ...(query.archived ? { archived: true } : {}),
+    ...asked("cursor", cursor),
+  };
+}
+
+type ListQuery = NonNullable<paths["/api/v1/rules"]["get"]["parameters"]["query"]>;
+
+/** A field of the query, or nothing for an empty text. */
+function asked(key: "q" | "group_id" | "lint_code" | "cursor", value: string): ListQuery {
+  return value === "" ? {} : { [key]: value };
 }
 
 /** Active rules first by priority. A missing priority stays last. */
@@ -301,7 +307,7 @@ function enabledOf(value: string | null): RuleQuery["enabled"] {
   return "";
 }
 
-function originOf(value: string | null): string {
+function originOf(value: string | null): "" | RuleOrigin {
   for (const origin of ORIGINS) {
     if (origin === value) {
       return origin;
@@ -313,12 +319,6 @@ function originOf(value: string | null): string {
 function setParam(params: URLSearchParams, key: string, value: string): void {
   if (value !== "") {
     params.set(key, value);
-  }
-}
-
-function setRecord(params: Record<string, string | number>, key: string, value: string): void {
-  if (value !== "") {
-    params[key] = value;
   }
 }
 

@@ -14,7 +14,7 @@ import { LabelField, TagPicker } from "../PartFields.tsx";
 import { useAction } from "../remote.ts";
 import { Alert } from "../Remote.tsx";
 import { choiceName } from "./labels.ts";
-import { useSubcategories } from "./useSubcategories.ts";
+import { useSubcategories } from "../useSubcategories.ts";
 
 const DIALOG = "txn-label";
 const SAVE = "txn-label-save";

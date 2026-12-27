@@ -51,6 +51,8 @@ export interface RuleSave {
   readonly action: Record<string, unknown>;
   readonly version: number | null;
   readonly ruleId: string | null;
+  /** The suggestion that a new rule answers. The engine accepts it with the rule. */
+  readonly suggestionId?: string | null;
 }
 
 /** Reads and writes for the editor. None of these register a line. */
@@ -233,6 +235,7 @@ function createBody(body: RuleSave): {
   action: Record<string, unknown>;
   enabled: boolean;
   change_note: string | null;
+  suggestion_id: string | null;
 } {
   const draft = {
     name: body.name,
@@ -241,6 +244,7 @@ function createBody(body: RuleSave): {
     action: body.action,
     enabled: body.enabled,
     change_note: body.note === "" ? null : body.note,
+    suggestion_id: body.suggestionId ?? null,
   };
   if (body.groupId === "") {
     return draft;

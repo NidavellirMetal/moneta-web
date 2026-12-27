@@ -540,7 +540,7 @@ function enabledChoice(value: string): RuleQuery["enabled"] {
   return "";
 }
 
-function originChoice(value: string): string {
+function originChoice(value: string): "" | RuleOrigin {
   for (const origin of ORIGINS) {
     if (origin === value) {
       return origin;

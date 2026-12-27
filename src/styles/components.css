@@ -1298,29 +1298,88 @@
     gap: var(--space-2);
   }
 
+  .review-pickers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .review-scopes .review-pickers {
+    flex-basis: 100%;
+  }
+
+  .review-pickers label {
+    display: grid;
+    flex: 0 1 16rem;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
   .review-scopes [aria-pressed="true"] {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 2px var(--accent);
   }
 
-  .review-actions .btn-primary {
+  .review-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .review-confirm {
     margin-inline-start: auto;
+  }
+
+  .review-confirm .btn-primary {
     min-height: 3rem;
   }
 
-  .review-compare {
+  .review-compare td {
     overflow-wrap: anywhere;
   }
 
   @media (hover: none) {
+    .review-digit,
     .review-keys {
       display: none;
     }
   }
 
   @media (width < 640px) {
-    .review-actions .btn-primary {
+    .review-compare {
+      table-layout: fixed;
+    }
+
+    .review-compare :is(th, td) {
+      padding-inline: var(--space-1);
+      white-space: normal;
+    }
+
+    .review-confirm .btn-primary {
       width: 100%;
+    }
+
+    /* The decision stays in sight, above the bar of the pages. The card is what it sticks to. */
+    .review-foot {
+      display: contents;
+    }
+
+    .review-confirm {
+      position: sticky;
+      bottom: calc(var(--bar-h) + env(safe-area-inset-bottom));
+      z-index: 3;
+      width: 100%;
+      padding-block: var(--space-2);
+      background: var(--bg);
+    }
+
+    html:has(.review-confirm) .toast {
+      margin-bottom: 4.5rem;
+    }
+
+    html:has(.review-confirm) {
+      scroll-padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 6rem);
     }
   }
 }

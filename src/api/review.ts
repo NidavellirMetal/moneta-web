@@ -1,7 +1,6 @@
 import type { Client } from "openapi-fetch";
 
 import type { AttestationSummary } from "../domain/attestation.ts";
-import { changedRowId, membersField } from "./nextContract.ts";
 import { BANDS, pageRows, type Tab } from "../domain/reviewQueue.ts";
 import { readCursor } from "../domain/reclassify.ts";
 import type { Page } from "../ui/usePages.ts";
@@ -10,14 +9,16 @@ import {
   applyProposal,
   proposalOf,
   readReviewPage,
+  refreshWaits,
   sameDraft,
   type ConfidenceBand,
   type ReviewCard,
   type ReviewPart,
 } from "../domain/review.ts";
 import { readCatalog, type TxnDetail } from "../domain/txnRead.ts";
+import { readHistory } from "../domain/importRead.ts";
 import { readScopeKinds, readTxnIds } from "../domain/reviewCard.ts";
-import { loadDetail, prefillRule } from "./ledger.ts";
+import { loadDetail, loadSubcategories, prefillRule, type LedgerActions } from "./ledger.ts";
 import { createRule, type RuleSave, type SavedRule } from "./ruleEditor.ts";
 import type { paths } from "../generated/schema.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
@@ -27,6 +28,10 @@ export interface ReviewActions {
   readonly catalog: () => Promise<ReviewCatalog | Failure>;
   /** One page of a list. The cursor is the one the page before it returned. */
   readonly page: (batchId: string, tab: Tab, cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
+  /** Whether the engine is still working out proposals. */
+  readonly refreshing: (batchId: string) => Promise<{ readonly waiting: boolean } | Failure>;
+  /** Every subcategory of a category, active or not. */
+  readonly subcategories: LedgerActions["subcategories"];
   /** The registered line that a new one may repeat. */
   readonly original: (id: string) => Promise<TxnDetail | Failure>;
   /** A rule drafted from a registered line. It is not saved. */
@@ -37,7 +42,7 @@ export interface ReviewActions {
   /** `others` are the other pending rows of the card's group. */
   readonly confirm: (card: ReviewCard, others?: readonly ReviewCard[]) => Promise<ConfirmResult>;
   readonly skip: (ids: readonly string[], reason: "duplicate" | "not_ours") => Promise<ConfirmResult>;
-  readonly save: (card: ReviewCard) => Promise<ReviewCard | Failure>;
+  readonly save: (card: ReviewCard) => Promise<Saved | Failure>;
   readonly bulk: (cards: readonly ReviewCard[], summary: AttestationSummary) => Promise<ConfirmResult>;
 }
 
@@ -50,6 +55,14 @@ export interface ScopeChoice extends CodedChoice {
 export interface ReviewCatalog {
   readonly scopes: readonly ScopeChoice[];
   readonly categories: readonly CodedChoice[];
+  /** The account of each import, by the id of the import. */
+  readonly accounts: ReadonlyMap<string, string>;
+}
+
+/** An edited line as the engine holds it, and the fees that took its labels. */
+export interface Saved {
+  readonly card: ReviewCard;
+  readonly followed: readonly ReviewCard[];
 }
 
 /** A registration, or the refusal. A moved hash leaves the proposal on the body. */
@@ -60,6 +73,8 @@ export function reviewActions(api: Client<paths>): ReviewActions {
   return {
     catalog: () => loadCatalog(api),
     page: (batchId, tab, cursor) => loadPage(api, batchId, tab, cursor),
+    refreshing: (batchId) => loadRefreshing(api, batchId),
+    subcategories: (categoryId) => loadSubcategories(api, categoryId),
     original: (id) => loadDetail(api, id),
     ruleFrom: (txnId) => prefillRule(api, txnId),
     createRule: (body) => createRule(api, body),
@@ -71,17 +86,44 @@ export function reviewActions(api: Client<paths>): ReviewActions {
   };
 }
 
-/** Read the scopes and the categories. */
+async function loadRefreshing(api: Client<paths>, batchId: string): Promise<{ readonly waiting: boolean } | Failure> {
+  return parsed(await outcome(api.GET("/api/v1/staging/summary")), (data) => ({ waiting: refreshWaits(data, batchId) }));
+}
+
+/** Read the scopes, the categories, and the account of each import. */
 export async function loadCatalog(api: Client<paths>): Promise<ReviewCatalog | Failure> {
   const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
   const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
+  const accounts = await accountsOf(api);
   const failed = firstFailure(scopes, categories);
   if (failed !== null) {
     return failed;
   }
+  if (isFailure(accounts)) {
+    return accounts;
+  }
   const catalog = readCatalog({ items: [] }, dataOf(scopes), dataOf(categories), { items: [] });
   const kinds = readScopeKinds(dataOf(scopes));
-  return { scopes: catalog.scopes.map((scope) => ({ ...scope, kind: kinds.get(scope.id) })), categories: catalog.categories };
+  return { scopes: catalog.scopes.map((scope) => ({ ...scope, kind: kinds.get(scope.id) })), categories: catalog.categories, accounts };
+}
+
+/** The account of every import. A line names its import only. */
+async function accountsOf(api: Client<paths>): Promise<ReadonlyMap<string, string> | Failure> {
+  const found = new Map<string, string>();
+  const used = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const sent: Outcome<unknown> = await outcome(api.GET("/api/v1/imports", { params: { query: { limit: 200, ...(cursor === null ? {} : { cursor }) } } }));
+    if (sent.kind !== "ok") {
+      return sent;
+    }
+    for (const row of readHistory(sent.data)) {
+      found.set(row.id, row.accountName);
+    }
+    used.add(cursor ?? "");
+    cursor = readCursor(sent.data);
+  } while (cursor !== null && !used.has(cursor));
+  return found;
 }
 
 /** A position in a list: which of its requests, and the cursor of that request. */
@@ -183,6 +225,11 @@ export async function confirmCard(
   })));
 }
 
+/** The other rows, each with the hash the person was shown. A row decided alone sends no field. */
+function membersField(others: readonly ReviewCard[]): { members?: { row_id: string; proposal_hash: string }[] } {
+  return others.length === 0 ? {} : { members: others.map((row) => ({ row_id: row.id, proposal_hash: row.hash })) };
+}
+
 /** Set a whole confirmation group aside. Nothing is registered. */
 export async function skipCards(
   api: Client<paths>,
@@ -216,19 +263,27 @@ export async function confirmMany(
   })));
 }
 
-/** Store an edited proposal. The row stays in the inbox. */
-export async function saveCard(api: Client<paths>, card: ReviewCard): Promise<ReviewCard | Failure> {
+/** Store an edited proposal. The row stays in the inbox, and its fees follow. */
+export async function saveCard(api: Client<paths>, card: ReviewCard): Promise<Saved | Failure> {
   const sent = await outcome(api.PATCH("/api/v1/staging/rows/{row_id}", {
     params: { path: { row_id: card.id } },
     body: { allocations: drafts(card.parts) },
   }));
-  return parsed(sent, (data) => readReviewPage({ items: [data] })[0] ?? null);
+  return parsed(sent, savedOf);
+}
+
+function savedOf(data: unknown): Saved | null {
+  const [card] = readReviewPage({ items: [data] });
+  const followed = typeof data === "object" && data !== null && "followed" in data ? data.followed : [];
+  return card === undefined ? null : { card, followed: readReviewPage({ items: followed }) };
 }
 
 /**
  * Save each row that differs from its `stored` proposal, one at a time, and
  * return the rows as the engine now holds them. `kept` is told of each save.
- * The first refusal ends the run, so the caller confirms nothing.
+ * A fee is not saved: the engine relabels it with its purchase, and a save would
+ * mark it as edited by a person. The first refusal ends the run, so the caller
+ * confirms nothing.
  */
 export async function storeEdits(
   save: ReviewActions["save"],
@@ -237,32 +292,37 @@ export async function storeEdits(
   kept: (card: ReviewCard) => void,
 ): Promise<readonly ReviewCard[] | Failure> {
   const held = new Map(stored.map((card) => [card.id, card]));
-  const ready: ReviewCard[] = [];
   for (const row of rows) {
     const before = held.get(row.id);
-    if (before !== undefined && sameDraft(row, before)) {
-      ready.push(row);
+    if (row.followsId !== undefined || (before !== undefined && sameDraft(row, before))) {
       continue;
     }
     const saved = await save(row);
     if (isFailure(saved)) {
       return saved;
     }
-    kept(saved);
-    ready.push(saved);
+    for (const card of [saved.card, ...saved.followed]) {
+      held.set(card.id, card);
+      kept(card);
+    }
   }
-  return ready;
+  return rows.map((row) => held.get(row.id) ?? row);
 }
 
 /**
  * The row a refused confirm moved, with its new proposal. The engine names it
- * in `row_id`; engine 0.1.0 does not, and there it is `clicked`. Null when the
- * refusal has no proposal or the row is not one of `rows`.
+ * in `row_id`. Without a name it is `clicked`. Null when the refusal has no
+ * proposal or the row is not one of `rows`.
  */
 export function movedCard(rows: readonly ReviewCard[], failure: Failure, clicked?: ReviewCard): ReviewCard | null {
   const id = changedRowId(failure.body);
   const card = id === null ? clicked : rows.find((row) => row.id === id);
   return card === undefined ? null : changedCard(card, failure);
+}
+
+function changedRowId(problem: unknown): string | null {
+  const id = typeof problem === "object" && problem !== null && "row_id" in problem ? problem.row_id : null;
+  return typeof id === "string" && id !== "" ? id : null;
 }
 
 /** Replace the card when a confirm refusal carries the new proposal. */

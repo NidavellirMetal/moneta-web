@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import type { Subcategory } from "../../api/nextContract.ts";
+import type { Subcategory } from "../../domain/txnRead.ts";
 import { formatInstant } from "../../domain/format.ts";
 import { partSource, type TxnAudit, type TxnCatalog, type TxnPart } from "../../domain/txnRead.ts";
 import { Badge } from "../kit/Badge.tsx";

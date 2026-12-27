@@ -41,14 +41,13 @@ function grouped(cards: readonly ReviewCard[]): readonly (readonly ReviewCard[])
 }
 
 /**
- * One page as it is shown: newest first inside the page, a group under its
- * purchase. The engine adds missing group members to any page, so a group whose
+ * One page as it is shown: in the order of the engine, which is newest first,
+ * with a group under its purchase. The engine adds missing group members to any page, so a group whose
  * purchase belongs to another list is left to that list.
  */
 export function pageRows(cards: readonly ReviewCard[], bands: readonly ConfidenceBand[] | null): readonly ReviewCard[] {
   return grouped(cards)
     .filter(([head]) => bands === null || head === undefined || head.band === "" || bands.includes(head.band))
-    .toSorted(([left], [right]) => (right?.valueDate ?? "").localeCompare(left?.valueDate ?? ""))
     .flat();
 }
 
@@ -70,6 +69,8 @@ export type VisitEvent =
   | { readonly type: "revert"; readonly ids: readonly string[] }
   | { readonly type: "leave"; readonly ids: readonly string[] }
   | { readonly type: "return"; readonly ids: readonly string[] }
+  /** The rows were read again, so what was kept of them is old. */
+  | { readonly type: "fresh" }
   | { readonly type: "reset" };
 
 export function reduceVisit(visit: Visit, event: VisitEvent): Visit {
@@ -83,6 +84,9 @@ export function reduceVisit(visit: Visit, event: VisitEvent): Visit {
   }
   if (event.type === "revert") {
     return { ...visit, drafts: new Map([...visit.drafts].filter(([id]) => !event.ids.includes(id))) };
+  }
+  if (event.type === "fresh") {
+    return { ...visit, held: new Map() };
   }
   return event.type === "reset" ? NEW_VISIT : move(visit, event);
 }

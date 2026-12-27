@@ -99,7 +99,7 @@ void test("saving a cash line posts the manual entry", async () => {
   assert.equal(saved, null);
   const posted = rowAt(seen, 0);
   assert.equal(posted.path, "/api/v1/transactions");
-  assert.deepEqual(posted.body, body);
+  assert.deepEqual(posted.body, { ...body, allow_duplicate: false });
   await saveCash(client(201, {}, seen), body, true);
   assert.deepEqual(rowAt(seen, 1).body, { ...body, allow_duplicate: true });
   const refused = await saveCash(client(422, { code: "cash_account_required" }, []), body, false);

@@ -17,7 +17,7 @@ import { isKind, KINDS, personName } from "./labels.ts";
 import { Links } from "./Links.tsx";
 import { Notes } from "./Notes.tsx";
 import { History, Parts } from "./Parts.tsx";
-import { useSubcategories } from "./useSubcategories.ts";
+import { useSubcategories } from "../useSubcategories.ts";
 import { Why } from "./Why.tsx";
 
 const LINE = "txn-line";

@@ -22,6 +22,10 @@ export interface Queue {
   readonly apply: (event: VisitEvent) => void;
   /** Read the pending lists again and forget what was not saved. */
   readonly reload: () => void;
+  /** Read the pending lists again and keep what was not saved. */
+  readonly refresh: () => void;
+  /** The person changed a line and has not saved it. */
+  readonly drafted: boolean;
   /** Rows were put aside or restored, so the lists they moved to are read again. */
   readonly moved: (ids: readonly string[], to: "aside" | "pending") => void;
 }
@@ -53,6 +57,11 @@ export function useQueue(actions: ReviewActions, batch: string): Queue {
       apply({ type: "reset" });
       rereadPending();
     },
+    refresh: () => {
+      apply({ type: "fresh" });
+      rereadPending();
+    },
+    drafted: visit.drafts.size > 0,
     moved: (ids, to) => {
       const back = to === "pending";
       setRestored((current) => reduceVisit(current, { type: back ? "leave" : "return", ids }));

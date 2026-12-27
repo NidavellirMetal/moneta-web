@@ -1,24 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ReviewActions, ReviewCatalog, ScopeChoice } from "../../api/review.ts";
+import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
 import type { Failure } from "../../api/outcome.ts";
-import { reportValue } from "../../app/actions.ts";
 import { formatMinor } from "../../domain/format.ts";
-import { canConfirm, codeLabel, type ReviewCard, type ReviewPart } from "../../domain/review.ts";
+import { canConfirm, codeLabel, type Labels as LabelChange, type ReviewCard, type ReviewPart } from "../../domain/review.ts";
+import { guessName } from "../../domain/guesses.ts";
 import { allowedKeys, cardKeys, labelsOf, type CardCommand } from "../../domain/reviewCard.ts";
 import type { Change } from "../../domain/reviewMoved.ts";
 import { commandFor, shortcutsOn, type Shortcut } from "../../domain/shortcuts.ts";
-import { Confidence, ScopeTag } from "../kit/Badge.tsx";
+import { Confidence } from "../kit/Badge.tsx";
 import { Button } from "../kit/Button.tsx";
-import { CONFIDENCE, type ScopeKind } from "../kit/look.ts";
+import { CONFIDENCE } from "../kit/look.ts";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
 import { Shortcuts } from "../kit/Shortcuts.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { Alert } from "../Remote.tsx";
+import { useSubcategories, type Subcategories } from "../useSubcategories.ts";
 import { Duplicate } from "./Duplicate.tsx";
-import { sourceLabel } from "./labels.ts";
+import { Labels } from "./Labels.tsx";
 import { CardSplit } from "./Split.tsx";
+import { Why } from "./Why.tsx";
 
 const NOTICE = "review-notice";
 const KEYS = "review-keys";
@@ -35,7 +37,7 @@ export const SETTLE_MS = 250;
 
 interface CardActions {
   readonly onStep: (step: number) => void;
-  readonly onLabel: (index: number, field: "scopeCode" | "categoryCode", code: string) => void;
+  readonly onLabels: (labels: LabelChange) => void;
   readonly onParts: (parts: readonly ReviewPart[]) => void;
   readonly onRevert: () => void;
   readonly onConfirm: () => void;
@@ -47,7 +49,7 @@ export interface CardProps extends CardActions {
   readonly card: ReviewCard;
   readonly members: readonly ReviewCard[];
   readonly catalog: ReviewCatalog;
-  readonly original: ReviewActions["original"];
+  readonly actions: Pick<ReviewActions, "original" | "subcategories">;
   readonly index: number;
   readonly total: number;
   /** The ids of the lines of this list, to know when the card left it. */
@@ -57,6 +59,7 @@ export interface CardProps extends CardActions {
   readonly unsaved: boolean;
   readonly edited: boolean;
   readonly busy: boolean;
+  readonly onNavigate: (path: string) => void;
 }
 
 /** One line on its own, with the keys of the card. */
@@ -67,7 +70,9 @@ export function CardView(props: CardProps) {
   const [split, setSplit] = useState<string | null>(null);
   const settled = useSettled(card.id);
   useFocusOnNext(section, card.id, props.present);
-  const table = allowedKeys(cardKeys(catalog.scopes.length), shortcutsOn(localStorage));
+  const guesses = card.parts.length === 1 ? card.why?.guesses ?? [] : [];
+  const subcategories = useSubcategories(props.actions, categoryIds(card, catalog));
+  const table = allowedKeys(cardKeys(catalog.scopes.length, guesses.length), shortcutsOn(localStorage));
   const run = (command: CardCommand) => {
     runCommand(command, props, { settled, category, toggleSplit: () => { setSplit(split === card.id ? null : card.id); } });
   };
@@ -80,11 +85,11 @@ export function CardView(props: CardProps) {
       tabIndex={-1}
       onKeyDown={(event) => { onKey(event, table, run); }}
     >
-      <Head {...props} table={table} />
+      <Head {...props} table={table} subcategories={subcategories} />
       <Fees card={card} members={props.members} catalog={catalog} />
       <Warnings {...props} />
-      <Labels {...props} category={category} />
-      <Why card={card} />
+      <Labels {...props} category={category} guesses={guesses} subcategories={subcategories} />
+      <Why card={card} edited={props.edited} onNavigate={props.onNavigate} />
       {split === card.id ? (
         <CardSplit
           key={card.id}
@@ -122,23 +127,39 @@ function useFocusOnNext(section: RefObject<HTMLElement | null>, id: string, pres
   }, [section, id, present]);
 }
 
-function Head({ card, index, total, catalog, table }: CardProps & { readonly table: readonly Shortcut<CardCommand>[] }) {
+/** The categories whose subcategories the card names. */
+function categoryIds(card: ReviewCard, catalog: ReviewCatalog): readonly string[] {
+  const codes = new Set([...card.parts, ...card.why?.guesses ?? []].map((item) => item.categoryCode));
+  return catalog.categories.filter((choice) => codes.has(choice.code)).map((choice) => choice.id);
+}
+
+function Head({ card, index, total, catalog, table, subcategories }: CardProps & {
+  readonly table: readonly Shortcut<CardCommand>[];
+  readonly subcategories: Subcategories;
+}) {
   const { t } = useTranslation();
   const locale = useLocale();
   const place = t("review.place", { index, total });
   const band = card.band === "" ? "" : t(CONFIDENCE[card.band].key);
   const labels = labelsOf(card, catalog.scopes, catalog.categories, locale);
+  const account = catalog.accounts.get(card.batchId ?? "") ?? "";
   return (
     <>
       <div className="review-bar">
         <p data-testid="review-place">{place}</p>
         {card.band === "" ? null : <Confidence band={card.band} />}
         <span className="review-keys">
-          <Shortcuts table={table} testId={KEYS} label={(command) => keyLabel(t, command, (at) => t("review.key_scope", { name: codeLabel(catalog.scopes, catalog.scopes[at]?.code ?? "", locale) }))} />
+          <Shortcuts table={table} testId={KEYS} label={(command) => keyLabel(t, command, {
+            scope: (at) => codeLabel(catalog.scopes, catalog.scopes[at]?.code ?? "", locale),
+            guess: (at) => {
+              const guess = card.why?.guesses[at];
+              return guess === undefined ? "" : guessName(guess, catalog.categories, subcategories.rows, locale);
+            },
+          })} />
         </span>
       </div>
       <p data-testid="review-description" className="review-title">{card.description}</p>
-      <p data-testid="review-date">{card.valueDate}</p>
+      <p data-testid="review-date">{account === "" ? card.valueDate : `${card.valueDate} · ${account}`}</p>
       <p data-testid="review-amount">{formatMinor(card.amountMinor, locale)}</p>
       <p role="status" className="sr-only" data-testid="review-announce">
         {[place, card.description, formatMinor(card.amountMinor, locale), labels, band].filter((part) => part !== "").join(", ")}
@@ -157,7 +178,11 @@ type KeyKey =
   | "review.key_next"
   | "review.key_undo";
 
-function keyLabel(t: (key: KeyKey) => string, command: CardCommand, scopeText: (place: number) => string): string {
+function keyLabel(
+  t: { (key: KeyKey): string; (key: "review.key_scope" | "review.key_pick", values: { readonly name: string }): string },
+  command: CardCommand,
+  names: { readonly scope: (place: number) => string; readonly guess: (place: number) => string },
+): string {
   const labels: Readonly<Record<string, () => string>> = {
     confirm: () => t("review.key_confirm"),
     category: () => t("review.key_category"),
@@ -168,7 +193,15 @@ function keyLabel(t: (key: KeyKey) => string, command: CardCommand, scopeText: (
     next: () => t("review.key_next"),
     undo: () => t("review.key_undo"),
   };
-  return labels[command]?.() ?? scopeText(Number(command.slice(5)));
+  const picked = placeOf(command, "pick");
+  return labels[command]?.() ?? (picked === null
+    ? t("review.key_scope", { name: names.scope(placeOf(command, "scope") ?? 0) })
+    : t("review.key_pick", { name: names.guess(picked) }));
+}
+
+/** The place in a command such as `scope2`, or null. */
+function placeOf(command: CardCommand, name: "pick" | "scope"): number | null {
+  return command.startsWith(name) ? Number(command.slice(name.length)) : null;
 }
 
 function Fees({ card, members, catalog }: { readonly card: ReviewCard; readonly members: readonly ReviewCard[]; readonly catalog: ReviewCatalog }) {
@@ -188,7 +221,7 @@ function Fees({ card, members, catalog }: { readonly card: ReviewCard; readonly 
   );
 }
 
-function Warnings({ card, members, catalog, original, changed, unsaved, failure, onSkip }: CardProps) {
+function Warnings({ card, members, catalog, actions, changed, unsaved, failure, onSkip }: CardProps) {
   const { t } = useTranslation();
   const [two, setTwo] = useState<ReadonlySet<string>>(new Set());
   return (
@@ -198,7 +231,7 @@ function Warnings({ card, members, catalog, original, changed, unsaved, failure,
           key={card.id}
           card={card}
           id={card.duplicateOf}
-          original={original}
+          original={actions.original}
           onSame={() => { onSkip("duplicate"); }}
           onTwo={() => { setTwo(new Set(two).add(card.id)); }}
         />
@@ -234,100 +267,25 @@ function MovedNote({ card, members, catalog, change }: {
   return <p role="alert" data-testid="review-changed">{name}{text}</p>;
 }
 
-/** Whose it is first, then what it was. A split shows its parts, and the editor changes them. */
-function Labels({ card, catalog, busy, onLabel, category }: CardProps & { readonly category: RefObject<HTMLSelectElement | null> }) {
-  const { t } = useTranslation();
-  const locale = useLocale();
-  const [part, ...others] = card.parts;
-  if (part === undefined || others.length > 0) {
-    return (
-      <ul data-testid="review-parts">
-        {card.parts.map((item, index) => (
-          <li key={`${card.id}-${String(index)}`}>{`${labelsOf({ ...card, parts: [item] }, catalog.scopes, catalog.categories, locale)} · ${formatMinor(item.amountMinor, locale)}`}</li>
-        ))}
-      </ul>
-    );
-  }
-  return (
-    <>
-      <fieldset className="review-scopes">
-        <legend>{t("review.who")}</legend>
-        {catalog.scopes.map((scope) => (
-          <button
-            key={scope.id}
-            type="button"
-            className="btn"
-            data-testid={`review-scope-${scope.code}`}
-            aria-pressed={part.scopeCode === scope.code}
-            aria-disabled={busy ? true : undefined}
-            onClick={() => {
-              if (!busy) {
-                onLabel(0, "scopeCode", scope.code);
-              }
-            }}
-          >
-            <ScopeTag
-              kind={kindOf(catalog.scopes, scope)}
-              name={codeLabel(catalog.scopes, scope.code, locale)}
-              fallback={card.defaultScope && part.scopeCode === scope.code}
-            />
-          </button>
-        ))}
-      </fieldset>
-      <label>
-        <span>{t("review.what_for")}</span>
-        <select
-          ref={category}
-          data-testid="review-category-0"
-          disabled={busy}
-          value={part.categoryCode}
-          onChange={reportValue((code) => { onLabel(0, "categoryCode", code); })}
-        >
-          <option value="">{t("review.none")}</option>
-          {catalog.categories.map((choice) => (
-            <option key={choice.id} value={choice.code}>{codeLabel(catalog.categories, choice.code, locale)}</option>
-          ))}
-        </select>
-      </label>
-      {part.subcategoryCode === null ? null : <p data-testid="review-subcategory">{t("review.subcategory", { name: part.subcategoryCode })}</p>}
-    </>
-  );
-}
-
-/** The colour of a scope: the shared one, or the first or second personal one. */
-function kindOf(scopes: readonly ScopeChoice[], scope: ScopeChoice): ScopeKind {
-  if (scope.kind === "joint") {
-    return "joint";
-  }
-  const personal = scopes.filter((item) => item.kind !== "joint");
-  return personal.indexOf(scope) === 0 ? "personal1" : "personal2";
-}
-
-/** Why this proposal, as far as the engine says: where it came from. */
-function Why({ card }: { readonly card: ReviewCard }) {
-  const { t } = useTranslation();
-  const source = card.parts[0]?.source;
-  if (card.defaultScope) {
-    return <p data-testid="review-default">{t("review.default_scope")}</p>;
-  }
-  return source === undefined ? null : <p data-testid="review-why">{t("review.why", { source: sourceLabel(t, source) })}</p>;
-}
-
 function Buttons({ card, catalog, edited, onStep, onSplit, onSkip, onRevert, onConfirm }: CardProps & { readonly onSplit: () => void }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const label = card.parts.length === 1 ? codeLabel(catalog.scopes, card.parts[0]?.scopeCode ?? "", locale) : "";
   return (
-    <div className="review-actions">
-      <Button variant="quiet" testId={PREVIOUS} onClick={() => { onStep(-1); }}>{t("review.previous")}</Button>
-      <Button variant="quiet" testId={NEXT} onClick={() => { onStep(1); }}>{t("review.next")}</Button>
-      <Button testId={SPLIT} onClick={onSplit}>{t("review.split")}</Button>
-      <Button testId={DUPLICATE} onClick={() => { onSkip("duplicate"); }}>{t("review.skip_duplicate")}</Button>
-      <Button testId={NOT_OURS} onClick={() => { onSkip("not_ours"); }}>{t("review.skip_not_ours")}</Button>
-      {edited ? <Button testId={REVERT} onClick={onRevert}>{t("review.revert")}</Button> : null}
-      <Button variant="primary" testId={CONFIRM} blocked={canConfirm(card) ? null : t("review.hold")} onClick={onConfirm}>
-        {card.parts.length > 1 ? t("review.confirm_split") : t("review.confirm_as", { scope: label })}
-      </Button>
+    <div className="review-foot">
+      <div className="review-actions">
+        <Button variant="quiet" testId={PREVIOUS} onClick={() => { onStep(-1); }}>{t("review.previous")}</Button>
+        <Button variant="quiet" testId={NEXT} onClick={() => { onStep(1); }}>{t("review.next")}</Button>
+        <Button testId={SPLIT} onClick={onSplit}>{t("review.split")}</Button>
+        <Button testId={DUPLICATE} onClick={() => { onSkip("duplicate"); }}>{t("review.skip_duplicate")}</Button>
+        <Button testId={NOT_OURS} onClick={() => { onSkip("not_ours"); }}>{t("review.skip_not_ours")}</Button>
+        {edited ? <Button testId={REVERT} onClick={onRevert}>{t("review.revert")}</Button> : null}
+      </div>
+      <div className="review-confirm">
+        <Button variant="primary" testId={CONFIRM} blocked={canConfirm(card) ? null : t("review.hold")} onClick={onConfirm}>
+          {card.parts.length > 1 ? t("review.confirm_split") : t("review.confirm_as", { scope: label })}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -369,8 +327,18 @@ function runCommand(
     act();
     return;
   }
-  const scope = catalog.scopes[Number(command.slice(5))];
-  if (scope !== undefined && card.parts.length === 1) {
-    props.onLabel(0, "scopeCode", scope.code);
+  const labels = pickedLabels(command, card, catalog);
+  if (labels !== null && card.parts.length === 1 && !props.busy) {
+    props.onLabels(labels);
   }
+}
+
+/** The labels behind a key of a suggestion or of a scope. */
+function pickedLabels(command: CardCommand, card: ReviewCard, catalog: ReviewCatalog): LabelChange | null {
+  const scope = catalog.scopes[placeOf(command, "scope") ?? -1];
+  const guess = card.why?.guesses[placeOf(command, "pick") ?? -1];
+  if (guess !== undefined) {
+    return { categoryCode: guess.categoryCode, subcategoryCode: guess.subcategoryCode };
+  }
+  return scope === undefined ? null : { scopeCode: scope.code };
 }

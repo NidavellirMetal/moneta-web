@@ -1,9 +1,12 @@
 /** The same label for many lines. Pure. */
 
-import type { BulkBody } from "../api/nextContract.ts";
+import type { components } from "../generated/schema.ts";
 import type { ScopeTotal } from "./split.ts";
 import { codeOf, type PartLabels } from "./txnDraft.ts";
 import type { TxnCatalog, TxnPart, TxnRow } from "./txnRead.ts";
+
+/** Labels for every part of the lines. `tags` replaces, and `add_tags` keeps the ones that are there. */
+export type BulkBody = components["schemas"]["BulkUpdate"];
 
 /** The most lines that the engine changes at once. */
 export const MOST_LINES = 500;
@@ -80,14 +83,14 @@ export function bulkBody(plan: BulkPlan, edit: LabelEdit, labels: PartLabels): B
   }
 }
 
-function tagsBody(ids: readonly string[], names: readonly string[], add: boolean): BulkBody | null {
+function tagsBody(ids: string[], names: readonly string[], add: boolean): BulkBody | null {
   if (add) {
-    return names.length === 0 ? null : { ids, add_tags: names };
+    return names.length === 0 ? null : { ids, add_tags: [...names] };
   }
-  return { ids, tags: names };
+  return { ids, tags: [...names] };
 }
 
-function scopeBody(ids: readonly string[], totalMinor: number, scopeId: string, labels: PartLabels): BulkBody | null {
+function scopeBody(ids: string[], totalMinor: number, scopeId: string, labels: PartLabels): BulkBody | null {
   const code = codeOf(labels.scopes, scopeId);
   return code === null ? null : {
     ids,
@@ -100,7 +103,7 @@ function scopeBody(ids: readonly string[], totalMinor: number, scopeId: string, 
   };
 }
 
-function categoryBody(ids: readonly string[], categoryId: string, subcategoryId: string | null, labels: PartLabels): BulkBody | null {
+function categoryBody(ids: string[], categoryId: string, subcategoryId: string | null, labels: PartLabels): BulkBody | null {
   const category = codeOf(labels.categories, categoryId);
   const subcategory = subcategoryId === null ? null : codeOf(labels.subcategories, subcategoryId);
   if (category === null || (subcategoryId !== null && subcategory === null)) {

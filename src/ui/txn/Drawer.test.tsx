@@ -131,7 +131,7 @@ void test("the reason is said in words, and a rule can start from the line", asy
       trace: trace({
         step: "rule", ruleId: "r1", version: 2, tagRuleIds: ["r2"], historyCount: 4, historyShare: 95, stale: true,
         inactive: [{ id: "r3", name: "Antiga", archived: true }, { id: "r4", name: "Parada", archived: false }],
-        scopes: [{ code: "conjunta", percent: 80 }], labels: [{ code: "varias", percent: 20 }],
+        scopes: [{ code: "conjunta", percent: 80 }], labels: [{ categoryCode: "varias", subcategoryCode: null, percent: 20 }],
         today: { scopeCode: "ana", categoryCode: "saude" },
       }),
       override: true,

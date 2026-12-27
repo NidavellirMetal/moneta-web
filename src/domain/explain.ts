@@ -1,5 +1,6 @@
 /** Why a registered line was proposed this way. Reading it does not write. */
 
+import { guessOf, type Guess } from "./guesses.ts";
 import type { Finding } from "./workbench.ts";
 
 interface Rank {
@@ -32,7 +33,7 @@ export interface ExplainTrace {
   readonly historyCount: number | null;
   readonly historyShare: number | null;
   readonly scopes: readonly Rank[];
-  readonly labels: readonly Rank[];
+  readonly labels: readonly Guess[];
   readonly stale: boolean;
   /** What the rules of today would give the line, when they classify it. */
   readonly today: RuleLabels | null;
@@ -56,7 +57,7 @@ function traceOf(body: Record<string, unknown>, step: string): ExplainTrace {
     historyCount: historyCount(body.history),
     historyShare: historyShare(body.history),
     scopes: ranks(body.model, "scopes"),
-    labels: ranks(body.model, "labels"),
+    labels: ranks(body.model, "labels").map(guessOf),
     stale: body.stale_rule_version === true,
     today: labelsOf(record(body.current)),
   };
@@ -131,7 +132,8 @@ function leaves(value: unknown): readonly Record<string, unknown>[] {
   return value.flatMap(objectRow);
 }
 
-function ranks(value: unknown, key: string): readonly Rank[] {
+/** The best three of the model for one kind of label, the most likely first. */
+export function ranks(value: unknown, key: string): readonly Rank[] {
   const body = record(value);
   if (body === null || !Array.isArray(body[key])) {
     return [];

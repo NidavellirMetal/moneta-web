@@ -4,7 +4,7 @@ import { afterEach, test } from "node:test";
 import { act, useState } from "react";
 
 import type { LedgerActions } from "../../api/ledger.ts";
-import type { BulkBody } from "../../api/nextContract.ts";
+import type { BulkBody } from "../../domain/bulk.ts";
 import { refused } from "../../api/outcome.ts";
 import type { TxnRow } from "../../domain/txnRead.ts";
 import { createI18n } from "../../i18n/index.ts";

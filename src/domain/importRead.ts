@@ -50,7 +50,7 @@ function readProfiles(value: unknown): readonly ProfileChoice[] {
 }
 
 /** History rows from a list payload. */
-function readHistory(value: unknown): readonly HistoryRow[] {
+export function readHistory(value: unknown): readonly HistoryRow[] {
   return rows(value).map((row) => ({
     id: text(row.id),
     fileName: text(row.file_name),
@@ -84,6 +84,18 @@ export function readBatch(value: unknown, fileName: string): BatchSummary | null
     possibleDuplicates: num(body.possible_duplicates),
     fileName,
   };
+}
+
+/** What a revert changed outside the file it removed. */
+export interface Reverted {
+  readonly unlinked: number;
+  readonly reopened: number;
+}
+
+/** `unlinked_count` and `reopened_count` of a revert. */
+export function revertCounts(value: unknown): Reverted {
+  const body = record(value);
+  return { unlinked: Math.max(0, num(body?.unlinked_count)), reopened: Math.max(0, num(body?.reopened_count)) };
 }
 
 /** The new profile id, or null. */

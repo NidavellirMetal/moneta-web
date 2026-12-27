@@ -60,11 +60,11 @@ void test("the list path and its filters round-trip", () => {
 void test("the engine query sends a cursor and archived only when asked", () => {
   const open = listQuery(ruleQuery("/rules?q= Regra &enabled=false"), "");
   assert.equal(open.q, "Regra");
-  assert.equal(open.enabled, "false");
+  assert.equal(open.enabled, false);
   assert.equal("archived" in open, false);
   assert.equal("cursor" in open, false);
   const closed = listQuery(ruleQuery("/rules?archived=1&origin=imported&lint=shadow&group=g1"), "c1");
-  assert.equal(closed.archived, "true");
+  assert.equal(closed.archived, true);
   assert.equal(closed.cursor, "c1");
   assert.equal(closed.origin, "imported");
 });
