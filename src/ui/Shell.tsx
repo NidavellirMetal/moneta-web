@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Failure } from "../api/outcome.ts";
 import { bindPaletteKeys } from "../app/keys.ts";
-import { NAVIGATION, pageLabel, titleKey } from "../app/routes.tsx";
+import { NAVIGATION, pageLabel, routeFor, titleKey } from "../app/routes.tsx";
 import type { Locale } from "../domain/format.ts";
 import type { Theme } from "../domain/theme.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
@@ -92,11 +92,11 @@ function skipTo(heading: RefObject<HTMLElement | null>) {
 
 /**
  * Focus the heading after a navigation (WEB-A11Y-005). A change of query is
- * the same page, so a filter keeps the focus it has.
+ * the same page, so a filter keeps the focus it has. So is what opens over a page.
  */
 function useHeadingFocus(path: string) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const page = path.split("?")[0] ?? path;
+  const page = routeFor(path)?.within ?? path.split("?")[0] ?? path;
   const shown = useRef(page);
   useEffect(() => {
     if (shown.current !== page) {

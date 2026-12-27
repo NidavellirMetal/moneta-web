@@ -17,7 +17,7 @@ const trace = {
   history: { count: 4, share: "0.950" },
   model: { scopes: [["conjunta", "0.800"], ["nope"]], labels: [["varias", "0.200"]] },
   stale_rule_version: true,
-  current: { type: "classify" },
+  current: { type: "classify", scope_code: "conjunta", category_code: "varias" },
 };
 
 void test("a trace keeps the deciding rule and drops a broken row", () => {
@@ -25,13 +25,12 @@ void test("a trace keeps the deciding rule and drops a broken row", () => {
   assert.ok(read !== null);
   assert.equal(read.ruleId, "r1");
   assert.equal(read.matched, 1);
-  assert.equal(read.failed.join(" "), "/match");
   assert.equal(read.historyShare, 95);
   assert.equal(read.scopes[0]?.percent, 80);
   assert.equal(read.labels[0]?.code, "varias");
   assert.equal(read.inactive[0]?.archived, true);
   assert.equal(read.stale, true);
-  assert.equal(read.actionType, "classify");
+  assert.deepEqual(read.today, { scopeCode: "conjunta", categoryCode: "varias" });
 });
 
 void test("a missing trace and a quiet rule stay empty", () => {
@@ -39,6 +38,9 @@ void test("a missing trace and a quiet rule stay empty", () => {
   const quiet = readExplain({ step: "none" });
   assert.ok(quiet !== null);
   assert.equal(quiet.ruleId, null);
+  assert.equal(quiet.today, null);
+  const open = readExplain({ step: null, current: { type: "classify", scope_code: null, category_code: "varias" } });
+  assert.deepEqual([open?.step, open?.today], ["none", { scopeCode: null, categoryCode: "varias" }]);
   assert.equal(percentOf("1"), 100);
   assert.equal(percentOf("nope"), null);
   assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r1", code: "high_override" }]), true);

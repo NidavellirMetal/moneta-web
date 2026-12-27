@@ -25,7 +25,8 @@ export async function createI18n(locale: Locale): Promise<typeof i18n> {
       "pt-PT": { common: ptPages, errors: ptErrors, format: ptFormat },
       en: { common: enPages, errors: enErrors, format: enFormat },
     },
-    interpolation: { escapeValue: true },
+    // React escapes every text it writes. A second escape shows "&amp;" in the name of a shop.
+    interpolation: { escapeValue: false },
     returnNull: false,
   });
   return instance;

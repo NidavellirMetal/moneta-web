@@ -36,7 +36,7 @@ void test("the navigation lists each page once, under a named group", async () =
       ["/dashboard", "/transactions", "/review", "/import"],
       ["/joint", "/members", "/cash"],
       ["/reports/annual", "/cashback", "/statements"],
-      ["/rules", "/categories", "/settings/profile"],
+      ["/rules", "/categories", "/templates", "/settings/profile"],
     ],
   );
   for (const locale of ["pt-PT", "en"] as const) {
@@ -50,7 +50,7 @@ void test("the navigation lists each page once, under a named group", async () =
 void test("every route renders its page with the path it was given", () => {
   const actions = pageActions(apiReturning(200, {}));
   for (const route of ROUTES) {
-    const page = route.render({ path: route.path, actions, onNavigate: () => undefined, onLocale: () => undefined });
+    const page = route.render({ path: route.path, me: "u1", actions, onNavigate: () => undefined, onLocale: () => undefined });
     assert.equal((page.props as { readonly path: string }).path, route.path);
   }
 });

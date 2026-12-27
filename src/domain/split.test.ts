@@ -5,6 +5,8 @@ import * as fc from "fast-check";
 
 import {
   equalShares,
+  MOST_PARTS,
+  openPercents,
   parsePercent,
   percentShares,
   reduceSplit,
@@ -21,6 +23,7 @@ const row = {
   scopeId: "s1",
   categoryId: "c1",
   subcategoryId: null,
+  beneficiaryId: null,
   tagNames: [],
   tagsKnown: true,
   note: "",
@@ -69,12 +72,6 @@ void test("the reducer splits, edits, and refuses an empty percent", () => {
   assert.equal(kept.rows.length, 1);
   const removed = reduceSplit(added, { type: "remove", key: "p1" });
   assert.equal(removed.rows.length, 1);
-  const idle = reduceSplit(state(), { type: "applyPercent" });
-  assert.equal(idle.rows[0]?.amountMinor, -1000);
-  const percents = reduceSplit(added, { type: "percentMode" });
-  assert.equal(percents.mode, "percent");
-  const applied = reduceSplit(percents, { type: "applyPercent" });
-  assert.equal(remainder(applied.total, applied.rows.map((item) => item.amountMinor)), 0);
   const moved = reduceSplit(state(), { type: "scope", key: "part-1", scopeId: "s2" });
   assert.equal(sameScopes(state().rows, moved.rows), false);
   assert.equal(sameScopes(state().rows, state().rows), true);
@@ -83,8 +80,60 @@ void test("the reducer splits, edits, and refuses an empty percent", () => {
   assert.equal(summary.totalCount, 1);
   const edited = reduceSplit(moved, { type: "category", key: "part-1", categoryId: "c2" });
   assert.equal(edited.rows[0]?.categoryId, "c2");
-  const rated = reduceSplit(percents, { type: "percent", key: "part-1", percent: 40 });
-  assert.equal(rated.rows[0]?.percent, 40);
   const amount = reduceSplit(state(), { type: "amount", key: "part-1", amountMinor: -500 });
   assert.equal(amount.rows[0]?.amountMinor, -500);
+});
+
+void test("percents start from the amounts, and give amounts once they add up", () => {
+  const two = { ...state(), rows: [{ ...row, amountMinor: -667 }, { ...row, key: "part-2", amountMinor: -333 }] };
+  const shown = reduceSplit(two, { type: "mode", mode: "percent" });
+  assert.deepEqual(shown.rows.map((item) => [item.percent, item.amountMinor, item.source]), [[67, -667, "rule"], [33, -333, "rule"]]);
+  assert.equal(openPercents(shown), false);
+  const open = reduceSplit(shown, { type: "percent", key: "part-1", percent: 40 });
+  assert.equal(openPercents(open), true);
+  assert.equal(open.rows[0]?.amountMinor, -667);
+  const closed = reduceSplit(open, { type: "percent", key: "part-2", percent: 60 });
+  assert.deepEqual(closed.rows.map((item) => [item.amountMinor, item.source]), [[-400, "manual"], [-600, "manual"]]);
+  assert.equal(openPercents(reduceSplit(open, { type: "mode", mode: "amount" })), false);
+  assert.equal(openPercents(reduceSplit(closed, { type: "remove", key: "part-2" })), true);
+  const nothing = reduceSplit({ ...two, total: 0, rows: two.rows.map((item) => ({ ...item, amountMinor: 0 })) }, { type: "mode", mode: "percent" });
+  assert.deepEqual(nothing.rows.map((item) => item.percent), [50, 50]);
+});
+
+void test("the percents of any split add up to 100", async () => {
+  await fc.assert(fc.property(fc.array(fc.integer({ min: 1, max: 90000 }), { minLength: 1, maxLength: MOST_PARTS }), (amounts) => {
+    const rows = amounts.map((amount, index) => ({ ...row, key: String(index), amountMinor: -amount }));
+    const total = -amounts.reduce((sum, amount) => sum + amount, 0);
+    const shown = reduceSplit({ total, rows, nextKey: 0, mode: "amount" }, { type: "mode", mode: "percent" });
+    return !openPercents(shown) && shown.rows.every((item) => item.percent >= 0);
+  }));
+});
+
+void test("a label that a person changes makes the part theirs, and a note does not", () => {
+  const start = { ...state(), rows: [{ ...row, subcategoryId: "u1" }] };
+  const after = (event: Parameters<typeof reduceSplit>[1]) => reduceSplit(start, event).rows[0];
+  const first = { ...row, subcategoryId: "u1" };
+  const theirs = { ...first, source: "manual" };
+  assert.deepEqual(after({ type: "category", key: "part-1", categoryId: "c2" }), { ...theirs, categoryId: "c2", subcategoryId: null });
+  assert.deepEqual(after({ type: "subcategory", key: "part-1", subcategoryId: "u2" }), { ...theirs, subcategoryId: "u2" });
+  assert.deepEqual(after({ type: "beneficiary", key: "part-1", beneficiaryId: "m1" }), { ...theirs, beneficiaryId: "m1" });
+  assert.deepEqual(after({ type: "tags", key: "part-1", tagNames: ["a"] }), { ...theirs, tagNames: ["a"] });
+  assert.deepEqual(after({ type: "scope", key: "part-1", scopeId: "s2" }), { ...theirs, scopeId: "s2" });
+  assert.deepEqual(after({ type: "note", key: "part-1", note: "a" }), { ...first, note: "a" });
+  assert.deepEqual(after({ type: "amount", key: "part-1", amountMinor: -1000 }), first);
+});
+
+void test("a new part takes what is left, until the engine takes no more parts", () => {
+  const cut = reduceSplit(state(), { type: "amount", key: "part-1", amountMinor: -400 });
+  assert.equal(reduceSplit(cut, { type: "add" }).rows[1]?.amountMinor, -600);
+  const over = reduceSplit(state(), { type: "amount", key: "part-1", amountMinor: -1400 });
+  assert.equal(reduceSplit(over, { type: "add" }).rows[1]?.amountMinor, 0);
+  let full = state();
+  for (let step = 0; step < MOST_PARTS + 3; step += 1) {
+    full = reduceSplit(full, { type: "add" });
+  }
+  assert.equal(full.rows.length, MOST_PARTS);
+  const other = reduceSplit(full, { type: "parts", rows: [{ ...row, amountMinor: -1000 }] });
+  assert.deepEqual(other.rows.map((item) => item.amountMinor), [-1000]);
+  assert.equal(full.rows.some((item) => item.key === other.rows[0]?.key), false);
 });

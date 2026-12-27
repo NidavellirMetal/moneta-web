@@ -109,6 +109,6 @@ void test("an expired session shows sign-in and returns to the same page", async
   assert.ok(view.host.querySelector("form.login-form") === null);
   assert.equal(`${window.location.pathname}${window.location.search}`, "/transactions");
   assert.deepEqual(window.history.state, { q: "loja" });
-  assert.notEqual(view.host.querySelector("[data-testid='txn-empty']"), null);
+  assert.notEqual(view.host.querySelector("[data-testid='txn-no-result']"), null);
   view.unmount();
 });

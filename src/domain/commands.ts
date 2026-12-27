@@ -12,6 +12,7 @@ export type PageKey =
   | "nav.statements"
   | "nav.rules"
   | "nav.categories"
+  | "nav.templates"
   | "nav.settings";
 
 /** A page the navigation and the palette can open. */

@@ -43,6 +43,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Before the summary of a selection, Review reads the lines again and unticks the ones that changed or left. The summary counts the fees and the split lines.
 - A proposal that changed shows the old and the new labels, and a choice of the person stays on the screen.
 - After two equal corrections of one merchant, Review offers a rule, to save there or to open in the editor.
+- Transactions shows the bank text, the scope, the category, and the number of parts of each line, the newest first, and says how many lines the filters match and their sum. On a phone the lines are grouped by day.
+- Transactions filters by period, scope, category, subcategory, account, tag, type, amount, origin of the labels, split, links, and who confirmed. The filters are in the address, and the search text is not.
+- A line opens beside the list on a wide page, with its parts, the reason for its category, its links to other lines, its note, its origin, and its history with names. Links can be added and removed.
+- The split editor changes the subcategory, the person, the tags, and the note of each part, and can start from a split template.
+- Split templates have their own page: write one, try it with an amount, and remove it.
+- The scope and the category of a line change from the list. Ticked lines take one scope, category, or set of tags together, or are cut by one split template. A scope change says what moves first.
+- The filters of Transactions can be saved as a view with a name.
+- An equal cash line asks whether to register it again.
 
 ### Fixed
 
@@ -88,6 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
+- **Breaking:** the transactions pages need the engine release after `0.1.0`.
+- A line with a subcategory can be edited. Saving its parts keeps the subcategory and the person.
 - The engine contract is pinned in `vendor/moneta/contract.lock.json`.
 
 ### Security

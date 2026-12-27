@@ -41,6 +41,7 @@
 | MW-007 | Done, all four tasks. |
 | MW-009-T1, shell | The sidebar, the bar and menu of a phone, the menu of the person, the skip link, the number of lines that wait, and the sign-in form are in. |
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
+| MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. These pages need the engine release after `0.1.0`: `src/api/nextContract.ts` holds the routes and the readers that the pinned contract does not have. Move them to the generated types when the release is pinned. |
 
 ## Commands
 
@@ -119,9 +120,12 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - fast-check 5 returns a promise from `fc.assert`. A property test without `await` checks nothing. The lint rule `no-floating-promises` catches it.
 - Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` in the generated types, so `uploadFile` passes the form through `bodySerializer`. A saved profile is options only.
 - The history and staged summary show pending, skipped, and possible duplicates. The engine does not return a balance check or confidence bands, so the wizard does not invent them. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
-- Allocation replace wants a subcategory code, and there is no list of subcategories. A part that has a subcategory id is left unchanged. Saving `subcategory_code: null` would clear it. The detail also omits `beneficiary_id`, so a save sends null. Tag ids on the detail are resolved through `GET /api/v1/tags` by name. An unknown tag blocks the save.
+- A part holds ids and the engine takes codes, so `allocationSave` waits for the subcategories of each category in use. An unknown tag blocks the save. Every edited part is saved with the source `manual`, also after a template, so a rules run leaves it alone.
 - Playwright is not in this repo. The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are SVG from `src/ui/charts`. ECharts is not a dependency.
-- The transaction list reads `q`, `category`, `from`, and `to` with `txnFilter`. `category` is a category id sent as `category_ids`, and the dates are value dates. `monthLinesHref` builds the address of a month. The page only names the category and the days it shows; it has no fields for them yet.
+- The filters of the transactions are in `domain/filters.ts`. `listHref` and `lineHref` build the addresses, `lineQuery` the request, and `viewQuery` leaves the search text out of a saved view. `monthLinesHref` builds the address of a month.
+- `useLines.put` shows edited lines without reading the list again. It reads the totals again, and the linked lines of the same days, because the labels of an exchange fee follow its purchase and the engine does not say which fees did.
+- `:bulk-update` puts one label on every part and answers with a number only. Split lines are left out, and `relabeled` in `domain/bulk.ts` says how a line looks afterwards. The engine keeps the source of the parts, so a later rules run can overwrite the label.
+- `PUT /settings/saved-views` replaces the views of every page, so `viewActions` reads the list first and keeps the others.
 - `dashSeries` gives each expense category a colour from its place in the order of `GET /categories` (`sort`, then `code`), also when the month does not have it. A thirteenth category has no colour of its own.
 - The engine sends spending as a positive amount in the trends, the categories, the months, and the merchants of the dashboard. `expenses_minor` is negative. `transfer_minor` is a running total since the first line, not a figure of the month.
 - The dashboard calls the ledger new only in the current month without lines, months, or imports. An older month cannot tell.
@@ -146,6 +150,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 1. Release the image of PR #70, and move the homelab pin and health check together.
 2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
-3. Do not register an imported line without confirmation.
+3. Pin the engine release after `0.1.0`, and replace `nextContract.ts` with the generated types. Release both together.
+4. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-27 (Review rebuilt as three lists with a card, W8 to W10; before that dashboard, navigation, menus, and sign-in).*
+*Last updated: 2026-12-27 (Transactions rebuilt: list, open line, split templates, changes of many lines, saved views; before that Review, W8 to W10).*

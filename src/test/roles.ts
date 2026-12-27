@@ -14,11 +14,12 @@ const NATIVE: Readonly<Record<string, string>> = {
   list: "ul, ol",
   listitem: "li",
   navigation: "nav",
+  radio: "input[type='radio']",
   region: "section[aria-labelledby], section[aria-label]",
   row: "tr",
   rowheader: "th[scope='row']",
   table: "table",
-  textbox: "input:not([type='checkbox'], [type='radio'], [role])",
+  textbox: "input:not([type='checkbox'], [type='radio'], [role]), textarea",
 };
 
 /** What a screen reader says for an element: its label, or the text that is not hidden from it. */
@@ -42,7 +43,7 @@ function referenced(element: Element, attribute: string): string {
 
 function labelled(element: Element): string | null {
   const label = element.id === "" ? null : document.querySelector(`label[for="${element.id}"]`);
-  const around = element.matches("input, select") ? element.closest("label") : null;
+  const around = element.matches("input, select, textarea") ? element.closest("label") : null;
   const found = label ?? around;
   return found === null ? null : spoken(found);
 }
@@ -94,11 +95,13 @@ export async function press(element: Element, key: string, options: KeyboardEven
   return left;
 }
 
+const OWNERS = [HTMLSelectElement, HTMLTextAreaElement];
+
 /** Write a text in a field, or choose an option, as a person does. */
 export async function write(element: HTMLElement, value: string): Promise<void> {
-  const owner = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  const owner = OWNERS.find((kind) => element instanceof kind) ?? HTMLInputElement;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(owner, "value")?.set?.call(element, value);
+    Object.getOwnPropertyDescriptor(owner.prototype, "value")?.set?.call(element, value);
     element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
     await Promise.resolve();
   });

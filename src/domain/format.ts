@@ -198,6 +198,12 @@ export function formatMonth(stamp: string, locale: Locale): string {
   );
 }
 
+/** A `YYYY-MM-DD` day: short for a table, long for a heading. Another text stays as it is. */
+export function formatDay(stamp: string, locale: Locale, dateStyle: "medium" | "long" = "medium"): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(stamp) ? new Date(`${stamp}T00:00:00Z`) : new Date(Number.NaN);
+  return Number.isNaN(day.getTime()) ? stamp : new Intl.DateTimeFormat(locale, { dateStyle, timeZone: "UTC" }).format(day);
+}
+
 /** An instant of the engine as a day and an hour here. Another text stays as it is. */
 export function formatInstant(stamp: string, locale: Locale): string {
   const instant = new Date(stamp);

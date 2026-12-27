@@ -1,48 +1,62 @@
 import type { SplitState } from "./split.ts";
 
-/** A registered line on the list. The description stays on the detail. */
-interface TxnRow {
+/** A registered line on the list, with its parts. */
+export interface TxnRow {
   readonly id: string;
   readonly accountId: string;
   readonly valueDate: string;
+  readonly description: string;
   readonly merchantKey: string;
   readonly txnType: string;
   readonly amountMinor: number;
   readonly currency: string;
   readonly confirmedAt: string;
+  /** The id of the person who confirmed it. */
+  readonly confirmedBy: string;
+  readonly notes: string;
+  /** Another line is linked to it. */
+  readonly linked: boolean;
+  readonly allocations: readonly TxnPart[];
 }
 
 /** One part as the engine returns it. Tags are ids. */
-interface TxnPart {
+export interface TxnPart {
   readonly id: string;
   readonly amountMinor: number;
   readonly scopeId: string;
   readonly categoryId: string;
   readonly subcategoryId: string | null;
+  readonly beneficiaryId: string | null;
   readonly note: string;
   readonly source: string;
   readonly tagIds: readonly string[];
 }
 
-/** A link touching the line. */
-interface TxnLinkView {
+/** What one line is to another. */
+export const LINK_TYPES = ["fx_fee", "refund", "card_settlement", "cash_withdrawal"] as const;
+
+export type LinkType = (typeof LINK_TYPES)[number];
+
+/** A link between two lines, one of them the open one. */
+export interface TxnLinkView {
   readonly id: string;
   readonly linkType: string;
+  readonly fromId: string;
+  readonly toId: string;
 }
 
 /** One audit row. The diff stays on the server. */
-interface TxnAudit {
+export interface TxnAudit {
   readonly id: string;
   readonly at: string;
   readonly action: string;
+  /** The id of the person, or an empty text for the engine itself. */
+  readonly userId: string;
 }
 
 /** A registered line opened in the drawer. */
 export interface TxnDetail extends TxnRow {
   readonly bookingDate: string;
-  readonly description: string;
-  readonly confirmedBy: string;
-  readonly allocations: readonly TxnPart[];
   readonly links: readonly TxnLinkView[];
   readonly audit: readonly TxnAudit[];
 }
@@ -58,6 +72,8 @@ export interface CodedChoice {
   readonly id: string;
   readonly code: string;
   readonly label: Bilingual;
+  /** False for one that is kept for old lines and is not offered. */
+  readonly active?: boolean | undefined;
 }
 
 /** A tag named for the allocation body. */
@@ -66,18 +82,22 @@ export interface TagChoice {
   readonly name: string;
 }
 
-/** An account name for the list. */
-interface AccountName {
+/** An account or a member, by name. */
+interface Named {
   readonly id: string;
   readonly name: string;
 }
 
 /** Lookups the list and the editor share. */
 export interface TxnCatalog {
-  readonly accounts: readonly AccountName[];
+  readonly accounts: readonly Named[];
   readonly scopes: readonly CodedChoice[];
   readonly categories: readonly CodedChoice[];
   readonly tags: readonly TagChoice[];
+  /** The people a part can be for. */
+  readonly members?: readonly Named[] | undefined;
+  /** The people who sign in. */
+  readonly users?: readonly Named[] | undefined;
 }
 
 /** One page of registered lines. */
@@ -86,9 +106,10 @@ export interface TxnPage {
   readonly nextCursor: string | null;
 }
 
-const SOURCES = ["rule", "history", "model", "manual", "legacy", "inherited", "template"] as const;
+/** Where the labels of a part can come from. */
+export const PART_SOURCES = ["rule", "history", "model", "manual", "legacy", "inherited", "template"] as const;
 
-export type PartSource = (typeof SOURCES)[number];
+export type PartSource = (typeof PART_SOURCES)[number];
 
 function record(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -140,17 +161,27 @@ export function labelText(label: Bilingual, locale: "pt-PT" | "en"): string {
 export function readTxnPage(value: unknown): TxnPage {
   const body = record(value);
   return {
-    items: rows(value).map((row) => ({
-      id: text(row.id),
-      accountId: text(row.account_id),
-      valueDate: text(row.value_date),
-      merchantKey: text(row.merchant_key),
-      txnType: text(row.txn_type),
-      amountMinor: num(row.amount_minor),
-      currency: text(row.currency),
-      confirmedAt: text(row.confirmed_at),
-    })),
+    items: rows(value).map(lineOf),
     nextCursor: body === null ? null : text(body.next_cursor) || null,
+  };
+}
+
+/** What a row of the list and the detail share. */
+function lineOf(row: Record<string, unknown>): TxnRow {
+  return {
+    id: text(row.id),
+    accountId: text(row.account_id),
+    valueDate: text(row.value_date),
+    description: text(row.description),
+    merchantKey: text(row.merchant_key),
+    txnType: text(row.txn_type),
+    amountMinor: num(row.amount_minor),
+    currency: text(row.currency),
+    confirmedAt: text(row.confirmed_at),
+    confirmedBy: text(row.confirmed_by),
+    notes: text(row.notes),
+    linked: row.linked === true,
+    allocations: parts(row.allocations),
   };
 }
 
@@ -161,36 +192,34 @@ export function readTxnDetail(value: unknown): TxnDetail | null {
     return null;
   }
   return {
-    id: body.id,
-    accountId: text(body.account_id),
-    valueDate: text(body.value_date),
-    merchantKey: text(body.merchant_key),
-    txnType: text(body.txn_type),
-    amountMinor: num(body.amount_minor),
-    currency: text(body.currency),
-    confirmedAt: text(body.confirmed_at),
+    ...lineOf(body),
     bookingDate: text(body.booking_date),
-    description: text(body.description),
-    confirmedBy: text(body.confirmed_by),
-    allocations: parts(body.allocations),
     links: links(body.links),
     audit: audits(body.audit),
   };
 }
 
-/** Accounts, scopes, categories, and tags. */
+/** Accounts, scopes, categories, tags, members, and users. */
 export function readCatalog(
   accounts: unknown,
   scopes: unknown,
   categories: unknown,
   tags: unknown,
+  members: unknown = null,
+  users: unknown = null,
 ): TxnCatalog {
   return {
     accounts: rows(accounts).map((row) => ({ id: text(row.id), name: text(row.name) })),
+    members: people(members),
+    users: people(users),
     scopes: coded(scopes),
     categories: coded(categories),
     tags: rows(tags).map((row) => ({ id: text(row.id), name: text(row.name) })),
   };
+}
+
+function people(value: unknown): readonly Named[] {
+  return rows(value).map((row) => ({ id: text(row.id), name: text(row.display_name) }));
 }
 
 /** Editor state from a detail. Keys are the part ids. */
@@ -205,6 +234,7 @@ export function splitFrom(detail: TxnDetail, tagNames: ReadonlyMap<string, strin
       scopeId: part.scopeId,
       categoryId: part.categoryId,
       subcategoryId: part.subcategoryId,
+      beneficiaryId: part.beneficiaryId,
       tagNames: namesFor(part.tagIds, tagNames).names,
       tagsKnown: namesFor(part.tagIds, tagNames).known,
       note: part.note,
@@ -216,7 +246,7 @@ export function splitFrom(detail: TxnDetail, tagNames: ReadonlyMap<string, strin
 
 /** Keep a known source. Anything else is recorded as a manual edit. */
 export function partSource(value: string): PartSource {
-  for (const source of SOURCES) {
+  for (const source of PART_SOURCES) {
     if (source === value) {
       return source;
     }
@@ -229,6 +259,7 @@ function coded(value: unknown): readonly CodedChoice[] {
     id: text(row.id),
     code: text(row.code),
     label: bilingual(row.label),
+    active: row.active !== false,
   }));
 }
 
@@ -247,13 +278,13 @@ function parts(value: unknown): readonly TxnPart[] {
 }
 
 function part(row: Record<string, unknown>): TxnPart {
-  const sub = text(row.subcategory_id);
   return {
     id: text(row.id),
     amountMinor: num(row.amount_minor),
     scopeId: text(row.scope_id),
     categoryId: text(row.category_id),
-    subcategoryId: sub.length === 0 ? null : sub,
+    subcategoryId: text(row.subcategory_id) || null,
+    beneficiaryId: text(row.beneficiary_id) || null,
     note: text(row.note),
     source: text(row.source),
     tagIds: strings(row.tags),
@@ -268,7 +299,7 @@ function links(value: unknown): readonly TxnLinkView[] {
   for (const item of value) {
     const row = record(item);
     if (row !== null && typeof row.id === "string") {
-      found.push({ id: text(row.id), linkType: text(row.link_type) });
+      found.push({ id: text(row.id), linkType: text(row.link_type), fromId: text(row.from_txn_id), toId: text(row.to_txn_id) });
     }
   }
   return found;
@@ -282,7 +313,7 @@ function audits(value: unknown): readonly TxnAudit[] {
   for (const item of value) {
     const row = record(item);
     if (row !== null) {
-      found.push({ id: text(row.id), at: text(row.at), action: text(row.action) });
+      found.push({ id: typeof row.id === "number" ? String(row.id) : text(row.id), at: text(row.at), action: text(row.action), userId: text(row.user_id) });
     }
   }
   return found;

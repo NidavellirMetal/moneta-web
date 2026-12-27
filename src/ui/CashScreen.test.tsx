@@ -9,6 +9,7 @@ import type { CashBody, CashPage } from "../domain/extra.ts";
 import { formatMinor } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { allByRole, byRole, click } from "../test/roles.ts";
 import { CashScreen } from "./CashScreen.tsx";
 
 const page: CashPage = {
@@ -134,6 +135,44 @@ void test("a refused cash save stays on the form", async () => {
   act(() => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
   await settle();
   assert.equal(textByTestId(view.host, "cash-save-error"), english.t("errors:cash_account_required"));
+  view.unmount();
+});
+
+void test("an equal cash line is registered again only when the person says so", async () => {
+  const sent: boolean[] = [];
+  const view = await renderWithLocale(createElement(CashScreen, {
+    path: "/cash",
+    now: new Date(2099, 3, 2),
+    actions: actions(() => Promise.resolve(page), (_body, again) => {
+      sent.push(again);
+      return Promise.resolve(again ? null : refused(409, "duplicate_line"));
+    }),
+    onNavigate: () => undefined,
+  }), "en");
+  await settle();
+  const { t } = await createI18n("en");
+  choose(view.host, "cash-account", "cash-1");
+  choose(view.host, "cash-scope", "conjunta");
+  choose(view.host, "cash-category", "varias");
+  typeText(view.host, "cash-description", "CAFE TESTE");
+  typeText(view.host, "cash-amount", "1.00");
+  const form = view.host.querySelector("[data-testid='cash-form']");
+  assert.ok(form instanceof HTMLFormElement);
+  const submit = async () => {
+    act(() => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await settle();
+  };
+  await submit();
+  assert.equal(view.host.querySelector("[data-testid='cash-save-error']")?.textContent, undefined);
+  const dialog = byRole(view.host, "dialog", t("cash.again_title"));
+  assert.ok(dialog.textContent.includes("Apr 2, 2099 · CAFE TESTE · -€1.00"));
+  await click(byRole(dialog, "button", t("kit.cancel")));
+  assert.deepEqual(sent, [false]);
+  await submit();
+  await click(byRole(byRole(view.host, "dialog"), "button", t("cash.again")));
+  await settle();
+  assert.deepEqual(sent, [false, false, true]);
+  assert.equal(allByRole(view.host, "dialog").length, 0);
   view.unmount();
 });
 

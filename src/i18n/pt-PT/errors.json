@@ -53,5 +53,16 @@
   "parser_unavailable": "O servidor não consegue ler ficheiros neste momento. O ficheiro continua escolhido.",
   "retry_now": "Tente de novo.",
   "retry_in_seconds": "Tente de novo dentro de {{count}} s.",
-  "retry_in_minutes": "Tente de novo dentro de {{count}} min."
+  "retry_in_minutes": "Tente de novo dentro de {{count}} min.",
+  "account_mismatch": "O ficheiro é de outra conta.",
+  "balance_mismatch": "Os saldos do ficheiro não batem certo com os movimentos.",
+  "duplicate_line": "Já existe um movimento igual.",
+  "fixed_exceeds": "Os montantes fixos passam do montante do movimento.",
+  "mixed_shares": "Um modelo usa percentagens ou proporções, não as duas.",
+  "percent_sum": "As percentagens têm de somar 100, ou deixar um resto para uma parte.",
+  "profile_mismatch": "O ficheiro não corresponde ao formato escolhido.",
+  "two_remainders": "Só uma parte pode ficar com o resto.",
+  "unallocated": "O modelo deixa parte do montante de fora.",
+  "too_many_views": "Já tem 50 vistas guardadas. Remova uma.",
+  "view_name_taken": "Já tem uma vista com este nome."
 }

@@ -54,14 +54,16 @@
     "group_daily": "Daily",
     "group_household": "Household",
     "group_analysis": "Analysis",
-    "group_setup": "Setup"
+    "group_setup": "Setup",
+    "templates": "Split templates"
   },
   "title": {
     "transaction": "Transaction",
     "member": "Member report",
     "rule": "Edit rule",
     "run": "Rule preview",
-    "document": "{{page}} · {{app}}"
+    "document": "{{page}} · {{app}}",
+    "template": "Split template"
   },
   "remote": {
     "loading": "Loading",

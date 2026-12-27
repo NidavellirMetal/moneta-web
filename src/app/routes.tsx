@@ -15,7 +15,8 @@ import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { RunScreen } from "../ui/RunScreen.tsx";
 import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
-import { TxnScreen } from "../ui/TxnScreen.tsx";
+import { TemplatesScreen } from "../ui/TemplatesScreen.tsx";
+import { TxnScreen } from "../ui/txn/TxnScreen.tsx";
 import { Workbench } from "../ui/Workbench.tsx";
 import { replace } from "./location.ts";
 import type { PageActions } from "./pageActions.ts";
@@ -36,6 +37,7 @@ export type TitleKey =
   | "import.history"
   | "title.transaction"
   | "title.member"
+  | "title.template"
   | "title.rule"
   | "title.run"
   | "rule.new"
@@ -48,6 +50,8 @@ export type TitleKey =
 /** What a page is rendered with. */
 interface PageContext {
   readonly path: string;
+  /** The id of the signed-in person. */
+  readonly me: string;
   readonly actions: PageActions;
   readonly onNavigate: (path: string) => void;
   readonly onLocale: (locale: Locale) => void;
@@ -63,6 +67,8 @@ export interface Route {
   readonly titleKey: TitleKey;
   /** Set on the pages the navigation and the palette list. */
   readonly testId?: string;
+  /** The page that this address opens something over. That page moves the focus itself. */
+  readonly within?: string;
   readonly render: (page: PageContext) => ReactElement;
 }
 
@@ -76,7 +82,7 @@ const DASHBOARD: Shared = {
 const TRANSACTIONS: Shared = {
   group: "daily",
   labelKey: "nav.transactions",
-  render: (page) => <TxnScreen path={page.path} actions={page.actions.ledger} runs={page.actions.runs} onNavigate={page.onNavigate} />,
+  render: (page) => <TxnScreen path={page.path} actions={page.actions.ledger} runs={page.actions.runs} me={page.me} onNavigate={page.onNavigate} />,
 };
 const REVIEW: Shared = {
   group: "daily",
@@ -132,6 +138,11 @@ const CATEGORIES: Shared = {
   labelKey: "nav.categories",
   render: (page) => <TaxonomyScreen path={page.path} actions={page.actions.taxonomy} onNavigate={page.onNavigate} />,
 };
+const TEMPLATES: Shared = {
+  group: "setup",
+  labelKey: "nav.templates",
+  render: (page) => <TemplatesScreen path={page.path} actions={page.actions.ledger} onNavigate={page.onNavigate} />,
+};
 const SETTINGS: Shared = {
   group: "setup",
   labelKey: "nav.settings",
@@ -145,7 +156,7 @@ const SETTINGS: Shared = {
 export const ROUTES: readonly Route[] = [
   { ...DASHBOARD, path: "/dashboard", titleKey: "nav.dashboard", testId: "nav-dashboard" },
   { ...TRANSACTIONS, path: "/transactions", titleKey: "nav.transactions", testId: "nav-transactions" },
-  { ...TRANSACTIONS, path: "/transactions/:id", titleKey: "title.transaction" },
+  { ...TRANSACTIONS, path: "/transactions/:id", titleKey: "title.transaction", within: "/transactions" },
   { ...REVIEW, path: "/review", titleKey: "nav.review", testId: "nav-review" },
   { ...IMPORT, path: "/import", titleKey: "nav.import", testId: "nav-import" },
   { ...IMPORT, path: "/import/history", titleKey: "import.history" },
@@ -180,6 +191,8 @@ export const ROUTES: readonly Route[] = [
   { ...CATEGORIES, path: "/categories", titleKey: "nav.categories", testId: "nav-categories" },
   { ...CATEGORIES, path: "/categories/tags", titleKey: "nav.categories" },
   { ...CATEGORIES, path: "/categories/legacy", titleKey: "nav.categories" },
+  { ...TEMPLATES, path: "/templates", titleKey: "nav.templates", testId: "nav-templates" },
+  { ...TEMPLATES, path: "/templates/:id", titleKey: "title.template" },
   { ...SETTINGS, path: "/settings/profile", titleKey: "nav.settings", testId: "nav-settings" },
   { ...SETTINGS, path: "/settings/inputs", titleKey: "nav.settings" },
 ];
