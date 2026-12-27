@@ -135,6 +135,8 @@ export interface Selection<Row> {
   readonly onChange: (selected: ReadonlySet<string>) => void;
   /** The name of the checkbox, such as "Selecionar LOJA TESTE, -12,34 €". */
   readonly label: (row: Row) => string;
+  /** A line that is false here gets no box, and no other box selects it. */
+  readonly can?: ((row: Row) => boolean) | undefined;
 }
 
 /** What a line of a `RowList` shows. */

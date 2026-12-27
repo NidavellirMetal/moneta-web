@@ -40,7 +40,7 @@ export function Shortcuts<Command extends string>({
       </Button>
       {open ? (
         <Dialog title={t("kit.keys.title")} cancel={t("kit.close")} onClose={() => { setOpen(false); }}>
-          <dl className="keys">
+          <dl className="keys" tabIndex={0}>
             {[...table.map((item) => ({ item, text: label(item.command) })), { item: HELP_KEY, text: t("kit.keys.help") }].map(({ item, text }) => (
               <div key={item.command}>
                 <dt>{keyCaps(item).map((cap) => <kbd key={cap}>{cap}</kbd>)}</dt>

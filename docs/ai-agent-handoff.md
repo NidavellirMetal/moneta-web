@@ -136,8 +136,10 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The drawer explanation is the pipeline trace: the deciding step, the rule link, matched conditions, failed pointers, tag rules, history count and share, model ranks, and inactive rules. It does not render a snapshot. `high_override` has no count, so the hint has no number and reads the first lint page. "Criar regra" holds the prefill in memory. Reapply is the same preview the list already opens. Nothing here registers an import.
 - Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions and Alt+1..9 are not on this page.
 
-- Card keys act only while the focus is inside the card. A picker or a field keeps every key, a button or a link keeps Enter, and a repeated key does nothing. The card has `tabindex="-1"`, so a click on its text gives it the keys.
+- Card keys come from one table (`cardKeys`) that also draws the "?" list. They act only while the focus is inside the card and not on a control; a repeated key does nothing, and Enter waits `SETTLE_MS` after a new card. The card has `tabindex="-1"`.
 - Every confirm on Review goes through `saveThenConfirm`, which patches each row that differs from the stored proposal first. A new way to confirm must use it. The same rule applies anywhere: a button that acts on stored data saves, or refuses, what is edited on screen.
+- Review is `src/ui/review/`. `saveThenConfirm` is in `decisions.ts`. A list is read one confidence band at a time (`loadPage`), and what a visit changed lives in `domain/reviewQueue.ts`, never in the pages. A bulk confirm reads the rows again first.
+- Review shows only what the engine sends. Until it sends them there are no top-3 suggestions, no rule name in "Porquê", no counts per band, and no re-proposal of fees (a single label of a purchase is copied to its one-part fees; a split is not).
 - Not fixed, found on the way: the import profile picked on `/import` is not sent, because the engine document declares no field for it. On `/rules/exchange` the plan on screen is not previewed again when the name-conflict choice changes. On `/rules/runs/:id` the ticks are not cleared when a new preview replaces a stale one.
 
 ## Suggested next work
@@ -146,4 +148,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-25 (dashboard; before that navigation, menus, and sign-in; the route table, page groups and redirects, merged with the MW-007-T3 image work).*
+*Last updated: 2026-12-27 (Review rebuilt as three lists with a card, W8 to W10; before that dashboard, navigation, menus, and sign-in).*

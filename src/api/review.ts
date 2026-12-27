@@ -2,23 +2,38 @@ import type { Client } from "openapi-fetch";
 
 import type { AttestationSummary } from "../domain/attestation.ts";
 import { changedRowId, membersField } from "./nextContract.ts";
-import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { BANDS, pageRows, type Tab } from "../domain/reviewQueue.ts";
+import { readCursor } from "../domain/reclassify.ts";
+import type { Page } from "../ui/usePages.ts";
+import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure, type Outcome } from "./outcome.ts";
 import {
   applyProposal,
-  batchPending,
   proposalOf,
   readReviewPage,
   sameDraft,
+  type ConfidenceBand,
   type ReviewCard,
   type ReviewPart,
 } from "../domain/review.ts";
-import { readCatalog } from "../domain/txnRead.ts";
+import { readCatalog, type TxnDetail } from "../domain/txnRead.ts";
+import { readScopeKinds, readTxnIds } from "../domain/reviewCard.ts";
+import { loadDetail, prefillRule } from "./ledger.ts";
+import { createRule, type RuleSave, type SavedRule } from "./ruleEditor.ts";
 import type { paths } from "../generated/schema.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
 
 /** What the confirmation inbox asks the engine to do. */
 export interface ReviewActions {
-  readonly load: (batchId: string) => Promise<ReviewBundle | Failure>;
+  readonly catalog: () => Promise<ReviewCatalog | Failure>;
+  /** One page of a list. The cursor is the one the page before it returned. */
+  readonly page: (batchId: string, tab: Tab, cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
+  /** The registered line that a new one may repeat. */
+  readonly original: (id: string) => Promise<TxnDetail | Failure>;
+  /** A rule drafted from a registered line. It is not saved. */
+  readonly ruleFrom: (txnId: string) => Promise<{ readonly draft: unknown } | Failure>;
+  readonly createRule: (body: RuleSave) => Promise<SavedRule | Failure>;
+  /** Return a line that was put aside to its list. */
+  readonly reopen: (id: string) => Promise<ConfirmResult>;
   /** `others` are the other pending rows of the card's group. */
   readonly confirm: (card: ReviewCard, others?: readonly ReviewCard[]) => Promise<ConfirmResult>;
   readonly skip: (ids: readonly string[], reason: "duplicate" | "not_ours") => Promise<ConfirmResult>;
@@ -26,21 +41,29 @@ export interface ReviewActions {
   readonly bulk: (cards: readonly ReviewCard[], summary: AttestationSummary) => Promise<ConfirmResult>;
 }
 
-/** The pending queue and the labels the card can show. */
-export interface ReviewBundle {
-  readonly cards: readonly ReviewCard[];
-  readonly pending: number;
-  readonly scopes: readonly CodedChoice[];
+/** A scope, with whether it is shared when the engine says so. */
+export interface ScopeChoice extends CodedChoice {
+  readonly kind?: "joint" | "personal" | undefined;
+}
+
+/** The labels the lines can show. */
+export interface ReviewCatalog {
+  readonly scopes: readonly ScopeChoice[];
   readonly categories: readonly CodedChoice[];
 }
 
 /** A registration, or the refusal. A moved hash leaves the proposal on the body. */
-export type ConfirmResult = { readonly ok: true } | Failure;
+export type ConfirmResult = { readonly ok: true; readonly txnIds?: readonly string[] } | Failure;
 
 /** Engine calls for the inbox. Confirm is the only one that registers a line. */
 export function reviewActions(api: Client<paths>): ReviewActions {
   return {
-    load: (batchId) => loadReview(api, batchId),
+    catalog: () => loadCatalog(api),
+    page: (batchId, tab, cursor) => loadPage(api, batchId, tab, cursor),
+    original: (id) => loadDetail(api, id),
+    ruleFrom: (txnId) => prefillRule(api, txnId),
+    createRule: (body) => createRule(api, body),
+    reopen: (id) => reopenRow(api, id),
     confirm: (card, others) => confirmCard(api, card, others),
     skip: (ids, reason) => skipCards(api, ids, reason),
     save: (card) => saveCard(api, card),
@@ -48,23 +71,104 @@ export function reviewActions(api: Client<paths>): ReviewActions {
   };
 }
 
-/** Read catalogs, one page of pending rows, and the pending count. */
-export async function loadReview(api: Client<paths>, batchId: string): Promise<ReviewBundle | Failure> {
+/** Read the scopes and the categories. */
+export async function loadCatalog(api: Client<paths>): Promise<ReviewCatalog | Failure> {
   const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
   const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
-  const page = await outcome(api.GET("/api/v1/staging/rows", { params: { query: rowQuery(batchId) } }));
-  const summary = await outcome(api.GET("/api/v1/staging/summary"));
-  const failed = firstFailure(scopes, categories, page, summary);
+  const failed = firstFailure(scopes, categories);
   if (failed !== null) {
     return failed;
   }
   const catalog = readCatalog({ items: [] }, dataOf(scopes), dataOf(categories), { items: [] });
-  return {
-    cards: readReviewPage(dataOf(page)),
-    pending: batchPending(dataOf(summary), batchId),
-    scopes: catalog.scopes,
-    categories: catalog.categories,
-  };
+  const kinds = readScopeKinds(dataOf(scopes));
+  return { scopes: catalog.scopes.map((scope) => ({ ...scope, kind: kinds.get(scope.id) })), categories: catalog.categories };
+}
+
+/** A position in a list: which of its requests, and the cursor of that request. */
+interface Position {
+  readonly step: number;
+  readonly cursor: string;
+}
+
+function positionOf(cursor: string | null): Position {
+  const [step = "0", ...rest] = (cursor ?? "0|").split("|");
+  return { step: Number(step), cursor: rest.join("|") };
+}
+
+/**
+ * The next page of a list. A pending list asks for one confidence band at a
+ * time, and goes on to the next band when one has no line.
+ */
+export async function loadPage(
+  api: Client<paths>,
+  batchId: string,
+  tab: Tab,
+  cursor: string | null,
+): Promise<Page<ReviewCard> | Failure> {
+  const bands = tab === "aside" ? null : BANDS[tab];
+  let at = positionOf(cursor);
+  for (;;) {
+    const read = await readStep(api, batchId, bands, at);
+    if (isFailure(read)) {
+      return read;
+    }
+    if (read.rows.length > 0 || read.next === null) {
+      return { rows: read.rows, next: read.next === null ? null : `${String(read.next.step)}|${read.next.cursor}` };
+    }
+    at = read.next;
+  }
+}
+
+/** One request of a list, and where the list goes on. */
+async function readStep(
+  api: Client<paths>,
+  batchId: string,
+  bands: readonly ConfidenceBand[] | null,
+  at: Position,
+): Promise<{ readonly rows: readonly ReviewCard[]; readonly next: Position | null } | Failure> {
+  const sent = await outcome(api.GET("/api/v1/staging/rows", { params: { query: rowQuery(batchId, bands?.[at.step], at.cursor) } }));
+  if (sent.kind !== "ok") {
+    return sent;
+  }
+  const rows = pageRows(readReviewPage(sent.data, bands === null ? "skipped" : "pending"), bands);
+  return { rows, next: following(sent.data, at, bands?.length ?? 1) };
+}
+
+/**
+ * Read a list again, page by page, until every one of `ids` is found or it ends.
+ * A person confirms what was on the screen, so it has to be compared first.
+ */
+export async function readRows(
+  read: (cursor: string | null) => Promise<Page<ReviewCard> | Failure>,
+  ids: readonly string[],
+): Promise<readonly ReviewCard[] | Failure> {
+  const wanted = new Set(ids);
+  const found: ReviewCard[] = [];
+  const used = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const page: Page<ReviewCard> | Failure = await read(cursor);
+    if (isFailure(page)) {
+      return page;
+    }
+    found.push(...page.rows.filter((row) => wanted.delete(row.id)));
+    used.add(cursor ?? "");
+    cursor = page.next;
+  } while (wanted.size > 0 && cursor !== null && !used.has(cursor));
+  return found;
+}
+
+/** Where the list goes on, or null at its end. A cursor that repeats ends the request (APP-PAGE-001). */
+function following(data: unknown, at: Position, steps: number): Position | null {
+  const cursor = readCursor(data);
+  if (cursor !== null && cursor !== at.cursor) {
+    return { step: at.step, cursor };
+  }
+  return at.step + 1 < steps ? { step: at.step + 1, cursor: "" } : null;
+}
+
+export async function reopenRow(api: Client<paths>, id: string): Promise<ConfirmResult> {
+  return registered(await outcome(api.POST("/api/v1/staging/rows/{row_id}:reopen", { params: { path: { row_id: id } } })));
 }
 
 /** Register one row. The engine also registers the rest of its group. */
@@ -167,8 +271,13 @@ export function changedCard(card: ReviewCard, failure: Failure): ReviewCard | nu
   return proposal === null ? null : applyProposal(card, proposal);
 }
 
-function registered(sent: Parameters<typeof failureOf>[0]): ConfirmResult {
-  return failureOf(sent) ?? { ok: true };
+function registered(sent: Outcome<unknown>): ConfirmResult {
+  const failure = failureOf(sent);
+  if (failure !== null) {
+    return failure;
+  }
+  const txnIds = readTxnIds(dataOf(sent));
+  return txnIds.length === 0 ? { ok: true } : { ok: true, txnIds };
 }
 
 function drafts(parts: readonly ReviewPart[]): {
@@ -193,9 +302,19 @@ function drafts(parts: readonly ReviewPart[]): {
   }));
 }
 
-function rowQuery(batchId: string): { status: string; limit: number; batch_id?: string } {
-  if (batchId.length === 0) {
-    return { status: "pending", limit: 200 };
+type RowQuery = { status: string; limit: number; confidence_band?: string; cursor?: string; batch_id?: string };
+
+/** Without a band the list is the one of the lines put aside. */
+function rowQuery(batchId: string, band: string | undefined, cursor: string): RowQuery {
+  const query: RowQuery = { status: band === undefined ? "skipped" : "pending", limit: 200 };
+  if (band !== undefined) {
+    query.confidence_band = band;
   }
-  return { status: "pending", limit: 200, batch_id: batchId };
+  if (cursor !== "") {
+    query.cursor = cursor;
+  }
+  if (batchId !== "") {
+    query.batch_id = batchId;
+  }
+  return query;
 }

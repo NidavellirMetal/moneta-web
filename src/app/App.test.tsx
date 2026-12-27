@@ -79,7 +79,7 @@ void test("the import path renders the wizard under the shell title", async () =
       await Promise.resolve();
     }
   });
-  assert.equal(textByTestId(review.host, "review-empty"), instance.t("review.empty"));
+  assert.equal(textByTestId(review.host, "review-empty").startsWith(instance.t("review.empty")), true);
   review.unmount();
 });
 

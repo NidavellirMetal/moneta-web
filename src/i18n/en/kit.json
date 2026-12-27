@@ -40,7 +40,8 @@
       "more": "Load more",
       "loaded": "{{count}} loaded",
       "end": "End of the list",
-      "all": "Select every loaded row"
+      "all": "Select every loaded row",
+      "group": "Select the group {{label}}"
     },
     "filter": {
       "title": "Filters",

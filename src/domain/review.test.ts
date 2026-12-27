@@ -1,28 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as fc from "fast-check";
-
 import {
   applyProposal,
   batchPending,
   canConfirm,
   chosenCards,
   codeLabel,
-  dropIds,
   groupIds,
   heads,
-  selectHigh,
   selectionReady,
-  toggleIds,
   proposalOf,
   readReviewPage,
-  reduceReview,
   reviewBatch,
-  reviewCommand,
   sameDraft,
+  withGroupLabel,
   type ReviewCard,
-  type ReviewState,
 } from "./review.ts";
 
 const hash = "a".repeat(64);
@@ -52,58 +45,29 @@ function card(id: string, groupId: string | null, scope = "conjunta"): ReviewCar
   };
 }
 
-function state(cards: readonly ReviewCard[]): ReviewState {
-  return { cards, index: 0 };
-}
-
-void test("the queue keeps every id and never splits a group", async () => {
-  const grouped = state([card("line", "g1"), card("fee", "g1"), card("other", null)]);
-  assert.deepEqual(heads(grouped.cards).map((item) => item.id), ["line", "other"]);
-  assert.deepEqual(groupIds(grouped.cards, "fee"), ["line", "fee"]);
-  assert.deepEqual(groupIds(grouped.cards, "missing"), []);
-  const picked = toggleIds(grouped.cards, new Set(), "fee");
-  assert.deepEqual([...picked], ["line", "fee"]);
-  assert.equal(toggleIds(grouped.cards, picked, "line").size, 0);
-  const high = selectHigh([card("line", "g1"), { ...card("fee", "g1"), band: "medium" }, card("other", null, "pessoal")]);
-  assert.deepEqual([...high], ["line", "fee", "other"]);
-  assert.equal(selectionReady(grouped.cards, picked), true);
-  assert.equal(selectionReady(grouped.cards, new Set(["line"])), false);
-  assert.equal(selectionReady(grouped.cards, new Set()), false);
-  assert.equal(toggleIds(grouped.cards, new Set(), "missing").size, 0);
+void test("a group is chosen and counted whole", () => {
+  const cards = [card("line", "g1"), card("fee", "g1"), card("other", null)];
+  assert.deepEqual(heads(cards).map((item) => item.id), ["line", "other"]);
+  assert.deepEqual(groupIds(cards, "fee"), ["line", "fee"]);
+  assert.deepEqual(groupIds(cards, "missing"), []);
+  const picked = new Set(["line", "fee"]);
+  assert.equal(selectionReady(cards, picked), true);
+  assert.equal(selectionReady(cards, new Set(["line"])), false);
+  assert.equal(selectionReady(cards, new Set()), false);
   const many = Array.from({ length: 201 }, (_, index) => card(String(index), null));
   assert.equal(selectionReady(many, new Set(many.map((item) => item.id))), false);
-  assert.deepEqual(chosenCards(grouped.cards, picked).map((item) => item.id), ["line", "fee"]);
-  assert.deepEqual(dropIds(grouped, picked).cards.map((item) => item.id), ["other"]);
-  const feeEdited = reduceReview(grouped, { type: "scope", index: 0, scopeCode: "pessoal", id: "fee" });
-  assert.equal(feeEdited.cards.find((item) => item.id === "fee")?.parts[0]?.scopeCode, "pessoal");
-  const dropped = reduceReview(grouped, { type: "drop" });
-  assert.deepEqual(dropped.cards.map((item) => item.id), ["other"]);
-  assert.equal(dropped.index, 0);
-  const moved = reduceReview(grouped, { type: "next" });
-  assert.equal(moved.index, 1);
-  assert.equal(reduceReview(moved, { type: "next" }).index, 1);
-  assert.equal(reduceReview(state([]), { type: "prev" }).index, 0);
-  const replaced = reduceReview(grouped, { type: "replace", card: card("line", "g1", "pessoal") });
-  assert.equal(heads(replaced.cards)[0]?.parts[0]?.scopeCode, "pessoal");
-  const edited = reduceReview(replaced, { type: "category", index: 0, categoryCode: "casa" });
-  assert.equal(heads(edited.cards)[0]?.parts[0]?.categoryCode, "casa");
-  await fc.assert(fc.property(
-    fc.array(fc.integer({ min: 0, max: 2 }), { maxLength: 16 }),
-    (steps) => {
-      let current = grouped;
-      for (const step of steps) {
-        const type = step === 0 ? "next" : step === 1 ? "prev" : "drop";
-        current = reduceReview(current, { type });
-        const total = heads(current.cards).length;
-        const bounded = current.index >= 0 && (total === 0 ? current.index === 0 : current.index < total);
-        const ids = current.cards.map((item) => item.id);
-        if (!bounded || new Set(ids).size !== ids.length) {
-          return false;
-        }
-      }
-      return true;
-    },
-  ));
+  assert.deepEqual(chosenCards(cards, picked).map((item) => item.id), ["line", "fee"]);
+});
+
+void test("a fee takes the label of its purchase when both have one part", () => {
+  const [line, fee, other] = [card("line", "g1"), card("fee", "g1"), card("other", null)];
+  const changed = withGroupLabel([line, fee, other], line, 0, "categoryCode", "casa");
+  assert.deepEqual(changed.map((item) => [item.id, item.parts[0]?.categoryCode]), [["line", "casa"], ["fee", "casa"]]);
+  const part = line.parts[0];
+  assert.ok(part !== undefined);
+  const split = { ...line, parts: [part, part] };
+  assert.deepEqual(withGroupLabel([split, fee], split, 1, "scopeCode", "pessoal").map((item) => item.id), ["line"]);
+  assert.deepEqual(withGroupLabel([other, card("alone", null)], other, 0, "scopeCode", "pessoal").map((item) => item.id), ["other"]);
 });
 
 void test("confirm waits for a hash, a scope, and a matching sum", () => {
@@ -117,18 +81,23 @@ void test("confirm waits for a hash, a scope, and a matching sum", () => {
   assert.equal(canConfirm({ ...ready, parts: [{ ...open, amountMinor: -400 }] }), false);
   assert.equal(sameDraft(ready, ready), true);
   assert.equal(sameDraft(ready, { ...ready, hash: "b".repeat(64) }), false);
-  assert.equal(reviewCommand("ArrowRight", "SECTION"), "next");
-  assert.equal(reviewCommand("ArrowLeft", "SELECT"), null);
-  assert.equal(reviewCommand("Enter", "SELECT"), null);
-  assert.equal(reviewCommand("d", "INPUT"), null);
-  assert.equal(reviewCommand("Enter", "BUTTON"), null);
-  assert.equal(reviewCommand("Enter", "A"), null);
-  assert.equal(reviewCommand("Enter", "SECTION"), "confirm");
-  assert.equal(reviewCommand("d", "BUTTON"), "duplicate");
-  assert.equal(reviewCommand("X", "SECTION"), "not_ours");
-  assert.equal(reviewCommand("a", "SECTION"), null);
   assert.equal(reviewBatch("/review?batch=b1"), "b1");
   assert.equal(reviewBatch("/review"), "");
+});
+
+void test("a line whose owner the engine does not know waits for a choice", () => {
+  const [open] = readReviewPage({
+    items: [{
+      id: "line",
+      proposal_hash: hash,
+      parsed: { description: "LOJA TESTE", value_date: "2024-01-02", amount_minor: -1000, currency: "EUR" },
+      proposal: { allocations: [{ scope_code: null, category_code: "varias", amount_minor: -1000, source: "history", tags: [] }] },
+    }],
+  });
+  assert.ok(open !== undefined);
+  assert.equal(open.parts[0]?.scopeCode, "");
+  assert.equal(canConfirm(open), false);
+  assert.deepEqual(withGroupLabel([open], open, 0, "scopeCode", "pessoal").map(canConfirm), [true]);
 });
 
 void test("a page keeps rows with an id and a changed proposal replaces the parts", () => {
@@ -171,7 +140,6 @@ void test("a page keeps rows with an id and a changed proposal replaces the part
   assert.ok(next !== null);
   assert.equal(next.band, "low");
   assert.equal(applyProposal(next, { hash: "d".repeat(64), allocations: [] })?.band, "low");
-  assert.equal(reduceReview(state([card("line", "g1"), card("fee", "g1"), card("other", null)]), { type: "category", index: 0, categoryCode: "casa", id: "missing" }).cards.length, 3);
   assert.equal(next.parts[0]?.scopeCode, "pessoal");
   assert.equal(next.duplicateOf, null);
   assert.equal(applyProposal(loaded, { hash: "short" }), null);

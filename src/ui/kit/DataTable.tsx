@@ -40,7 +40,7 @@ export function DataTable<Row>(props: {
       <Head columns={columns} rows={rows} rowId={props.rowId} selection={props.selection} />
       {groups.map((group, index) => (
         <tbody key={`${group.label}-${String(index)}`}>
-          {group.label === "" ? null : <tr className="table-group"><th scope="rowgroup" colSpan={width}>{group.label}</th></tr>}
+          {group.label === "" ? null : <GroupLine label={group.label} width={width} ids={idsOf(group.rows, props.rowId, props.selection)} selection={props.selection} />}
           {group.rows.map((row) => <Line key={props.rowId(row)} row={row} {...props} />)}
         </tbody>
       ))}
@@ -48,6 +48,28 @@ export function DataTable<Row>(props: {
     </table>
   );
   return scroll === true ? <div className="table-box" role="region" aria-labelledby={id} tabIndex={0}>{body}</div> : body;
+}
+
+/** The rows of this list that a box may select. */
+function idsOf<Row>(rows: readonly Row[], rowId: (row: Row) => string, selection: Selection<Row> | undefined): readonly string[] {
+  const can = selection?.can;
+  return rows.filter((row) => can === undefined || can(row)).map(rowId);
+}
+
+/** The heading of a group, with its own box when the rows can be selected. */
+function GroupLine<Row>({ label, width, ids, selection }: {
+  readonly label: string;
+  readonly width: number;
+  readonly ids: readonly string[];
+  readonly selection: Selection<Row> | undefined;
+}) {
+  const { t } = useTranslation();
+  return (
+    <tr className="table-group">
+      {selection === undefined ? null : <td className="cell-check"><CheckAll ids={ids} name={t("kit.rows.group", { label })} selection={selection} /></td>}
+      <th scope="rowgroup" colSpan={selection === undefined ? width : width - 1}>{label}</th>
+    </tr>
+  );
 }
 
 function useFocusRow(table: { readonly current: HTMLTableElement | null }, index: number | null): void {
@@ -68,7 +90,7 @@ function Head<Row>({ columns, rows, rowId, selection }: {
   return (
     <thead>
       <tr>
-        {selection === undefined ? null : <th scope="col" className="cell-check"><CheckAll ids={rows.map(rowId)} selection={selection} /></th>}
+        {selection === undefined ? null : <HeadCheck ids={idsOf(rows, rowId, selection)} selection={selection} />}
         {columns.map((column) => (
           <th key={column.id} scope="col" className={lookOf(column)} aria-sort={column.sort}>
             {column.onSort === undefined ? column.header : <button type="button" onClick={column.onSort}>{column.header}</button>}
@@ -79,9 +101,13 @@ function Head<Row>({ columns, rows, rowId, selection }: {
   );
 }
 
-/** Selects every loaded row. It shows a line when only some are. */
-function CheckAll<Row>({ ids, selection }: { readonly ids: readonly string[]; readonly selection: Selection<Row> }) {
+function HeadCheck<Row>({ ids, selection }: { readonly ids: readonly string[]; readonly selection: Selection<Row> }) {
   const { t } = useTranslation();
+  return <th scope="col" className="cell-check"><CheckAll ids={ids} name={t("kit.rows.all")} selection={selection} /></th>;
+}
+
+/** Selects every row of `ids`, and leaves the rest as it is. It shows a line when only some are. */
+function CheckAll<Row>({ ids, name, selection }: { readonly ids: readonly string[]; readonly name: string; readonly selection: Selection<Row> }) {
   const box = useRef<HTMLInputElement>(null);
   const count = ids.filter((id) => selection.selected.has(id)).length;
   const all = count > 0 && count === ids.length;
@@ -94,11 +120,24 @@ function CheckAll<Row>({ ids, selection }: { readonly ids: readonly string[]; re
     <input
       ref={box}
       type="checkbox"
-      aria-label={t("kit.rows.all")}
+      aria-label={name}
       checked={all}
-      onChange={() => { selection.onChange(all ? new Set() : new Set(ids)); }}
+      disabled={ids.length === 0}
+      onChange={() => { selection.onChange(withAll(selection.selected, ids, !all)); }}
     />
   );
+}
+
+function withAll(selected: ReadonlySet<string>, ids: readonly string[], on: boolean): ReadonlySet<string> {
+  const next = new Set(selected);
+  for (const id of ids) {
+    if (on) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+  }
+  return next;
 }
 
 function Line<Row>({ row, columns, rows, rowId, rowHref, onNavigate, selection }: {
@@ -149,6 +188,9 @@ function CheckRow<Row>({ row, rows, rowId, selection }: {
   readonly selection: Selection<Row>;
 }) {
   const id = rowId(row);
+  if (selection.can?.(row) === false) {
+    return null;
+  }
   return (
     <input
       type="checkbox"
@@ -158,7 +200,7 @@ function CheckRow<Row>({ row, rows, rowId, selection }: {
         const { nativeEvent, currentTarget } = event;
         const from = "shiftKey" in nativeEvent && nativeEvent.shiftKey === true ? lastOf(currentTarget) : null;
         remember(currentTarget, id);
-        selection.onChange(selectRange(rows.map(rowId), selection.selected, from, id, currentTarget.checked));
+        selection.onChange(selectRange(idsOf(rows, rowId, selection), selection.selected, from, id, currentTarget.checked));
       }}
     />
   );
