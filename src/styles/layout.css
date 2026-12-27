@@ -207,6 +207,30 @@
     }
   }
 
+  /* The list, and the open line beside it. On less than 1200 pixels the line has the page. */
+  .ledger,
+  .ledger-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+  }
+
+  @media (min-width: 1200px) {
+    .ledger-open {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      align-items: start;
+    }
+
+    .ledger-open > .drawer {
+      position: sticky;
+      top: var(--space-4);
+      max-height: calc(100dvh - var(--space-7));
+      overflow-y: auto;
+    }
+  }
+
   main > *,
   main :is(section, form) > :not(button, a, label, select, input),
   main div:not([class]) > :is(section, form, table, ul, ol, dl, div, nav) {

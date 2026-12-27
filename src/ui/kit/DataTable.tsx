@@ -19,6 +19,8 @@ export function DataTable<Row>(props: {
   /** The page of a row. The `main` column gets the link, and a click anywhere in the row follows it. */
   readonly rowHref?: ((row: Row) => string) | undefined;
   readonly onNavigate?: ((path: string) => void) | undefined;
+  /** The row whose page is open beside the table. */
+  readonly current?: string | null | undefined;
   readonly selection?: Selection<Row> | undefined;
   /** A line above the rows that share this label. */
   readonly groupBy?: ((row: Row) => string) | undefined;
@@ -140,13 +142,14 @@ function withAll(selected: ReadonlySet<string>, ids: readonly string[], on: bool
   return next;
 }
 
-function Line<Row>({ row, columns, rows, rowId, rowHref, onNavigate, selection }: {
+function Line<Row>({ row, columns, rows, rowId, rowHref, onNavigate, current, selection }: {
   readonly row: Row;
   readonly columns: readonly Column<Row>[];
   readonly rows: readonly Row[];
   readonly rowId: (row: Row) => string;
   readonly rowHref?: ((row: Row) => string) | undefined;
   readonly onNavigate?: ((path: string) => void) | undefined;
+  readonly current?: string | null | undefined;
   readonly selection?: Selection<Row> | undefined;
 }) {
   const href = rowHref?.(row);
@@ -161,7 +164,7 @@ function Line<Row>({ row, columns, rows, rowId, rowHref, onNavigate, selection }
       {selection === undefined ? null : <td className="cell-check"><CheckRow row={row} rows={rows} rowId={rowId} selection={selection} /></td>}
       {columns.map((column) => (
         <Cell key={column.id} column={column}>
-          {column.main === true && href !== undefined ? <a href={href} onClick={openLink(go)}>{column.cell(row)}</a> : column.cell(row)}
+          {column.main === true && href !== undefined ? <a href={href} aria-current={current === rowId(row) ? "true" : undefined} onClick={openLink(go)}>{column.cell(row)}</a> : column.cell(row)}
         </Cell>
       ))}
     </tr>

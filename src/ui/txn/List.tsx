@@ -23,10 +23,12 @@ const NO_RESULT = "txn-no-result";
 const IMPORT = "/import";
 
 /** The registered lines of the filters: a table, or the lines of each day on a phone. */
-export function LineList({ lines, catalog, filter, onNavigate }: {
+export function LineList({ lines, catalog, filter, open, onNavigate }: {
   readonly lines: Lines;
   readonly catalog: TxnCatalog;
   readonly filter: LineFilter;
+  /** The id of the line that is open beside the list. */
+  readonly open: string | null;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
@@ -41,7 +43,7 @@ export function LineList({ lines, catalog, filter, onNavigate }: {
         : (
           <>
             <Totals lines={lines} />
-            <Rows rows={lines.rows} added={lines.added} catalog={catalog} filter={filter} onNavigate={onNavigate} />
+            <Rows rows={lines.rows} added={lines.added} catalog={catalog} filter={filter} open={open} onNavigate={onNavigate} />
             <LoadMore testId={MORE} count={lines.rows.length} end={lines.end} busy={lines.moreBusy} failure={lines.moreFailure} onMore={lines.more} />
           </>
         )}
@@ -70,11 +72,12 @@ function NoLines({ filtered, onNavigate }: { readonly filtered: boolean; readonl
     : <EmptyState testId={EMPTY} text={t("txn.empty")} action={<ButtonLink variant="primary" href={IMPORT} onNavigate={onNavigate}>{t("nav.import")}</ButtonLink>} />;
 }
 
-function Rows({ rows, added, catalog, filter, onNavigate }: {
+function Rows({ rows, added, catalog, filter, open, onNavigate }: {
   readonly rows: readonly TxnRow[];
   readonly added: number | null;
   readonly catalog: TxnCatalog;
   readonly filter: LineFilter;
+  readonly open: string | null;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
@@ -113,7 +116,7 @@ function Rows({ rows, added, catalog, filter, onNavigate }: {
     { id: "category", header: t("txn.category"), cell: (row) => categoryNames(row, catalog, locale) },
     { id: "amount", header: t("txn.amount"), align: "end", cell: (row) => <MoneyCell minor={row.amountMinor} /> },
   ];
-  return <DataTable {...shared} testId={`${TXN}-table`} caption={t("nav.transactions")} columns={columns} />;
+  return <DataTable {...shared} testId={`${TXN}-table`} caption={t("nav.transactions")} columns={columns} current={open} />;
 }
 
 const PARTS_MARK = "÷";

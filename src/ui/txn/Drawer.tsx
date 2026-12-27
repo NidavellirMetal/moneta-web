@@ -1,455 +1,161 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ExplainView, LedgerActions } from "../../api/ledger.ts";
-import type { Failure } from "../../api/outcome.ts";
+import type { LedgerActions } from "../../api/ledger.ts";
 import type { RunActions } from "../../api/reclassify.ts";
-import { reportValue } from "../../app/actions.ts";
-import type { ExplainTrace } from "../../domain/explain.ts";
-import { formatMinor, parseMinor, type Locale } from "../../domain/format.ts";
-import { holdProposal } from "../../domain/workbench.ts";
-import { parsePercent, reduceSplit, remainder, type SplitState } from "../../domain/split.ts";
-import { allocationSave } from "../../domain/txnDraft.ts";
+import { listHref, type LineFilter } from "../../domain/filters.ts";
+import { formatDay, formatInstant } from "../../domain/format.ts";
+import type { TxnCatalog, TxnDetail } from "../../domain/txnRead.ts";
+import { Button, ButtonLink } from "../kit/Button.tsx";
+import { MoneyCell } from "../kit/MoneyCell.tsx";
+import { useToast } from "../kit/Toast.tsx";
 import { useLocale } from "../kit/useLocale.ts";
-import {
-  labelText,
-  splitFrom,
-  type TxnCatalog,
-  type TxnDetail,
-} from "../../domain/txnRead.ts";
-import { MoneyInput } from "../MoneyInput.tsx";
-import { useAction, useLoad } from "../remote.ts";
-import { Alert, Reloaded, Waiting } from "../Remote.tsx";
-import { Reapply } from "./Reapply.tsx";
+import { useLoad } from "../remote.ts";
+import { Reloaded, Waiting } from "../Remote.tsx";
+import { isKind, KINDS } from "./labels.ts";
+import { Links } from "./Links.tsx";
+import { Notes } from "./Notes.tsx";
+import { History, Parts } from "./Parts.tsx";
+import { SplitForm } from "./SplitForm.tsx";
+import { useSubcategories } from "./useSubcategories.ts";
+import { Why } from "./Why.tsx";
 
-const TXN = "txn";
-const NOTICE = "txn-notice";
-const EXPLAIN_ERROR = "txn-explain-error";
-const EXPLAIN_RETRY = "txn-explain-retry";
-const PREFILL_ERROR = "txn-explain-prefill";
+const LINE = "txn-line";
+const HEADING = "txn-line-heading";
+const CLOSE = "txn-close";
+const EDIT = "txn-edit-parts";
 
-/** One registered line and why it has its category. */
-export function Line({
-  id,
-  catalog,
-  actions,
-  runs,
-  onBack,
-  onNavigate,
-}: {
-  readonly id: string;
+interface LineProps {
   readonly catalog: TxnCatalog;
   readonly actions: LedgerActions;
   readonly runs: RunActions;
-  readonly onBack: () => void;
+  readonly me: string;
+  readonly filter: LineFilter;
   readonly onNavigate: (path: string) => void;
-}) {
-  const locale = useLocale();
-  const readDetail = useCallback(() => actions.detail(id), [actions, id]);
-  const readExplain = useCallback(() => actions.explain(id), [actions, id]);
-  const detail = useLoad(readDetail);
-  const explained = useLoad(readExplain);
-  const saving = useAction(id);
-  if (detail.value === null) {
-    return <Waiting prefix={TXN} failure={detail.failure} onRetry={detail.reload} />;
-  }
-  return (
-    <>
-      <Reloaded prefix={TXN} load={detail} />
-      <TxnDrawer
-        detail={detail.value}
-        catalog={catalog}
-        locale={locale}
-        notice={saving.failure}
-        explained={explained.value}
-        explainFailure={explained.failure}
-        onExplainRetry={explained.reload}
-        runs={runs}
-        onBack={onBack}
-        onNavigate={onNavigate}
-        onCreate={openNew(onNavigate)}
-        onPrefill={actions.prefill}
-        onSave={(body) => { saving.run(() => actions.save(id, body), detail.replace); }}
-      />
-    </>
-  );
+  /** The line as the engine has it after an edit. */
+  readonly onSaved: (line: TxnDetail) => void;
 }
 
-function TxnDrawer({
-  detail,
-  catalog,
-  locale,
-  notice,
-  explained,
-  explainFailure,
-  onExplainRetry,
-  runs,
-  onBack,
-  onNavigate,
-  onCreate,
-  onPrefill,
-  onSave,
-}: {
-  readonly detail: TxnDetail;
-  readonly catalog: TxnCatalog;
-  readonly locale: Locale;
-  readonly notice: Failure | null;
-  readonly explained: ExplainView | null;
-  readonly explainFailure: Failure | null;
-  readonly onExplainRetry: () => void;
-  readonly runs: RunActions;
-  readonly onBack: () => void;
-  readonly onNavigate: (path: string) => void;
-  readonly onCreate: (draft: unknown) => void;
-  readonly onPrefill: LedgerActions["prefill"];
-  readonly onSave: (body: Parameters<LedgerActions["save"]>[1]) => void;
+/** One registered line over the list, or beside it on a wide page. */
+export function Line({ id, heading, ...props }: LineProps & {
+  readonly id: string;
+  /** Takes the focus when another line opens. */
+  readonly heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useTranslation();
-  const tags = new Map(catalog.tags.map((tag) => [tag.id, tag.name]));
-  const [split, setSplit] = useState(() => splitFrom(detail, tags));
-  const [confirming, setConfirming] = useState(false);
-  const prefill = useAction(detail.id);
-  useEffect(() => {
-    const names = new Map(catalog.tags.map((tag) => [tag.id, tag.name]));
-    setSplit(splitFrom(detail, names));
-    setConfirming(false);
-  }, [detail, catalog]);
-  const save = allocationSave(split, splitFrom(detail, tags).rows, catalog.scopes, catalog.categories, catalog.tags);
+  const { actions, filter, onNavigate, onSaved } = props;
+  const detail = useLoad(useCallback(() => actions.detail(id), [actions, id]));
+  const [editing, setEditing] = useState(false);
+  const close = listHref(filter);
+  const saved = (line: TxnDetail) => {
+    detail.replace(line);
+    onSaved(line);
+  };
   return (
-    <section data-testid="txn-drawer">
-      <button data-testid="txn-back" type="button" onClick={onBack}>{t("txn.back")}</button>
-      <p data-testid="txn-description">{detail.description}</p>
-      <p data-testid="txn-amount">{formatMinor(detail.amountMinor, locale)}</p>
-      <p data-testid="txn-booking">{detail.bookingDate}</p>
-      <p data-testid="txn-confirmed">{detail.confirmedAt}</p>
-      <p data-testid="txn-links">{String(detail.links.length)}</p>
-      <ul data-testid="txn-audit">
-        {detail.audit.map((event) => <li key={event.id}>{event.action}</li>)}
-      </ul>
-      <Alert testId={NOTICE} failure={notice} />
-      <ExplainPanel
-        detail={detail}
-        explained={explained}
-        failure={explainFailure}
-        onRetry={onExplainRetry}
-        prefillFailure={prefill.failure}
-        catalog={catalog}
-        runs={runs}
-        onNavigate={onNavigate}
-        onCreate={() => {
-          prefill.run(() => onPrefill(detail.id), (value) => { onCreate(value.draft); });
-        }}
-      />
-      <SplitForm
-        split={split}
-        catalog={catalog}
-        locale={locale}
-        blocked={save.ok ? null : save.reason}
-        confirming={confirming && save.ok && save.attestation !== null}
-        onChange={(event) => { setSplit(reduceSplit(split, event)); setConfirming(false); }}
-        onSave={() => {
-          if (!save.ok) {
-            return;
-          }
-          if (save.attestation !== null && !confirming) {
-            setConfirming(true);
-            return;
-          }
-          onSave(save);
-        }}
-      />
+    <section className="drawer" aria-labelledby={HEADING} data-testid={LINE} onKeyDown={closeOnEsc(editing, () => { onNavigate(close); })}>
+      <div className="card-head">
+        <h2 id={HEADING} ref={heading} tabIndex={-1}>{t("title.transaction")}</h2>
+        <ButtonLink variant="quiet" testId={CLOSE} href={close} onNavigate={onNavigate}>{t("kit.close")}</ButtonLink>
+      </div>
+      {detail.value === null
+        ? <Waiting prefix={LINE} what={t("txn.what_line")} failure={detail.failure} onRetry={detail.reload} />
+        : (
+          <>
+            <Reloaded prefix={LINE} what={t("txn.what_line")} load={detail} />
+            <Sections {...props} line={detail.value} editing={editing} onEditing={setEditing} onSaved={saved} onLinked={detail.reload} />
+          </>
+        )}
     </section>
   );
 }
 
-function SplitForm({
-  split,
-  catalog,
-  locale,
-  blocked,
-  confirming,
-  onChange,
-  onSave,
-}: {
-  readonly split: SplitState;
-  readonly catalog: TxnCatalog;
-  readonly locale: Locale;
-  readonly blocked: "remainder" | "subcategory" | "catalog" | "sign" | "percent" | null;
-  readonly confirming: boolean;
-  readonly onChange: (event: Parameters<typeof reduceSplit>[1]) => void;
-  readonly onSave: () => void;
-}) {
-  const { t } = useTranslation();
-  const gap = remainder(split.total, split.rows.map((row) => row.amountMinor));
-  return (
-    <form className="import-form" data-testid="txn-split" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
-      <p data-testid="txn-remainder">{t("txn.remainder", { amount: formatMinor(gap, locale) })}</p>
-      {blocked === "subcategory" ? <p data-testid="txn-hold">{t("txn.hold")}</p> : null}
-      {blocked === "sign" ? <p data-testid="txn-sign">{t("txn.sign")}</p> : null}
-      {blocked === "percent" ? <p data-testid="txn-unapplied">{t("txn.unapplied")}</p> : null}
-      {blocked === "catalog" ? <p data-testid="txn-catalog">{t("txn.catalog")}</p> : null}
-      {split.rows.map((row) => (
-        <div key={row.key}>
-          <label>
-            <span>{t("txn.amount")}</span>
-            <MoneyInput
-              locale={locale}
-              text={formatMinor(row.amountMinor, locale)}
-              testId={`txn-amount-${row.key}`}
-              onText={(text) => {
-                const parsed = parseMinor(text, locale);
-                if (parsed.ok) {
-                  onChange({ type: "amount", key: row.key, amountMinor: parsed.minor });
-                }
-              }}
-            />
-          </label>
-          <label>
-            <span>{t("txn.scope")}</span>
-            <select
-              data-testid={`txn-scope-${row.key}`}
-              value={row.scopeId}
-              onChange={reportValue((scopeId) => { onChange({ type: "scope", key: row.key, scopeId }); })}
-            >
-              <option value="">{t("txn.none")}</option>
-              {catalog.scopes.map((scope) => (
-                <option key={scope.id} value={scope.id}>{labelText(scope.label, locale)}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>{t("txn.category")}</span>
-            <select
-              data-testid={`txn-category-${row.key}`}
-              value={row.categoryId}
-              onChange={reportValue((categoryId) => { onChange({ type: "category", key: row.key, categoryId }); })}
-            >
-              <option value="">{t("txn.none")}</option>
-              {catalog.categories.map((category) => (
-                <option key={category.id} value={category.id}>{labelText(category.label, locale)}</option>
-              ))}
-            </select>
-          </label>
-          {split.mode === "percent" ? (
-            <label>
-              <span>{t("txn.share")}</span>
-              <input
-                data-testid={`txn-percent-${row.key}`}
-                value={String(row.percent)}
-                onChange={reportValue((text) => {
-                  const percent = parsePercent(text);
-                  if (percent !== null) {
-                    onChange({ type: "percent", key: row.key, percent });
-                  }
-                })}
-              />
-            </label>
-          ) : null}
-          <label>
-            <span>{t("txn.note")}</span>
-            <input
-              data-testid={`txn-note-${row.key}`}
-              value={row.note}
-              onChange={reportValue((note) => { onChange({ type: "note", key: row.key, note }); })}
-            />
-          </label>
-          <button data-testid={`txn-remove-${row.key}`} type="button" onClick={() => { onChange({ type: "remove", key: row.key }); }}>
-            {t("txn.remove")}
-          </button>
-        </div>
-      ))}
-      <button data-testid="txn-equal" type="button" onClick={() => { onChange({ type: "equal" }); }}>{t("txn.equal")}</button>
-      <button data-testid="txn-percent" type="button" onClick={() => { onChange({ type: "percentMode" }); }}>{t("txn.percent")}</button>
-      <button data-testid="txn-apply-percent" type="button" onClick={() => { onChange({ type: "applyPercent" }); }}>{t("txn.apply_percent")}</button>
-      <button data-testid="txn-add" type="button" onClick={() => { onChange({ type: "add" }); }}>{t("txn.add")}</button>
-      {confirming ? (
-        <button data-testid="txn-confirm-scope" type="submit">{t("txn.confirm_scope")}</button>
-      ) : (
-        <button data-testid="txn-save" type="submit" disabled={blocked !== null}>{t("txn.save")}</button>
-      )}
-    </form>
-  );
-}
-
-const NEW_RULE = "/rules/new";
-
-function openNew(onNavigate: (path: string) => void): (draft: unknown) => void {
-  return (draft) => {
-    holdProposal(draft);
-    onNavigate(NEW_RULE);
+/** Esc in a dialog or in a field is for them, and an open editor keeps what was typed. */
+function closeOnEsc(editing: boolean, close: () => void) {
+  return (event: KeyboardEvent) => {
+    const inside = event.target instanceof Element && event.target.closest("dialog, input, select, textarea") !== null;
+    if (event.key === "Escape" && !editing && !inside) {
+      close();
+    }
   };
 }
 
-function ExplainPanel({
-  detail,
-  explained,
-  failure,
-  onRetry,
-  prefillFailure,
-  catalog,
-  runs,
-  onNavigate,
-  onCreate,
-}: {
-  readonly detail: TxnDetail;
-  readonly explained: ExplainView | null;
-  readonly failure: Failure | null;
-  readonly onRetry: () => void;
-  readonly prefillFailure: Failure | null;
-  readonly catalog: TxnCatalog;
-  readonly runs: RunActions;
-  readonly onNavigate: (path: string) => void;
-  readonly onCreate: () => void;
+function Sections({ line, editing, onEditing, onSaved, onLinked, ...props }: LineProps & {
+  readonly line: TxnDetail;
+  readonly editing: boolean;
+  readonly onEditing: (editing: boolean) => void;
+  readonly onLinked: () => void;
 }) {
   const { t } = useTranslation();
-  if (explained === null) {
-    return (
-      <section data-testid="txn-explain">
-        <h2>{t("txn.why")}</h2>
-        {failure === null ? <p data-testid="txn-explain-loading">{t("txn.explain_loading")}</p> : null}
-        <Alert testId={EXPLAIN_ERROR} retryTestId={EXPLAIN_RETRY} failure={failure} onRetry={onRetry} />
-        <Alert testId={PREFILL_ERROR} failure={prefillFailure} />
-        <button data-testid="txn-create-rule" type="button" onClick={onCreate}>{t("txn.create_rule")}</button>
-      </section>
-    );
-  }
-  return (
-    <ExplainBody
-      detail={detail}
-      explained={explained}
-      prefillFailure={prefillFailure}
-      catalog={catalog}
-      runs={runs}
-      onNavigate={onNavigate}
-      onCreate={onCreate}
-    />
-  );
-}
-
-function ExplainBody({
-  detail,
-  explained,
-  prefillFailure,
-  catalog,
-  runs,
-  onNavigate,
-  onCreate,
-}: {
-  readonly detail: TxnDetail;
-  readonly explained: ExplainView;
-  readonly prefillFailure: Failure | null;
-  readonly catalog: TxnCatalog;
-  readonly runs: RunActions;
-  readonly onNavigate: (path: string) => void;
-  readonly onCreate: () => void;
-}) {
-  const { t } = useTranslation();
-  const trace = explained.trace;
-  const fromRule = detail.allocations.some((part) => part.source === "rule");
-  return (
-    <section data-testid="txn-explain">
-      <h2>{t("txn.why")}</h2>
-      <p data-testid="txn-explain-step">{t(stepKey(trace.step))}</p>
-      <RuleLink trace={trace} onNavigate={onNavigate} />
-      <p data-testid="txn-explain-matched">{t("txn.matched", { count: trace.matched })}</p>
-      <p data-testid="txn-explain-failed">{trace.failed.join(" ")}</p>
-      <TagLinks ids={trace.tagRuleIds} onNavigate={onNavigate} />
-      <HistoryLine trace={trace} />
-      <ModelLine trace={trace} />
-      <InactiveList rows={trace.inactive} />
-      {trace.stale ? <StaleNotice catalog={catalog} runs={runs} onNavigate={onNavigate} /> : null}
-      {trace.actionType === "" ? null : <p data-testid="txn-explain-action">{t("txn.action", { type: trace.actionType })}</p>}
-      {explained.override && fromRule ? <p data-testid="txn-explain-override">{t("txn.override")}</p> : null}
-      <Alert testId={PREFILL_ERROR} failure={prefillFailure} />
-      <button data-testid="txn-create-rule" type="button" onClick={onCreate}>{t("txn.create_rule")}</button>
-    </section>
-  );
-}
-
-function StaleNotice({
-  catalog,
-  runs,
-  onNavigate,
-}: {
-  readonly catalog: TxnCatalog;
-  readonly runs: RunActions;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
+  const toast = useToast();
+  const { catalog, actions, me } = props;
+  const subcategories = useSubcategories(actions, line.allocations.flatMap((part) => part.subcategoryId === null ? [] : [part.categoryId]));
   return (
     <>
-      <p data-testid="txn-explain-stale">{t("txn.stale")}</p>
-      <Reapply catalog={catalog} runs={runs} onNavigate={onNavigate} />
+      <Summary line={line} catalog={catalog} me={me} />
+      <h3>{t("txn.section_parts")}</h3>
+      {editing ? (
+        <SplitForm
+          line={line}
+          catalog={catalog}
+          onSave={(body) => actions.save(line.id, body)}
+          onSaved={(next) => {
+            onSaved(next);
+            onEditing(false);
+            toast({ text: t("txn.saved") });
+          }}
+          onCancel={() => { onEditing(false); }}
+        />
+      ) : (
+        <>
+          <Parts parts={line.allocations} catalog={catalog} subcategories={subcategories.rows} />
+          <div className="actions"><Button testId={EDIT} onClick={() => { onEditing(true); }}>{t("txn.edit_parts")}</Button></div>
+        </>
+      )}
+      <Why line={line} {...props} />
+      <Links line={line} onChanged={onLinked} {...props} />
+      <Notes line={line} actions={actions} onSaved={onSaved} />
+      <Origin line={line} catalog={catalog} />
+      <History events={line.audit} me={me} />
     </>
   );
 }
 
-function stepKey(step: string): "txn.step_linker" | "txn.step_rule" | "txn.step_none" {
-  if (step === "linker") {
-    return "txn.step_linker";
-  }
-  if (step === "rule") {
-    return "txn.step_rule";
-  }
-  return "txn.step_none";
-}
-
-function RuleLink({ trace, onNavigate }: { readonly trace: ExplainTrace; readonly onNavigate: (path: string) => void }) {
+function Summary({ line, catalog, me }: { readonly line: TxnDetail; readonly catalog: TxnCatalog; readonly me: string }) {
   const { t } = useTranslation();
-  const id = trace.ruleId;
-  if (id === null) {
-    return trace.linker === "" ? null : <p data-testid="txn-explain-linker">{trace.linker}</p>;
-  }
-  const version = trace.version ?? 0;
+  const locale = useLocale();
+  const by = line.confirmedBy === me ? t("txn.confirmed_you", { at: formatInstant(line.confirmedAt, locale) }) : t("txn.confirmed_else", { at: formatInstant(line.confirmedAt, locale) });
   return (
-    <button data-testid="txn-explain-rule" type="button" onClick={() => { onNavigate(`/rules/${id}`); }}>
-      {t("txn.version", { version })}
-    </button>
+    <div className="line-sum">
+      <p className="line-text" data-testid="txn-description">{line.description}</p>
+      <p className="line-amount" data-testid="txn-amount"><MoneyCell minor={line.amountMinor} /></p>
+      <p className="muted">{[formatDay(line.valueDate, locale, "long"), accountName(catalog, line.accountId)].join(" · ")}</p>
+      {line.confirmedAt === "" ? null : <p className="muted" data-testid="txn-confirmed">{by}</p>}
+    </div>
   );
 }
 
-function TagLinks({ ids, onNavigate }: { readonly ids: readonly string[]; readonly onNavigate: (path: string) => void }) {
-  return (
-    <ul data-testid="txn-explain-tags">
-      {ids.map((id) => (
-        <li key={id}>
-          <button data-testid={`txn-explain-tag-${id}`} type="button" onClick={() => { onNavigate(`/rules/${id}`); }}>{id}</button>
-        </li>
-      ))}
-    </ul>
-  );
+function accountName(catalog: TxnCatalog, id: string): string {
+  return catalog.accounts.find((account) => account.id === id)?.name ?? id;
 }
 
-function HistoryLine({ trace }: { readonly trace: ExplainTrace }) {
+/** What the bank said. */
+function Origin({ line, catalog }: { readonly line: TxnDetail; readonly catalog: TxnCatalog }) {
   const { t } = useTranslation();
-  if (trace.historyCount === null || trace.historyShare === null) {
-    return null;
-  }
-  return <p data-testid="txn-explain-history">{t("txn.history", { count: trace.historyCount, share: trace.historyShare })}</p>;
-}
-
-function ModelLine({ trace }: { readonly trace: ExplainTrace }) {
-  const ranks = [...trace.scopes, ...trace.labels];
-  if (ranks.length === 0) {
-    return null;
-  }
+  const locale = useLocale();
+  const facts = [
+    { id: "text", term: t("txn.raw_text"), value: line.description },
+    { id: "merchant", term: t("txn.merchant"), value: line.merchantKey },
+    { id: "value", term: t("txn.value_date"), value: formatDay(line.valueDate, locale) },
+    { id: "booking", term: t("txn.booking_date"), value: formatDay(line.bookingDate, locale) },
+    { id: "kind", term: t("txn.kind"), value: isKind(line.txnType) ? t(KINDS[line.txnType]) : line.txnType },
+    { id: "account", term: t("txn.account"), value: accountName(catalog, line.accountId) },
+  ];
   return (
-    <ul data-testid="txn-explain-model">
-      {ranks.map((rank) => <li key={`${rank.code}-${String(rank.percent)}`}>{`${rank.code} ${String(rank.percent)}`}</li>)}
-    </ul>
-  );
-}
-
-function InactiveList({ rows }: { readonly rows: ExplainTrace["inactive"] }) {
-  const { t } = useTranslation();
-  if (rows.length === 0) {
-    return null;
-  }
-  return (
-    <ul data-testid="txn-explain-inactive">
-      {rows.map((row) => (
-        <li key={row.id}>{row.archived ? t("txn.archived", { name: row.name }) : row.name}</li>
-      ))}
-    </ul>
+    <>
+      <h3>{t("txn.section_origin")}</h3>
+      <dl className="facts" data-testid="txn-origin">
+        {facts.filter((fact) => fact.value !== "").map((fact) => <div key={fact.id}><dt>{fact.term}</dt><dd>{fact.value}</dd></div>)}
+      </dl>
+    </>
   );
 }

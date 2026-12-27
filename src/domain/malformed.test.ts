@@ -18,7 +18,7 @@ void test("an explanation with broken parts keeps the parts that can be read", (
   assert.ok(trace !== null);
   assert.equal(trace.linker, "");
   assert.equal(trace.version, null);
-  assert.deepEqual([trace.matched, trace.failed, trace.inactive, trace.labels], [0, [], [], []]);
+  assert.deepEqual([trace.matched, trace.inactive, trace.labels, trace.today], [0, [], [], null]);
   assert.deepEqual(trace.scopes, [{ code: "conjunta", percent: 50 }]);
 });
 

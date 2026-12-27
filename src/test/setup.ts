@@ -18,6 +18,7 @@ install("HTMLElement", view.HTMLElement);
 install("HTMLInputElement", view.HTMLInputElement);
 install("HTMLFormElement", view.HTMLFormElement);
 install("HTMLSelectElement", view.HTMLSelectElement);
+install("HTMLTextAreaElement", view.HTMLTextAreaElement);
 install("HTMLButtonElement", view.HTMLButtonElement);
 install("HTMLDialogElement", view.HTMLDialogElement);
 install("HTMLAnchorElement", view.HTMLAnchorElement);

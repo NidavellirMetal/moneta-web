@@ -95,6 +95,18 @@ void test("the link of the open page is marked, and the section of a page inside
   inside.unmount();
 });
 
+void test("a line opens over its list, so the focus is not taken to the heading of the page", async () => {
+  const view = await shell("/transactions/line-1");
+  const list = byRole(byRole(view.host, "navigation", PAGES), "link", "Transactions");
+  list.focus();
+  await click(list);
+  assert.deepEqual(view.asked, [["go", "/transactions"]]);
+  assert.ok(document.activeElement === list);
+  await click(byRole(byRole(view.host, "navigation", PAGES), "link", "Rules"));
+  assert.ok(document.activeElement === view.host.querySelector("h1"));
+  view.unmount();
+});
+
 void test("the first link skips to the heading and leaves the address alone", async () => {
   const view = await shell("/cash");
   const before = window.location.href;

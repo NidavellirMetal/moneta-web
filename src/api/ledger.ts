@@ -5,7 +5,7 @@ import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import type { LineQuery } from "../domain/filters.ts";
-import { readCatalog, readTxnDetail, readTxnPage, type TxnCatalog, type TxnDetail, type TxnRow } from "../domain/txnRead.ts";
+import { readCatalog, readTxnDetail, readTxnPage, type LinkType, type TxnCatalog, type TxnDetail, type TxnRow } from "../domain/txnRead.ts";
 import { readFindings } from "../domain/workbench.ts";
 import type { paths } from "../generated/schema.ts";
 import type { Page } from "../ui/usePages.ts";
@@ -13,6 +13,13 @@ import type { Page } from "../ui/usePages.ts";
 export interface ExplainView {
   readonly trace: ExplainTrace;
   readonly override: boolean;
+}
+
+/** A link goes from the line that depends, such as a fee or a refund, to the one it belongs to. */
+export interface NewLink {
+  readonly fromId: string;
+  readonly toId: string;
+  readonly linkType: LinkType;
 }
 
 /** What the transactions page asks the engine to do. None of these register an import. */
@@ -23,6 +30,10 @@ export interface LedgerActions {
   readonly subcategories: (categoryId: string) => Promise<{ readonly rows: readonly Subcategory[] } | Failure>;
   readonly detail: (id: string) => Promise<TxnDetail | Failure>;
   readonly save: (id: string, body: AllocationSave & { readonly ok: true }) => Promise<TxnDetail | Failure>;
+  /** Replace the note. Null removes it. */
+  readonly note: (id: string, notes: string | null) => Promise<TxnDetail | Failure>;
+  readonly link: (link: NewLink) => Promise<{ readonly linked: true } | Failure>;
+  readonly unlink: (id: string, linkId: string) => Promise<{ readonly linked: false } | Failure>;
   readonly explain: (id: string) => Promise<ExplainView | Failure>;
   readonly prefill: (id: string) => Promise<{ readonly draft: unknown } | Failure>;
 }
@@ -35,6 +46,9 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
     subcategories: (categoryId) => loadSubcategories(api, categoryId),
     detail: (id) => loadDetail(api, id),
     save: (id, body) => saveAllocations(api, id, body),
+    note: (id, notes) => saveNote(api, id, notes),
+    link: (link) => addLink(api, link),
+    unlink: (id, linkId) => removeLink(api, id, linkId),
     explain: (id) => loadExplain(api, id),
     prefill: (id) => prefillRule(api, id),
   };
@@ -112,6 +126,27 @@ export async function saveAllocations(
     },
   }));
   return parsed(sent, readTxnDetail);
+}
+
+/** Replace the note of one line. */
+export async function saveNote(api: Client<paths>, id: string, notes: string | null): Promise<TxnDetail | Failure> {
+  const sent = await outcome(api.PATCH("/api/v1/transactions/{txn_id}", { params: { path: { txn_id: id } }, body: { notes } }));
+  return parsed(sent, readTxnDetail);
+}
+
+/** Link two lines. */
+export async function addLink(api: Client<paths>, { fromId, toId, linkType }: NewLink): Promise<{ readonly linked: true } | Failure> {
+  const sent = await outcome(api.POST("/api/v1/transactions/{txn_id}/links", {
+    params: { path: { txn_id: fromId } },
+    body: { to_txn_id: toId, link_type: linkType },
+  }));
+  return sent.kind === "ok" ? { linked: true } : sent;
+}
+
+/** Take a link of one line away. Both lines stay. */
+export async function removeLink(api: Client<paths>, id: string, linkId: string): Promise<{ readonly linked: false } | Failure> {
+  const sent = await outcome(api.DELETE("/api/v1/transactions/{txn_id}/links/{link_id}", { params: { path: { txn_id: id, link_id: linkId } } }));
+  return sent.kind === "ok" ? { linked: false } : sent;
 }
 
 /** The trace, plus whether the deciding rule is already past the override threshold. */

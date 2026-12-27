@@ -32,8 +32,13 @@ export interface TxnPart {
   readonly tagIds: readonly string[];
 }
 
+/** What one line is to another. */
+export const LINK_TYPES = ["fx_fee", "refund", "card_settlement", "cash_withdrawal"] as const;
+
+export type LinkType = (typeof LINK_TYPES)[number];
+
 /** A link between two lines, one of them the open one. */
-interface TxnLinkView {
+export interface TxnLinkView {
   readonly id: string;
   readonly linkType: string;
   readonly fromId: string;
@@ -41,7 +46,7 @@ interface TxnLinkView {
 }
 
 /** One audit row. The diff stays on the server. */
-interface TxnAudit {
+export interface TxnAudit {
   readonly id: string;
   readonly at: string;
   readonly action: string;

@@ -13,6 +13,11 @@ interface InactiveRule {
   readonly archived: boolean;
 }
 
+interface RuleLabels {
+  readonly scopeCode: string;
+  readonly categoryCode: string;
+}
+
 /** The trace `GET /transactions/{id}/explain` returns. Merchant text stays out. */
 export interface ExplainTrace {
   readonly step: string;
@@ -22,14 +27,14 @@ export interface ExplainTrace {
   readonly tagRuleIds: readonly string[];
   readonly tags: readonly string[];
   readonly matched: number;
-  readonly failed: readonly string[];
   readonly inactive: readonly InactiveRule[];
   readonly historyCount: number | null;
   readonly historyShare: number | null;
   readonly scopes: readonly Rank[];
   readonly labels: readonly Rank[];
   readonly stale: boolean;
-  readonly actionType: string;
+  /** What the rules of today would give the line, when they classify it. */
+  readonly today: RuleLabels | null;
 }
 
 export function readExplain(value: unknown): ExplainTrace | null {
@@ -52,13 +57,13 @@ function traceOf(body: Record<string, unknown>, step: string): ExplainTrace {
     scopes: ranks(body.model, "scopes"),
     labels: ranks(body.model, "labels"),
     stale: body.stale_rule_version === true,
-    actionType: actionType(body.current),
+    today: labelsOf(record(body.current)),
   };
 }
 
-function ruleOf(rule: Record<string, unknown> | null): Pick<ExplainTrace, "ruleId" | "version" | "tagRuleIds" | "tags" | "matched" | "failed"> {
+function ruleOf(rule: Record<string, unknown> | null): Pick<ExplainTrace, "ruleId" | "version" | "tagRuleIds" | "tags" | "matched"> {
   if (rule === null) {
-    return { ruleId: null, version: null, tagRuleIds: [], tags: [], matched: 0, failed: [] };
+    return { ruleId: null, version: null, tagRuleIds: [], tags: [], matched: 0 };
   }
   return {
     ruleId: textOrNull(rule.id),
@@ -66,7 +71,6 @@ function ruleOf(rule: Record<string, unknown> | null): Pick<ExplainTrace, "ruleI
     tagRuleIds: strings(rule.tag_rules),
     tags: strings(rule.tags),
     matched: matchedCount(rule.trace),
-    failed: failedPointers(rule.trace),
   };
 }
 
@@ -94,12 +98,10 @@ function historyShare(value: unknown): number | null {
   return percentOf(body.share);
 }
 
-function actionType(value: unknown): string {
-  const body = record(value);
-  if (body === null || typeof body.type !== "string") {
-    return "";
-  }
-  return body.type;
+function labelsOf(action: Record<string, unknown> | null): RuleLabels | null {
+  return action !== null && typeof action.scope_code === "string" && typeof action.category_code === "string"
+    ? { scopeCode: action.scope_code, categoryCode: action.category_code }
+    : null;
 }
 
 function inactiveOf(value: unknown): readonly InactiveRule[] {
@@ -119,10 +121,6 @@ function inactiveRow(value: unknown): InactiveRule[] {
 
 function matchedCount(value: unknown): number {
   return leaves(value).filter((row) => row.matched === true).length;
-}
-
-function failedPointers(value: unknown): readonly string[] {
-  return leaves(value).flatMap((row) => strings(row.failed));
 }
 
 function leaves(value: unknown): readonly Record<string, unknown>[] {

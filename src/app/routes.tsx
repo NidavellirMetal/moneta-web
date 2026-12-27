@@ -65,6 +65,8 @@ export interface Route {
   readonly titleKey: TitleKey;
   /** Set on the pages the navigation and the palette list. */
   readonly testId?: string;
+  /** The page that this address opens something over. That page moves the focus itself. */
+  readonly within?: string;
   readonly render: (page: PageContext) => ReactElement;
 }
 
@@ -147,7 +149,7 @@ const SETTINGS: Shared = {
 export const ROUTES: readonly Route[] = [
   { ...DASHBOARD, path: "/dashboard", titleKey: "nav.dashboard", testId: "nav-dashboard" },
   { ...TRANSACTIONS, path: "/transactions", titleKey: "nav.transactions", testId: "nav-transactions" },
-  { ...TRANSACTIONS, path: "/transactions/:id", titleKey: "title.transaction" },
+  { ...TRANSACTIONS, path: "/transactions/:id", titleKey: "title.transaction", within: "/transactions" },
   { ...REVIEW, path: "/review", titleKey: "nav.review", testId: "nav-review" },
   { ...IMPORT, path: "/import", titleKey: "nav.import", testId: "nav-import" },
   { ...IMPORT, path: "/import/history", titleKey: "import.history" },

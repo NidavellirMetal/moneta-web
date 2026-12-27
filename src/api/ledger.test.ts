@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ledgerActions, loadCatalog, loadDetail, loadExplain, loadLines, loadSubcategories, prefillRule, saveAllocations } from "./ledger.ts";
+import { addLink, ledgerActions, loadCatalog, loadDetail, loadExplain, loadLines, loadSubcategories, prefillRule, removeLink, saveAllocations, saveNote } from "./ledger.ts";
 import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
 const line = {
@@ -91,6 +91,22 @@ void test("a detail and a save follow the response status", async () => {
   assert.equal("code" in blocked ? blocked.code : "", "attestation_mismatch");
   const empty = await saveAllocations(client(200, null), "line-1", { ...body, attestation: null });
   assert.equal("code" in empty ? empty.code : "", "invalid_body");
+});
+
+void test("a note and a link are sent as the engine takes them", async () => {
+  const seen: Seen[] = [];
+  const noted = await saveNote(record(client(200, { ...line, notes: "Nota" }), seen), "line-1", null);
+  assert.equal("notes" in noted ? noted.notes : "", "Nota");
+  const link = { fromId: "line-1", toId: "line-2", linkType: "refund" } as const;
+  assert.deepEqual(await addLink(record(client(201, {}), seen), link), { linked: true });
+  assert.equal(codeOf(await addLink(client(409, { code: "conflict" }), link)), "conflict");
+  assert.deepEqual(await removeLink(record(client(200, null), seen), "line-1", "link-1"), { linked: false });
+  assert.equal(codeOf(await removeLink(client(404, { code: "not_found" }), "line-1", "link-1")), "not_found");
+  assert.deepEqual(seen.map((call) => [call.path, call.body]), [
+    ["/api/v1/transactions/{txn_id}", { notes: null }],
+    ["/api/v1/transactions/{txn_id}/links", { to_txn_id: "line-2", link_type: "refund" }],
+    ["/api/v1/transactions/{txn_id}/links/{link_id}", undefined],
+  ]);
 });
 
 void test("ledger actions reuse the page loader", async () => {

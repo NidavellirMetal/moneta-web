@@ -1,5 +1,6 @@
 import type { LedgerActions } from "../api/ledger.ts";
 import { refused } from "../api/outcome.ts";
+import type { ExplainTrace } from "../domain/explain.ts";
 import type { TxnCatalog, TxnDetail, TxnPart, TxnRow } from "../domain/txnRead.ts";
 
 /** Invented names for the tests of the transactions pages. */
@@ -61,6 +62,27 @@ export function detail(over: Partial<TxnDetail> = {}): TxnDetail {
   return { ...row(), bookingDate: "2099-04-01", links: [], audit: [], ...over };
 }
 
+/** Why the line has its labels. Nothing decided unless a test says so. */
+export function trace(over: Partial<ExplainTrace> = {}): ExplainTrace {
+  return {
+    step: "none",
+    linker: "",
+    ruleId: null,
+    version: null,
+    tagRuleIds: [],
+    tags: [],
+    matched: 0,
+    inactive: [],
+    historyCount: null,
+    historyShare: null,
+    scopes: [],
+    labels: [],
+    stale: false,
+    today: null,
+    ...over,
+  };
+}
+
 /** Engine calls that answer with the invented line. */
 export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
   return {
@@ -69,7 +91,10 @@ export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
     subcategories: () => Promise.resolve({ rows: [] }),
     detail: () => Promise.resolve(detail()),
     save: () => Promise.resolve(detail()),
-    explain: () => Promise.resolve(refused(404, "not_found")),
+    note: () => Promise.resolve(detail()),
+    link: () => Promise.resolve({ linked: true }),
+    unlink: () => Promise.resolve({ linked: false }),
+    explain: () => Promise.resolve({ trace: trace(), override: false }),
     prefill: () => Promise.resolve(refused(404, "not_found")),
     ...over,
   };
