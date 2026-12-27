@@ -104,6 +104,7 @@ export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
     subcategories: () => Promise.resolve({ rows: [] }),
     detail: () => Promise.resolve(detail()),
     save: () => Promise.resolve(detail()),
+    bulk: () => Promise.resolve({ updated: true }),
     note: () => Promise.resolve(detail()),
     link: () => Promise.resolve({ linked: true }),
     unlink: () => Promise.resolve({ linked: false }),

@@ -288,6 +288,6 @@ void test("the parts of a line are edited in place, and the list follows with it
   await settle();
   assert.equal(saved.length, 1);
   assert.deepEqual(asked.find((query) => query.linked === true), { limit: 200, from: "2099-04-02", to: "2099-04-04", linked: true });
-  assert.deepEqual(allByRole(view.host, "row").slice(1).map((line) => line.children[2]?.textContent), ["Ana", "Ana"]);
+  assert.deepEqual(allByRole(view.host, "row").slice(1).map((line) => line.children[3]?.textContent), ["Ana", "Ana"]);
   view.unmount();
 });

@@ -65,7 +65,7 @@ export function PartFields({ by, value, catalog, subcategories, onChange, childr
 }
 
 /** One label with its choices. A label that is not offered any more stays while the part has it. */
-function LabelField({ label, by = "id", choices, value, empty, onChange }: {
+export function LabelField({ label, by = "id", choices, value, empty, onChange }: {
   readonly label: string;
   readonly by?: "id" | "code";
   readonly choices: readonly CodedChoice[];
@@ -94,7 +94,7 @@ function LabelField({ label, by = "id", choices, value, empty, onChange }: {
 const MOST_TAGS = 20;
 
 /** The tags as chips that can be removed, and a list with the others. */
-function TagPicker({ tags, value, onChange }: {
+export function TagPicker({ tags, value, onChange }: {
   readonly tags: readonly TagChoice[];
   readonly value: readonly string[];
   readonly onChange: (tags: readonly string[]) => void;

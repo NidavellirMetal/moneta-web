@@ -1,6 +1,6 @@
 import type { Client } from "openapi-fetch";
 
-import { nextApi, readSubcategories, readTotals, type Subcategory } from "./nextContract.ts";
+import { nextApi, readSubcategories, readTotals, type BulkBody, type Subcategory } from "./nextContract.ts";
 import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import { templateActions, type TemplateActions } from "./templates.ts";
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
@@ -31,6 +31,8 @@ export interface LedgerActions {
   readonly subcategories: (categoryId: string) => Promise<{ readonly rows: readonly Subcategory[] } | Failure>;
   readonly detail: (id: string) => Promise<TxnDetail | Failure>;
   readonly save: (id: string, body: AllocationSave & { readonly ok: true }) => Promise<TxnDetail | Failure>;
+  /** Put labels on every part of many lines. */
+  readonly bulk: (body: BulkBody) => Promise<{ readonly updated: true } | Failure>;
   /** Replace the note. Null removes it. */
   readonly note: (id: string, notes: string | null) => Promise<TxnDetail | Failure>;
   readonly link: (link: NewLink) => Promise<{ readonly linked: true } | Failure>;
@@ -48,6 +50,7 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
     subcategories: (categoryId) => loadSubcategories(api, categoryId),
     detail: (id) => loadDetail(api, id),
     save: (id, body) => saveAllocations(api, id, body),
+    bulk: (body) => bulkUpdate(api, body),
     note: (id, notes) => saveNote(api, id, notes),
     link: (link) => addLink(api, link),
     unlink: (id, linkId) => removeLink(api, id, linkId),
@@ -130,6 +133,12 @@ export async function saveAllocations(
     },
   }));
   return parsed(sent, readTxnDetail);
+}
+
+/** Put labels on every part of many lines. All of them change, or none. */
+async function bulkUpdate(api: Client<paths>, body: BulkBody): Promise<{ readonly updated: true } | Failure> {
+  const sent = await outcome(nextApi(api).POST("/api/v1/transactions:bulk-update", { body }));
+  return sent.kind === "ok" ? { updated: true } : sent;
 }
 
 /** Replace the note of one line. */

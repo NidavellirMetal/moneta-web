@@ -98,7 +98,8 @@ function attest(state: SplitState): AttestationBody {
   };
 }
 
-function codeOf(choices: readonly CodedChoice[], id: string): string | null {
+/** The code of a label, or null for an id that is not in the list. */
+export function codeOf(choices: readonly CodedChoice[], id: string): string | null {
   const found = choices.find((choice) => choice.id === id);
   if (found === undefined || found.code.length === 0) {
     return null;

@@ -61,9 +61,9 @@ void test("a wide list shows the labels of each line and what the filters match"
   }));
   const [head, first, second] = allByRole(view.host, "row");
   assert.ok(head !== undefined && first !== undefined && second !== undefined);
-  assert.deepEqual([...head.children].map((cell) => cell.textContent), ["Data", "Descrição", "Âmbito", "Categoria", "Montante"]);
-  assert.deepEqual([...first.children].map((cell) => cell.textContent), ["02/04/2099", "LOJA TESTE", "Conjunta", "Várias", "-10,00\u00a0€"]);
-  assert.equal(second.children[2]?.textContent, "Conjunta, Ana");
+  assert.deepEqual([...head.children].map((cell) => cell.textContent), ["", "Data", "Descrição", "Âmbito", "Categoria", "Montante"]);
+  assert.deepEqual([...first.children].map((cell) => cell.textContent), ["", "02/04/2099", "LOJA TESTE", "Conjunta", "Várias", "-10,00\u00a0€"]);
+  assert.equal(second.children[3]?.textContent, "Conjunta, Ana");
   byRole(view.host, "link", `MERCADO & FILHOS${view.t("txn.parts", { count: 3 })}`);
   assert.equal(textByTestId(view.host, "txn-totals"), `${view.t("txn.total", { count: 120 })}-812,34\u00a0€`);
   view.unmount();

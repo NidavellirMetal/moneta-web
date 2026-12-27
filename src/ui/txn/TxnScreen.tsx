@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { LedgerActions } from "../../api/ledger.ts";
@@ -7,7 +7,7 @@ import type { RunActions } from "../../api/reclassify.ts";
 import { isoDate } from "../../domain/extra.ts";
 import { listHref, readFilter, type LineFilter } from "../../domain/filters.ts";
 import { txnId } from "../../domain/txnPath.ts";
-import type { TxnCatalog } from "../../domain/txnRead.ts";
+import type { TxnCatalog, TxnRow } from "../../domain/txnRead.ts";
 import { ButtonLink } from "../kit/Button.tsx";
 import { useMedia } from "../kit/useMedia.ts";
 import { useLoad } from "../remote.ts";
@@ -56,10 +56,15 @@ function Ledger({ path, actions, runs = IDLE_RUNS, me, now = new Date(), catalog
   const filter = useFilter(path);
   const lines = useLines(actions, filter, me);
   const id = txnId(path);
+  const [edits, setEdits] = useState(0);
   const beside = useMedia(BESIDE);
   const list = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useLineFocus(id, list, heading);
+  const edited = (rows: readonly TxnRow[]) => {
+    lines.put(rows);
+    setEdits((count) => count + 1);
+  };
   const listed = id === null || beside;
   return (
     <>
@@ -72,13 +77,14 @@ function Ledger({ path, actions, runs = IDLE_RUNS, me, now = new Date(), catalog
       <div className={id === null ? "ledger" : "ledger ledger-open"}>
         {listed ? (
           <div ref={list} className="ledger-list">
-            <LineList lines={lines} catalog={catalog} filter={filter} open={id} onNavigate={onNavigate} />
+            <LineList lines={lines} actions={actions} catalog={catalog} filter={filter} open={id} onEdited={edited} onNavigate={onNavigate} />
           </div>
         ) : null}
         {id === null ? null : (
           <Line
             key={id}
             id={id}
+            edits={edits}
             heading={heading}
             catalog={catalog}
             actions={actions}

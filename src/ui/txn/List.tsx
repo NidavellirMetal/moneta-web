@@ -1,17 +1,21 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { LedgerActions } from "../../api/ledger.ts";
 import { EVERY_LINE, filterQuery, lineHref, listHref, type LineFilter } from "../../domain/filters.ts";
 import { formatDay } from "../../domain/format.ts";
 import type { TxnCatalog, TxnRow } from "../../domain/txnRead.ts";
 import { ButtonLink } from "../kit/Button.tsx";
 import { DataTable } from "../kit/DataTable.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
-import type { Column } from "../kit/look.ts";
+import type { Column, Selection } from "../kit/look.ts";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
 import { LoadMore, RowList } from "../kit/RowList.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useMedia, WIDE } from "../kit/useMedia.ts";
 import { Reloaded, Waiting } from "../Remote.tsx";
+import { BulkBar, PhoneBar, PickButton, useSelection } from "./Bulk.tsx";
+import { LabelDialog, type LabelKind } from "./LabelDialog.tsx";
 import { categoryNames, scopeNames } from "./labels.ts";
 import type { Lines } from "./useLines.ts";
 
@@ -23,12 +27,15 @@ const NO_RESULT = "txn-no-result";
 const IMPORT = "/import";
 
 /** The registered lines of the filters: a table, or the lines of each day on a phone. */
-export function LineList({ lines, catalog, filter, open, onNavigate }: {
+export function LineList({ lines, actions, catalog, filter, open, onEdited, onNavigate }: {
   readonly lines: Lines;
+  readonly actions: LedgerActions;
   readonly catalog: TxnCatalog;
   readonly filter: LineFilter;
   /** The id of the line that is open beside the list. */
   readonly open: string | null;
+  /** Lines that were changed here, as they are now. */
+  readonly onEdited: (rows: readonly TxnRow[]) => void;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
@@ -43,7 +50,7 @@ export function LineList({ lines, catalog, filter, open, onNavigate }: {
         : (
           <>
             <Totals lines={lines} />
-            <Rows rows={lines.rows} added={lines.added} catalog={catalog} filter={filter} open={open} onNavigate={onNavigate} />
+            <Editable rows={lines.rows} lines={lines} actions={actions} catalog={catalog} filter={filter} open={open} onEdited={onEdited} onNavigate={onNavigate} />
             <LoadMore testId={MORE} count={lines.rows.length} end={lines.end} busy={lines.moreBusy} failure={lines.moreFailure} onMore={lines.more} />
           </>
         )}
@@ -72,51 +79,121 @@ function NoLines({ filtered, onNavigate }: { readonly filtered: boolean; readonl
     : <EmptyState testId={EMPTY} text={t("txn.empty")} action={<ButtonLink variant="primary" href={IMPORT} onNavigate={onNavigate}>{t("nav.import")}</ButtonLink>} />;
 }
 
-function Rows({ rows, added, catalog, filter, open, onNavigate }: {
+interface EditableProps {
   readonly rows: readonly TxnRow[];
-  readonly added: number | null;
+  readonly lines: Lines;
+  readonly actions: LedgerActions;
   readonly catalog: TxnCatalog;
   readonly filter: LineFilter;
   readonly open: string | null;
+  /** Lines that were changed here, as they are now. */
+  readonly onEdited: (rows: readonly TxnRow[]) => void;
   readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
-  const locale = useLocale();
+}
+
+/** The lines, with what changes the labels of one or of many. */
+function Editable(props: EditableProps) {
+  const { rows, actions, catalog, filter, onEdited } = props;
   const wide = useMedia(WIDE);
-  const shared = {
+  const [edit, setEdit] = useState<{ readonly kind: LabelKind; readonly rows: readonly TxnRow[] } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const selection = useSelection(rows, filter);
+  const onLabel = (kind: LabelKind, chosen: readonly TxnRow[]) => { setEdit({ kind, rows: chosen }); };
+  const pick = (on: boolean) => {
+    setPicking(on);
+    selection.clear();
+  };
+  return (
+    <>
+      {wide ? (
+        <>
+          <LineTable {...props} selection={selection.box} onLabel={onLabel} />
+          <BulkBar chosen={selection.chosen} onClear={selection.clear} onLabel={onLabel} />
+        </>
+      ) : (
+        <>
+          <PickButton picking={picking} onPick={pick} />
+          <LineRows {...props} selection={picking ? selection.box : undefined} />
+          {picking ? <PhoneBar chosen={selection.chosen} onLabel={onLabel} /> : null}
+        </>
+      )}
+      {edit === null ? null : (
+        <LabelDialog kind={edit.kind} rows={edit.rows} catalog={catalog} actions={actions} onClose={() => { setEdit(null); }} onSaved={onEdited} />
+      )}
+    </>
+  );
+}
+
+function shared({ rows, lines, filter, onNavigate }: EditableProps) {
+  return {
     rows,
     rowId: (row: TxnRow) => row.id,
     rowHref: (row: TxnRow) => lineHref(row.id, filter),
     onNavigate,
-    focusRow: added,
+    focusRow: lines.added,
   };
-  if (!wide) {
-    return (
-      <RowList
-        {...shared}
-        testId={`${TXN}-rows`}
-        label={t("nav.transactions")}
-        groupBy={(row) => formatDay(row.valueDate, locale, "long")}
-        face={(row) => ({
-          title: row.description,
-          end: <MoneyCell minor={row.amountMinor} />,
-          detail: [
-            scopeNames(row, catalog, locale),
-            categoryNames(row, catalog, locale),
-            row.allocations.length > 1 ? t("txn.parts", { count: row.allocations.length }) : "",
-          ].filter((word) => word !== "").join(" · "),
-        })}
-      />
-    );
-  }
+}
+
+function LineRows({ selection, ...props }: EditableProps & { readonly selection: Selection<TxnRow> | undefined }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { catalog } = props;
+  return (
+    <RowList
+      {...shared(props)}
+      testId={`${TXN}-rows`}
+      label={t("nav.transactions")}
+      groupBy={(row) => formatDay(row.valueDate, locale, "long")}
+      selection={selection}
+      face={(row) => ({
+        title: row.description,
+        end: <MoneyCell minor={row.amountMinor} />,
+        detail: [
+          scopeNames(row, catalog, locale),
+          categoryNames(row, catalog, locale),
+          row.allocations.length > 1 ? t("txn.parts", { count: row.allocations.length }) : "",
+        ].filter((word) => word !== "").join(" · "),
+      })}
+    />
+  );
+}
+
+function LineTable({ selection, onLabel, ...props }: EditableProps & {
+  readonly selection: Selection<TxnRow>;
+  readonly onLabel: (kind: LabelKind, rows: readonly TxnRow[]) => void;
+}) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { catalog, open } = props;
   const columns: readonly Column<TxnRow>[] = [
     { id: "date", header: t("txn.date"), cell: (row) => <time dateTime={row.valueDate}>{formatDay(row.valueDate, locale)}</time> },
     { id: "text", header: t("txn.description"), main: true, wide: true, cell: (row) => <Name row={row} /> },
-    { id: "scope", header: t("txn.scope"), cell: (row) => scopeNames(row, catalog, locale) },
-    { id: "category", header: t("txn.category"), cell: (row) => categoryNames(row, catalog, locale) },
+    {
+      id: "scope",
+      header: t("txn.scope"),
+      cell: (row) => <LabelCell row={row} what={t("txn.scope")} label={scopeNames(row, catalog, locale)} onEdit={() => { onLabel("scope", [row]); }} />,
+    },
+    {
+      id: "category",
+      header: t("txn.category"),
+      cell: (row) => <LabelCell row={row} what={t("txn.category")} label={categoryNames(row, catalog, locale)} onEdit={() => { onLabel("category", [row]); }} />,
+    },
     { id: "amount", header: t("txn.amount"), align: "end", cell: (row) => <MoneyCell minor={row.amountMinor} /> },
   ];
-  return <DataTable {...shared} testId={`${TXN}-table`} caption={t("nav.transactions")} columns={columns} current={open} />;
+  return <DataTable {...shared(props)} testId={`${TXN}-table`} caption={t("nav.transactions")} columns={columns} current={open} selection={selection} />;
+}
+
+/** A label of a line, and the button that changes it. The parts of a split line change in its editor. */
+function LabelCell({ row, what, label, onEdit }: {
+  readonly row: TxnRow;
+  readonly what: string;
+  readonly label: string;
+  readonly onEdit: () => void;
+}) {
+  const { t } = useTranslation();
+  return row.allocations.length > 1
+    ? <span>{label}</span>
+    : <button type="button" className="cell-edit" aria-label={t("txn.change_name", { what, label, line: row.description })} onClick={onEdit}>{label}</button>;
 }
 
 const PARTS_MARK = "÷";

@@ -1,4 +1,4 @@
-import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { LedgerActions } from "../../api/ledger.ts";
@@ -37,14 +37,17 @@ interface LineProps {
 }
 
 /** One registered line over the list, or beside it on a wide page. */
-export function Line({ id, heading, ...props }: LineProps & {
+export function Line({ id, edits, heading, ...props }: LineProps & {
   readonly id: string;
+  /** Goes up with each edit in the list, because it can be an edit of this line. */
+  readonly edits: number;
   /** Takes the focus when another line opens. */
   readonly heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useTranslation();
   const { actions, filter, onNavigate, onSaved } = props;
   const detail = useLoad(useCallback(() => actions.detail(id), [actions, id]));
+  useReadAgain(edits, detail.reload);
   const [editing, setEditing] = useState(false);
   const close = listHref(filter);
   const saved = (line: TxnDetail) => {
@@ -67,6 +70,16 @@ export function Line({ id, heading, ...props }: LineProps & {
         )}
     </section>
   );
+}
+
+function useReadAgain(edits: number, reload: () => void): void {
+  const read = useRef(edits);
+  useEffect(() => {
+    if (read.current !== edits) {
+      read.current = edits;
+      reload();
+    }
+  }, [edits, reload]);
 }
 
 /** Esc in a dialog or in a field is for them, and an open editor keeps what was typed. */
