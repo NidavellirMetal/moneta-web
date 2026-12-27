@@ -13,7 +13,7 @@ export interface ReviewPart {
 }
 
 /** Confidence the engine stored on the staged row. */
-type ConfidenceBand = "high" | "medium" | "low" | "";
+export type ConfidenceBand = "high" | "medium" | "low" | "";
 
 /** One staged line. A group shares `groupId` and is decided together. */
 export interface ReviewCard {
@@ -28,6 +28,8 @@ export interface ReviewCard {
   readonly defaultScope: boolean;
   readonly duplicateOf: string | null;
   readonly parts: readonly ReviewPart[];
+  /** Why a line was put aside, or an empty string. */
+  readonly skipReason?: string;
 }
 
 /** The queue and which group is on screen. */
@@ -214,14 +216,14 @@ export function reduceReview(state: ReviewState, event: ReviewEvent): ReviewStat
 }
 
 /** Pending rows. A row without an id is dropped. */
-export function readReviewPage(value: unknown): readonly ReviewCard[] {
+export function readReviewPage(value: unknown, status = "pending"): readonly ReviewCard[] {
   const body = record(value);
   if (body === null || !Array.isArray(body.items)) {
     return [];
   }
   const found: ReviewCard[] = [];
   for (const item of body.items) {
-    const card = readCard(item);
+    const card = readCard(item, status);
     if (card !== null) {
       found.push(card);
     }
@@ -343,9 +345,9 @@ function clamp(index: number, total: number): number {
   return index;
 }
 
-function readCard(value: unknown): ReviewCard | null {
+function readCard(value: unknown, status: string): ReviewCard | null {
   const body = record(value);
-  if (body === null || text(body.id).length === 0 || decided(body.status)) {
+  if (body === null || text(body.id).length === 0 || differs(body.status, status)) {
     return null;
   }
   const parsed = record(body.parsed) ?? {};
@@ -364,12 +366,13 @@ function readCard(value: unknown): ReviewCard | null {
     defaultScope: proposal.default_scope === true,
     duplicateOf: duplicate.length === 0 ? null : duplicate,
     parts: readParts(proposal.allocations),
+    skipReason: text(body.skip_reason),
   };
 }
 
-/** A group arrives whole, so it can bring a member that is already decided. */
-function decided(status: unknown): boolean {
-  return typeof status === "string" && status !== "pending";
+/** A group arrives whole, so it can bring a member of another status. */
+function differs(status: unknown, wanted: string): boolean {
+  return typeof status === "string" && status !== wanted;
 }
 
 function readParts(value: unknown): readonly ReviewPart[] {
