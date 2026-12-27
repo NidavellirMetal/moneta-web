@@ -409,3 +409,58 @@ milestones:
               - WEB-STATE-001
               - WEB-A11Y-001
               - APP-PAGE-003
+          - id: MW-009-T7
+            status: done
+            title: Rebuild the transactions list, its filters, and the open line
+            instructions:
+              files:
+                - src/ui/txn
+                - src/domain/filters.ts
+                - src/domain/txnRead.ts
+                - src/api/ledger.ts
+                - src/api/nextContract.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The search text never reaches the address
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+              - APP-PAGE-003
+          - id: MW-009-T8
+            status: done
+            title: Edit every label of a part, and keep split templates
+            instructions:
+              files:
+                - src/ui/SplitEditor.tsx
+                - src/ui/PartFields.tsx
+                - src/ui/TemplatesScreen.tsx
+                - src/ui/TemplateEditor.tsx
+                - src/domain/templates.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A save keeps the subcategory and the person of each part
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-A11Y-001
+              - APP-I18N-001
+          - id: MW-009-T9
+            status: done
+            title: Change the labels of many lines, and save views
+            instructions:
+              files:
+                - src/ui/txn/Bulk.tsx
+                - src/ui/txn/LabelDialog.tsx
+                - src/ui/txn/CutDialog.tsx
+                - src/ui/txn/Views.tsx
+                - src/domain/bulk.ts
+                - src/domain/cut.ts
+                - src/api/views.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A split line stays out of a change of many lines
+              - A scope change says what moves before it is sent
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
