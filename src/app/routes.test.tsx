@@ -36,7 +36,7 @@ void test("the navigation lists each page once, under a named group", async () =
       ["/dashboard", "/transactions", "/review", "/import"],
       ["/joint", "/members", "/cash"],
       ["/reports/annual", "/cashback", "/statements"],
-      ["/rules", "/categories", "/settings/profile"],
+      ["/rules", "/categories", "/templates", "/settings/profile"],
     ],
   );
   for (const locale of ["pt-PT", "en"] as const) {

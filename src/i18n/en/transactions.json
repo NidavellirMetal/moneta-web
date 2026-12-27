@@ -175,6 +175,26 @@
     "keep_as": "The other parts are",
     "keep_percent": "Percents of the amount",
     "keep_fixed": "Fixed amounts",
-    "keep_two": "A template has two parts or more."
+    "keep_two": "A template has two parts or more.",
+    "templates": "the split templates",
+    "templates_text": "A template cuts a transaction into parts, always in the same way. Rules and transactions can use it.",
+    "templates_none": "No templates yet.",
+    "template_new": "New template",
+    "template_remove_name": "Remove the template {{name}}",
+    "template_remove_text": "The transactions that used it stay as they are.",
+    "template_remove_rules": "Remove, and turn the rules off",
+    "template_rules": "These rules use the template:",
+    "template_removed": "Template removed.",
+    "template_sample": "Try it with",
+    "template_result": "Result",
+    "share_kind": "How",
+    "share_percent": "Percent",
+    "share_fixed": "Fixed amount",
+    "share_ratio": "Ratio of what is left",
+    "share_remainder": "The rest",
+    "fixed_help": "Without a sign. The template uses the sign of the transaction.",
+    "weight": "Weight",
+    "weight_wrong": "Write a whole number, from 1.",
+    "percent_wrong": "Write a percent from 0 to 100."
   }
 }

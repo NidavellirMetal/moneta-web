@@ -1,7 +1,9 @@
 /** Split templates: how to cut a line of any amount into parts. Pure. */
 
+import type { Locale } from "./format.ts";
+
 /** `fixed` holds minor units, `percent` basis points, and `ratio` a weight. `remainder` takes what is left. */
-const SHARES = ["percent", "fixed", "ratio", "remainder"] as const;
+export const SHARES = ["percent", "fixed", "ratio", "remainder"] as const;
 
 export type Share = (typeof SHARES)[number];
 
@@ -72,7 +74,7 @@ export function readShares(body: unknown): readonly TemplateShare[] | null {
 }
 
 /** Why the engine would refuse these parts, or null. */
-export type TemplateProblem = "labels" | "percent_sum" | "mixed_shares" | "two_remainders" | "value";
+export type TemplateProblem = "labels" | "percent_sum" | "mixed_shares" | "two_remainders";
 
 export function templateProblem(parts: readonly TemplatePart[]): TemplateProblem | null {
   const count = (share: Share) => parts.filter((part) => part.share === share).length;
@@ -80,7 +82,6 @@ export function templateProblem(parts: readonly TemplatePart[]): TemplateProblem
   const percents = parts.filter((part) => part.share === "percent").reduce((sum, part) => sum + part.value, 0);
   const checks: readonly (readonly [boolean, TemplateProblem])[] = [
     [parts.some((part) => part.scopeCode === "" || part.categoryCode === ""), "labels"],
-    [parts.some((part) => part.share === "ratio" && part.value <= 0), "value"],
     [count("percent") > 0 && count("ratio") > 0, "mixed_shares"],
     [count("remainder") > 1, "two_remainders"],
     [count("percent") > 0 && (percents > WHOLE || (!open && percents !== WHOLE)), "percent_sum"],
@@ -111,6 +112,12 @@ export function parseBasisPoints(typed: string): number | null {
   }
   const value = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   return value > WHOLE ? null : value;
+}
+
+/** Basis points as a person types them, such as 33,33. */
+export function percentText(basisPoints: number, locale: Locale): string {
+  const cents = String(basisPoints % 100).padStart(2, "0").replace(/0+$/, "");
+  return `${String(Math.trunc(basisPoints / 100))}${cents === "" ? "" : `${locale === "en" ? "." : ","}${cents}`}`;
 }
 
 /** A weight of one or more. */

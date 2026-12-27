@@ -175,6 +175,26 @@
     "keep_as": "As outras partes são",
     "keep_percent": "Percentagens do montante",
     "keep_fixed": "Montantes fixos",
-    "keep_two": "Um modelo tem duas partes ou mais."
+    "keep_two": "Um modelo tem duas partes ou mais.",
+    "templates": "os modelos de divisão",
+    "templates_text": "Um modelo corta um movimento em partes, sempre da mesma maneira. As regras e os movimentos podem usá-lo.",
+    "templates_none": "Ainda não há modelos.",
+    "template_new": "Novo modelo",
+    "template_remove_name": "Remover o modelo {{name}}",
+    "template_remove_text": "Os movimentos que já o usaram ficam como estão.",
+    "template_remove_rules": "Remover e desligar as regras",
+    "template_rules": "Estas regras usam o modelo:",
+    "template_removed": "Modelo removido.",
+    "template_sample": "Experimentar com",
+    "template_result": "Resultado",
+    "share_kind": "Como",
+    "share_percent": "Percentagem",
+    "share_fixed": "Montante fixo",
+    "share_ratio": "Proporção do que sobra",
+    "share_remainder": "O resto",
+    "fixed_help": "Sem sinal. O modelo usa o sinal do movimento.",
+    "weight": "Peso",
+    "weight_wrong": "Escreva um número inteiro, a partir de 1.",
+    "percent_wrong": "Escreva uma percentagem de 0 a 100."
   }
 }

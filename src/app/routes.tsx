@@ -15,6 +15,7 @@ import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { RunScreen } from "../ui/RunScreen.tsx";
 import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
+import { TemplatesScreen } from "../ui/TemplatesScreen.tsx";
 import { TxnScreen } from "../ui/txn/TxnScreen.tsx";
 import { Workbench } from "../ui/Workbench.tsx";
 import { replace } from "./location.ts";
@@ -36,6 +37,7 @@ export type TitleKey =
   | "import.history"
   | "title.transaction"
   | "title.member"
+  | "title.template"
   | "title.rule"
   | "title.run"
   | "rule.new"
@@ -136,6 +138,11 @@ const CATEGORIES: Shared = {
   labelKey: "nav.categories",
   render: (page) => <TaxonomyScreen path={page.path} actions={page.actions.taxonomy} onNavigate={page.onNavigate} />,
 };
+const TEMPLATES: Shared = {
+  group: "setup",
+  labelKey: "nav.templates",
+  render: (page) => <TemplatesScreen path={page.path} actions={page.actions.ledger} onNavigate={page.onNavigate} />,
+};
 const SETTINGS: Shared = {
   group: "setup",
   labelKey: "nav.settings",
@@ -184,6 +191,8 @@ export const ROUTES: readonly Route[] = [
   { ...CATEGORIES, path: "/categories", titleKey: "nav.categories", testId: "nav-categories" },
   { ...CATEGORIES, path: "/categories/tags", titleKey: "nav.categories" },
   { ...CATEGORIES, path: "/categories/legacy", titleKey: "nav.categories" },
+  { ...TEMPLATES, path: "/templates", titleKey: "nav.templates", testId: "nav-templates" },
+  { ...TEMPLATES, path: "/templates/:id", titleKey: "title.template" },
   { ...SETTINGS, path: "/settings/profile", titleKey: "nav.settings", testId: "nav-settings" },
   { ...SETTINGS, path: "/settings/inputs", titleKey: "nav.settings" },
 ];

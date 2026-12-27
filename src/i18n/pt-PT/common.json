@@ -54,14 +54,16 @@
     "group_daily": "Dia a dia",
     "group_household": "Casa",
     "group_analysis": "Análise",
-    "group_setup": "Configuração"
+    "group_setup": "Configuração",
+    "templates": "Modelos de divisão"
   },
   "title": {
     "transaction": "Movimento",
     "member": "Relatório pessoal",
     "rule": "Editar regra",
     "run": "Pré-visualização de regras",
-    "document": "{{page}} · {{app}}"
+    "document": "{{page}} · {{app}}",
+    "template": "Modelo de divisão"
   },
   "remote": {
     "loading": "A carregar",
