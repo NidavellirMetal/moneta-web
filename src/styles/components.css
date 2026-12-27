@@ -1308,8 +1308,18 @@
     box-shadow: inset 0 0 0 2px var(--accent);
   }
 
-  .review-actions .btn-primary {
+  .review-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .review-confirm {
     margin-inline-start: auto;
+  }
+
+  .review-confirm .btn-primary {
     min-height: 3rem;
   }
 
@@ -1325,8 +1335,30 @@
   }
 
   @media (width < 640px) {
-    .review-actions .btn-primary {
+    .review-confirm .btn-primary {
       width: 100%;
+    }
+
+    /* The decision stays in sight, above the bar of the pages. The card is what it sticks to. */
+    .review-foot {
+      display: contents;
+    }
+
+    .review-confirm {
+      position: sticky;
+      bottom: calc(var(--bar-h) + env(safe-area-inset-bottom));
+      z-index: 3;
+      width: 100%;
+      padding-block: var(--space-2);
+      background: var(--surface);
+    }
+
+    html:has(.review-confirm) .toast {
+      margin-bottom: 4.5rem;
+    }
+
+    html:has(.review-confirm) {
+      scroll-padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 6rem);
     }
   }
 }

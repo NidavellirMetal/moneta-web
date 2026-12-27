@@ -272,16 +272,20 @@ function Buttons({ card, catalog, edited, onStep, onSplit, onSkip, onRevert, onC
   const locale = useLocale();
   const label = card.parts.length === 1 ? codeLabel(catalog.scopes, card.parts[0]?.scopeCode ?? "", locale) : "";
   return (
-    <div className="review-actions">
-      <Button variant="quiet" testId={PREVIOUS} onClick={() => { onStep(-1); }}>{t("review.previous")}</Button>
-      <Button variant="quiet" testId={NEXT} onClick={() => { onStep(1); }}>{t("review.next")}</Button>
-      <Button testId={SPLIT} onClick={onSplit}>{t("review.split")}</Button>
-      <Button testId={DUPLICATE} onClick={() => { onSkip("duplicate"); }}>{t("review.skip_duplicate")}</Button>
-      <Button testId={NOT_OURS} onClick={() => { onSkip("not_ours"); }}>{t("review.skip_not_ours")}</Button>
-      {edited ? <Button testId={REVERT} onClick={onRevert}>{t("review.revert")}</Button> : null}
-      <Button variant="primary" testId={CONFIRM} blocked={canConfirm(card) ? null : t("review.hold")} onClick={onConfirm}>
-        {card.parts.length > 1 ? t("review.confirm_split") : t("review.confirm_as", { scope: label })}
-      </Button>
+    <div className="review-foot">
+      <div className="review-actions">
+        <Button variant="quiet" testId={PREVIOUS} onClick={() => { onStep(-1); }}>{t("review.previous")}</Button>
+        <Button variant="quiet" testId={NEXT} onClick={() => { onStep(1); }}>{t("review.next")}</Button>
+        <Button testId={SPLIT} onClick={onSplit}>{t("review.split")}</Button>
+        <Button testId={DUPLICATE} onClick={() => { onSkip("duplicate"); }}>{t("review.skip_duplicate")}</Button>
+        <Button testId={NOT_OURS} onClick={() => { onSkip("not_ours"); }}>{t("review.skip_not_ours")}</Button>
+        {edited ? <Button testId={REVERT} onClick={onRevert}>{t("review.revert")}</Button> : null}
+      </div>
+      <div className="review-confirm">
+        <Button variant="primary" testId={CONFIRM} blocked={canConfirm(card) ? null : t("review.hold")} onClick={onConfirm}>
+          {card.parts.length > 1 ? t("review.confirm_split") : t("review.confirm_as", { scope: label })}
+        </Button>
+      </div>
     </div>
   );
 }

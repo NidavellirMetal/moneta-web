@@ -41,14 +41,13 @@ function grouped(cards: readonly ReviewCard[]): readonly (readonly ReviewCard[])
 }
 
 /**
- * One page as it is shown: newest first inside the page, a group under its
- * purchase. The engine adds missing group members to any page, so a group whose
+ * One page as it is shown: in the order of the engine, which is newest first,
+ * with a group under its purchase. The engine adds missing group members to any page, so a group whose
  * purchase belongs to another list is left to that list.
  */
 export function pageRows(cards: readonly ReviewCard[], bands: readonly ConfidenceBand[] | null): readonly ReviewCard[] {
   return grouped(cards)
     .filter(([head]) => bands === null || head === undefined || head.band === "" || bands.includes(head.band))
-    .toSorted(([left], [right]) => (right?.valueDate ?? "").localeCompare(left?.valueDate ?? ""))
     .flat();
 }
 

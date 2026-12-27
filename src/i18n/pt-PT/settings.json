@@ -1,12 +1,13 @@
 {
   "set": {
-    "language": "Idioma",
+    "language": "Perfil",
     "export": "Exportar",
     "from": "De",
     "to": "Até",
     "dialect": "Formato",
     "rfc": "CSV",
     "excel": "Excel",
-    "download": "Transferir"
+    "download": "Transferir",
+    "shortcuts": "Atalhos de uma tecla em Rever"
   }
 }

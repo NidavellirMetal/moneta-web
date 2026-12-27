@@ -1,12 +1,13 @@
 {
   "set": {
-    "language": "Language",
+    "language": "Profile",
     "export": "Export",
     "from": "From",
     "to": "To",
     "dialect": "Format",
     "rfc": "CSV",
     "excel": "Excel",
-    "download": "Download"
+    "download": "Download",
+    "shortcuts": "Single-key shortcuts in Review"
   }
 }
