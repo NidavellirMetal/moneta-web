@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatMinor, formatMonth, formatRate } from "./format.ts";
+import { formatDay, formatMinor, formatMonth, formatRate } from "./format.ts";
 
 const NBSP = "\u00a0";
 
@@ -22,4 +22,12 @@ void test("en money uses a symbol prefix and groups from four digits", () => {
   assert.equal(formatMonth("2099-04", "pt-PT").includes("2099"), true);
   assert.equal(formatMonth("2099-13", "en"), "2099-13");
   assert.equal(formatMonth("nope", "en"), "nope");
+});
+
+void test("a day is short in a table and long in a heading", () => {
+  assert.equal(formatDay("2099-04-02", "pt-PT"), "02/04/2099");
+  assert.equal(formatDay("2099-04-02", "en"), "Apr 2, 2099");
+  assert.equal(formatDay("2099-04-02", "pt-PT", "long"), "2 de abril de 2099");
+  assert.equal(formatDay("2099-02", "en"), "2099-02");
+  assert.equal(formatDay("2099-13-41", "en"), "2099-13-41");
 });

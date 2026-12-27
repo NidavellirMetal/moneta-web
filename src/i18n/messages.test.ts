@@ -27,3 +27,8 @@ void test("a failure gives the advice to try again once, with or without a wait"
     assert.equal(errorText(instance, "locked"), instance.t("errors:locked"));
   }
 });
+
+void test("a name keeps its own characters inside a sentence", async () => {
+  const pt = await createI18n("pt-PT");
+  assert.ok(pt.t("kit.filter.remove", { label: "D'EXEMPLO & FILHOS 1/2" }).includes("D'EXEMPLO & FILHOS 1/2"));
+});

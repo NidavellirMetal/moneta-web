@@ -7,11 +7,15 @@ import { useAction, useLoad } from "./remote.ts";
 export interface Page<Row> {
   readonly rows: readonly Row[];
   readonly next: string | null;
+  /** What the list holds on every page, when the server counts it. */
+  readonly totals?: { readonly count: number; readonly totalMinor: number } | null;
 }
 
 export interface Pages<Row> {
   /** Every row that is loaded, or null before the first page. */
   readonly rows: readonly Row[] | null;
+  /** The first page as it was read. It is another object after each new read. */
+  readonly first: Page<Row> | null;
   /** Why the first page failed. */
   readonly failure: Failure | null;
   readonly reload: () => void;
@@ -25,6 +29,8 @@ export interface Pages<Row> {
   readonly added: number | null;
 }
 
+const LOST_CURSOR = "invalid_cursor";
+
 interface Tail<Row> {
   readonly first: Page<Row> | null;
   readonly pages: readonly Page<Row>[];
@@ -35,7 +41,8 @@ interface Tail<Row> {
  * A list that grows by one page at a time. A new `read` identity means new
  * filters, so wrap it in `useCallback`. The list ends when the server gives no
  * cursor, or one that was used before (APP-PAGE-001). A page that arrives for
- * earlier filters is dropped (APP-PAGE-003).
+ * earlier filters is dropped (APP-PAGE-003). A cursor that the server no longer
+ * accepts starts the list again at its first page.
  */
 export function usePages<Row>(read: (cursor: string | null) => Promise<Page<Row> | Failure>): Pages<Row> {
   const load = useLoad(useCallback(() => read(null), [read]));
@@ -48,16 +55,21 @@ export function usePages<Row>(read: (cursor: string | null) => Promise<Page<Row>
     if (next !== null) {
       action.run(() => read(next), (page) => {
         setHeld({ first, pages: [...tail.pages, page], used: [...tail.used, next] });
+      }, (failure) => {
+        if (failure.code === LOST_CURSOR) {
+          load.reload();
+        }
       });
     }
   };
   return {
     ...rowsOf(tail),
+    first,
     failure: load.failure,
     reload: load.reload,
     more,
     moreBusy: action.busy,
-    moreFailure: action.failure,
+    moreFailure: action.failure?.code === LOST_CURSOR ? null : action.failure,
     end: next === null,
   };
 }

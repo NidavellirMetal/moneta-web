@@ -389,3 +389,22 @@ void test("the last step forward keeps the focus where it was", async () => {
   assert.equal(byRole(view.host, "combobox", instance.t("kit.period.month")).querySelector("option:checked")?.textContent, "April");
   view.unmount();
 });
+
+void test("a cursor that the server no longer accepts starts the list again", async () => {
+  const instance = await createI18n("pt-PT");
+  const asked: (string | null)[] = [];
+  const read = (cursor: string | null) => {
+    asked.push(cursor);
+    return Promise.resolve(cursor === "c" ? refused(422, "invalid_cursor") : PAGES[cursor ?? ""] ?? refused(404, "not_found"));
+  };
+  const view = await renderWithLocale(<Paged read={read} />, "pt-PT");
+  await settle();
+  for (const loaded of [2, 1]) {
+    await click(byRole(view.host, "button", instance.t("kit.rows.more")));
+    await settle();
+    assert.equal(allByRole(view.host, "row").length - 2, loaded);
+  }
+  assert.deepEqual(asked, [null, "b", "c", null]);
+  assert.equal(byRole(view.host, "alert").textContent, "");
+  view.unmount();
+});
