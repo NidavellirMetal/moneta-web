@@ -283,7 +283,7 @@ void test("the parts of a line are edited in place, and the list follows with it
   await write(byRole(drawer, "combobox", view.t("txn.scope")), "s2");
   await click(byRole(drawer, "button", view.t("txn.save")));
   assert.equal(saved.length, 0);
-  await click(byRole(drawer, "button", view.t("txn.confirm_scope")));
+  await click(byRole(byRole(view.host, "dialog"), "button", view.t("txn.scope_confirm")));
   await settle();
   assert.equal(saved.length, 1);
   assert.deepEqual(asked.find((query) => query.linked === true), { limit: 200, from: "2099-04-02", to: "2099-04-04", linked: true });

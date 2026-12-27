@@ -1,12 +1,12 @@
-import { remainder, sameScopes, scopeSummary, signedLike, unappliedPercents, type SplitRow, type SplitState } from "./split.ts";
+import { openPercents, remainder, sameScopes, scopeSummary, signedLike, type SplitRow, type SplitState } from "./split.ts";
 import { partSource, type CodedChoice, type PartSource, type TagChoice } from "./txnRead.ts";
 
 /** One part the engine can store. */
 interface AllocationBody {
   readonly scope_code: string;
   readonly category_code: string;
-  readonly subcategory_code: null;
-  readonly beneficiary_id: null;
+  readonly subcategory_code: string | null;
+  readonly beneficiary_id: string | null;
   readonly tags: readonly string[];
   readonly amount_minor: number;
   readonly note: string | null;
@@ -20,68 +20,69 @@ interface AttestationBody {
   readonly total_minor: number;
 }
 
+/** The labels a part can have. A part holds ids, and the engine takes codes. */
+export interface PartLabels {
+  readonly scopes: readonly CodedChoice[];
+  readonly categories: readonly CodedChoice[];
+  readonly tags: readonly TagChoice[];
+  readonly subcategories: readonly CodedChoice[];
+  /** The categories whose subcategories were read. */
+  readonly known: ReadonlySet<string>;
+}
+
+/** The longest note of a part. */
+export const LONGEST_NOTE = 200;
+
 /** A replacement, or why it cannot be sent. */
 export type AllocationSave =
   | { readonly ok: true; readonly allocations: readonly AllocationBody[]; readonly attestation: AttestationBody | null }
-  | { readonly ok: false; readonly reason: "remainder" | "subcategory" | "catalog" | "sign" | "percent" };
+  | { readonly ok: false; readonly reason: "remainder" | "subcategory" | "label" | "tag" | "sign" | "percent" };
 
-/** Build a replacement. A subcategory id cannot be turned back into a code. */
-export function allocationSave(
-  state: SplitState,
-  original: readonly SplitRow[],
-  scopes: readonly CodedChoice[],
-  categories: readonly CodedChoice[],
-  tags: readonly TagChoice[],
-): AllocationSave {
-  if (state.rows.some((row) => row.subcategoryId !== null)) {
-    return { ok: false, reason: "subcategory" };
+type Refusal = (AllocationSave & { readonly ok: false })["reason"];
+
+/** Build a replacement. */
+export function allocationSave(state: SplitState, original: readonly SplitRow[], labels: PartLabels): AllocationSave {
+  const reason = refusalOf(state, labels);
+  if (reason !== null) {
+    return { ok: false, reason };
   }
-  if (state.rows.some((row) => !row.tagsKnown)) {
-    return { ok: false, reason: "catalog" };
+  const allocations = state.rows.flatMap((row) => bodyOf(row, labels) ?? []);
+  if (allocations.length !== state.rows.length) {
+    return { ok: false, reason: "label" };
   }
-  if (unappliedPercents(state)) {
-    return { ok: false, reason: "percent" };
-  }
-  if (remainder(state.total, state.rows.map((row) => row.amountMinor)) !== 0) {
-    return { ok: false, reason: "remainder" };
-  }
-  if (state.rows.some((row) => !signedLike(state.total, row.amountMinor))) {
-    return { ok: false, reason: "sign" };
-  }
-  const allocations = bodies(state.rows, scopes, categories, tags);
-  if (allocations === null) {
-    return { ok: false, reason: "catalog" };
-  }
-  const attestation = sameScopes(original, state.rows) ? null : attest(state);
-  return { ok: true, allocations, attestation };
+  return { ok: true, allocations, attestation: sameScopes(original, state.rows) ? null : attest(state) };
 }
 
-function bodies(
-  rows: readonly SplitRow[],
-  scopes: readonly CodedChoice[],
-  categories: readonly CodedChoice[],
-  tags: readonly TagChoice[],
-): readonly AllocationBody[] | null {
-  const built: AllocationBody[] = [];
-  for (const row of rows) {
-    const scope = codeOf(scopes, row.scopeId);
-    const category = codeOf(categories, row.categoryId);
-    const names = knownTags(row.tagNames, tags);
-    if (scope === null || category === null || names === null || row.note.length > 200) {
-      return null;
-    }
-    built.push({
-      scope_code: scope,
-      category_code: category,
-      subcategory_code: null,
-      beneficiary_id: null,
-      tags: names,
-      amount_minor: row.amountMinor,
-      note: row.note.length === 0 ? null : row.note,
-      source: partSource(row.source),
-    });
+function refusalOf(state: SplitState, labels: PartLabels): Refusal | null {
+  const { rows, total } = state;
+  const names = new Set(labels.tags.map((tag) => tag.name));
+  const refusals: readonly (readonly [boolean, Refusal])[] = [
+    [rows.some((row) => row.subcategoryId !== null && !labels.known.has(row.categoryId)), "subcategory"],
+    [rows.some((row) => !row.tagsKnown || row.tagNames.some((name) => !names.has(name))), "tag"],
+    [openPercents(state), "percent"],
+    [remainder(total, rows.map((row) => row.amountMinor)) !== 0, "remainder"],
+    [rows.some((row) => !signedLike(total, row.amountMinor)), "sign"],
+  ];
+  return refusals.find(([wrong]) => wrong)?.[1] ?? null;
+}
+
+function bodyOf(row: SplitRow, labels: PartLabels): AllocationBody | null {
+  const scope = codeOf(labels.scopes, row.scopeId);
+  const category = codeOf(labels.categories, row.categoryId);
+  const subcategory = row.subcategoryId === null ? null : codeOf(labels.subcategories, row.subcategoryId);
+  if (scope === null || category === null || (row.subcategoryId !== null && subcategory === null)) {
+    return null;
   }
-  return built;
+  return {
+    scope_code: scope,
+    category_code: category,
+    subcategory_code: subcategory,
+    beneficiary_id: row.beneficiaryId,
+    tags: row.tagNames,
+    amount_minor: row.amountMinor,
+    note: row.note === "" ? null : row.note,
+    source: partSource(row.source),
+  };
 }
 
 function attest(state: SplitState): AttestationBody {
@@ -103,14 +104,4 @@ function codeOf(choices: readonly CodedChoice[], id: string): string | null {
     return null;
   }
   return found.code;
-}
-
-function knownTags(names: readonly string[], tags: readonly TagChoice[]): readonly string[] | null {
-  const known = new Set(tags.map((tag) => tag.name));
-  for (const name of names) {
-    if (!known.has(name)) {
-      return null;
-    }
-  }
-  return names;
 }

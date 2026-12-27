@@ -226,6 +226,7 @@ export function splitFrom(detail: TxnDetail, tagNames: ReadonlyMap<string, strin
       scopeId: part.scopeId,
       categoryId: part.categoryId,
       subcategoryId: part.subcategoryId,
+      beneficiaryId: part.beneficiaryId,
       tagNames: namesFor(part.tagIds, tagNames).names,
       tagsKnown: namesFor(part.tagIds, tagNames).known,
       note: part.note,

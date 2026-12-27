@@ -5,18 +5,18 @@ import type { LedgerActions } from "../../api/ledger.ts";
 import type { RunActions } from "../../api/reclassify.ts";
 import { listHref, type LineFilter } from "../../domain/filters.ts";
 import { formatDay, formatInstant } from "../../domain/format.ts";
-import type { TxnCatalog, TxnDetail } from "../../domain/txnRead.ts";
+import { splitFrom, type TxnCatalog, type TxnDetail } from "../../domain/txnRead.ts";
 import { Button, ButtonLink } from "../kit/Button.tsx";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
 import { useToast } from "../kit/Toast.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useLoad } from "../remote.ts";
 import { Reloaded, Waiting } from "../Remote.tsx";
+import { SplitEditor } from "../SplitEditor.tsx";
 import { isKind, KINDS } from "./labels.ts";
 import { Links } from "./Links.tsx";
 import { Notes } from "./Notes.tsx";
 import { History, Parts } from "./Parts.tsx";
-import { SplitForm } from "./SplitForm.tsx";
 import { useSubcategories } from "./useSubcategories.ts";
 import { Why } from "./Why.tsx";
 
@@ -94,9 +94,11 @@ function Sections({ line, editing, onEditing, onSaved, onLinked, ...props }: Lin
       <Summary line={line} catalog={catalog} me={me} />
       <h3>{t("txn.section_parts")}</h3>
       {editing ? (
-        <SplitForm
-          line={line}
+        <SplitEditor
+          start={splitFrom(line, new Map(catalog.tags.map((tag) => [tag.id, tag.name])))}
+          fees={line.links.filter((link) => link.linkType === "fx_fee" && link.toId === line.id).length}
           catalog={catalog}
+          actions={actions}
           onSave={(body) => actions.save(line.id, body)}
           onSaved={(next) => {
             onSaved(next);

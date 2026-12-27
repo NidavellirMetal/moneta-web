@@ -24,6 +24,11 @@ export function isKind(value: string): value is keyof typeof KINDS {
   return Object.hasOwn(KINDS, value);
 }
 
+/** The labels a person can choose: the active ones, and the one that is already there. */
+export function offered<Label extends CodedChoice>(choices: readonly Label[], current: string | null, by: "id" | "code" = "id"): readonly Label[] {
+  return choices.filter((choice) => choice.active !== false || choice[by] === current);
+}
+
 /** The name of a label by its id. An id that is not in the list stays as it is. */
 export function choiceName(choices: readonly CodedChoice[], id: string, locale: Locale): string {
   const found = choices.find((choice) => choice.id === id);

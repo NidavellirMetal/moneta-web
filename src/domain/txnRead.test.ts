@@ -152,6 +152,7 @@ function state(): SplitState {
       scopeId: "s1",
       categoryId: "c1",
       subcategoryId: null,
+      beneficiaryId: null,
       tagNames: ["viagemteste"],
       tagsKnown: true,
       note: "Nota teste",
@@ -164,6 +165,7 @@ function state(): SplitState {
 const scopes = [{ id: "s1", code: "conjunta", label: { pt: "Conjunta", en: "Joint" } }];
 const categories = [{ id: "c1", code: "varias", label: { pt: "Várias", en: "" } }];
 const tags = [{ id: "t1", name: "viagemteste" }];
+const LABELS = { scopes, categories, tags, subcategories: [{ id: "u1", code: "farmacia", label: { pt: "Farmácia", en: "" } }], known: new Set(["c1"]) };
 
 function outcome(save: AllocationSave): string {
   return save.ok ? "ok" : save.reason;
@@ -171,7 +173,7 @@ function outcome(save: AllocationSave): string {
 
 void test("a matching split is saved without an attestation", () => {
   const base = state();
-  const saved = allocationSave(base, base.rows, scopes, categories, tags);
+  const saved = allocationSave(base, base.rows, LABELS);
   assert.equal(outcome(saved), "ok");
   if (saved.ok) {
     assert.equal(saved.attestation, null);
@@ -180,24 +182,34 @@ void test("a matching split is saved without an attestation", () => {
   }
 });
 
+void test("a part keeps its subcategory and its person", () => {
+  const base = state();
+  const row = { ...at(base.rows), subcategoryId: "u1", beneficiaryId: "m1", note: "" };
+  const saved = allocationSave({ ...base, rows: [row] }, base.rows, LABELS);
+  assert.ok(saved.ok);
+  assert.deepEqual(saved.allocations, [{
+    scope_code: "conjunta", category_code: "varias", subcategory_code: "farmacia", beneficiary_id: "m1",
+    tags: ["viagemteste"], amount_minor: -1000, note: null, source: "rule",
+  }]);
+});
+
 void test("a save is refused when the parts cannot be replaced", () => {
   const base = state();
   const seed = at(base.rows);
-  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, subcategoryId: "sub" }] }, base.rows, scopes, categories, tags)), "subcategory");
-  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, amountMinor: -400 }] }, base.rows, scopes, categories, tags)), "remainder");
+  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, subcategoryId: "u1" }] }, base.rows, { ...LABELS, known: new Set<string>() })), "subcategory");
+  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, amountMinor: -400 }] }, base.rows, LABELS)), "remainder");
   assert.equal(outcome(allocationSave(
     { ...base, rows: [{ ...seed, amountMinor: 1000 }, { ...seed, key: "part-2", amountMinor: -2000 }] },
     base.rows,
-    scopes,
-    categories,
-    tags,
+    LABELS,
   )), "sign");
-  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, tagsKnown: false }] }, base.rows, scopes, categories, tags)), "catalog");
-  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, scopeId: "missing", note: "" }] }, base.rows, scopes, categories, tags)), "catalog");
-  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, tagNames: ["missing"] }] }, base.rows, scopes, categories, tags)), "catalog");
-  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, note: "x".repeat(201) }] }, base.rows, scopes, categories, tags)), "catalog");
+  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, tagsKnown: false }] }, base.rows, LABELS)), "tag");
+  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, scopeId: "missing", note: "" }] }, base.rows, LABELS)), "label");
+  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, tagNames: ["missing"] }] }, base.rows, LABELS)), "tag");
+  assert.equal(outcome(allocationSave({ ...base, rows: [{ ...seed, subcategoryId: "gone" }] }, base.rows, LABELS)), "label");
+  assert.equal(outcome(allocationSave({ ...base, mode: "percent" }, base.rows, LABELS)), "percent");
   const empty = [{ id: "c1", code: "", label: { pt: "Várias", en: "" } }];
-  assert.equal(outcome(allocationSave(base, base.rows, scopes, empty, tags)), "catalog");
+  assert.equal(outcome(allocationSave(base, base.rows, { ...LABELS, categories: empty })), "label");
 });
 
 void test("a scope move sends an attestation", () => {
@@ -206,9 +218,7 @@ void test("a scope move sends an attestation", () => {
   const moved = allocationSave(
     { ...base, rows: [{ ...seed, scopeId: "s2" }] },
     base.rows,
-    [...scopes, { id: "s2", code: "pessoal", label: { pt: "Pessoal", en: "Personal" } }],
-    categories,
-    tags,
+    { ...LABELS, scopes: [...scopes, { id: "s2", code: "pessoal", label: { pt: "Pessoal", en: "Personal" } }] },
   );
   assert.equal(outcome(moved), "ok");
   if (moved.ok && moved.attestation !== null) {

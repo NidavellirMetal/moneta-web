@@ -90,6 +90,7 @@ export function splitOf(card: ReviewCard): SplitState {
       scopeId: part.scopeCode,
       categoryId: part.categoryCode,
       subcategoryId: part.subcategoryCode,
+      beneficiaryId: part.beneficiaryId,
       tagNames: part.tags,
       tagsKnown: true,
       note: part.note ?? "",

@@ -5,6 +5,8 @@ export interface SplitRow {
   readonly scopeId: string;
   readonly categoryId: string;
   readonly subcategoryId: string | null;
+  /** The person the part is for. */
+  readonly beneficiaryId: string | null;
   readonly tagNames: readonly string[];
   readonly tagsKnown: boolean;
   readonly note: string;
@@ -17,21 +19,33 @@ export interface SplitState {
   readonly total: number;
   readonly rows: readonly SplitRow[];
   readonly nextKey: number;
+  /** In percents, a complete set of percents gives the amounts. */
   readonly mode: "amount" | "percent";
 }
 
-/** What the editor can do. Saving stays outside this reducer. */
-export type SplitEvent =
+/** The most parts that the engine takes. */
+export const MOST_PARTS = 20;
+
+/** What a person can change on one part. */
+type RowEdit =
   | { readonly type: "amount"; readonly key: string; readonly amountMinor: number }
   | { readonly type: "scope"; readonly key: string; readonly scopeId: string }
   | { readonly type: "category"; readonly key: string; readonly categoryId: string }
+  | { readonly type: "subcategory"; readonly key: string; readonly subcategoryId: string | null }
+  | { readonly type: "beneficiary"; readonly key: string; readonly beneficiaryId: string | null }
+  | { readonly type: "tags"; readonly key: string; readonly tagNames: readonly string[] }
   | { readonly type: "note"; readonly key: string; readonly note: string }
-  | { readonly type: "percent"; readonly key: string; readonly percent: number }
+  | { readonly type: "percent"; readonly key: string; readonly percent: number };
+
+/** What the editor can do. Saving stays outside this reducer. */
+export type SplitEvent =
+  | RowEdit
   | { readonly type: "add" }
   | { readonly type: "remove"; readonly key: string }
   | { readonly type: "equal" }
-  | { readonly type: "percentMode" }
-  | { readonly type: "applyPercent" };
+  | { readonly type: "mode"; readonly mode: SplitState["mode"] }
+  /** Other parts in place of these, such as those of a template. */
+  | { readonly type: "parts"; readonly rows: readonly Omit<SplitRow, "key" | "percent">[] };
 
 export interface ScopeTotal {
   readonly scopeId: string;
@@ -141,31 +155,38 @@ export function scopeSummary(
 
 /** Apply one editor event. */
 export function reduceSplit(state: SplitState, event: SplitEvent): SplitState {
-  if (event.type === "add") {
-    return addRow(state);
+  switch (event.type) {
+    case "add":
+      return addRow(state);
+    case "remove":
+      return removeRow(state, event.key);
+    case "equal":
+      return { ...withAmounts(state, equalShares(state.total, state.rows.length)), mode: "amount" };
+    case "mode":
+      return event.mode === "amount" ? { ...state, mode: "amount" } : withPercents(state);
+    case "parts":
+      return replaceRows(state, event.rows);
+    case "percent":
+      return applyPercents(editRow(state, event));
+    default:
+      return editRow(state, event);
   }
-  if (event.type === "remove") {
-    return removeRow(state, event.key);
-  }
-  if (event.type === "equal") {
-    return withAmounts(state, equalShares(state.total, state.rows.length));
-  }
-  if (event.type === "percentMode") {
-    return { ...state, mode: "percent", rows: withPercents(state.rows, equalShares(100, state.rows.length)) };
-  }
-  if (event.type === "applyPercent") {
-    return applyPercent(state);
-  }
-  return editRow(state, event);
 }
 
-/** True when the percents on screen are not what the amounts would save. */
-export function unappliedPercents(state: SplitState): boolean {
-  if (state.mode !== "percent") {
-    return false;
+/** True when the percents do not add up, so the amounts are not theirs. */
+export function openPercents(state: SplitState): boolean {
+  return state.mode === "percent" && sum(state.rows.map((row) => row.percent)) !== 100;
+}
+
+/** Whole percents that say how the total is split now. They add up to 100. */
+function percentsOf(total: number, amounts: readonly number[]): readonly number[] {
+  if (total === 0) {
+    return equalShares(100, amounts.length);
   }
-  const shares = percentShares(state.total, state.rows.map((row) => row.percent));
-  return shares === null || state.rows.some((row, index) => row.amountMinor !== shares[index]);
+  const base = amounts.map((amount) => Math.trunc((amount * 100) / total));
+  const order = amounts.map((amount, index) => ({ index, rest: Math.abs((amount * 100) % total) }));
+  order.sort((left, right) => right.rest - left.rest || left.index - right.index);
+  return spreadRemainder([...base], order, 100 - sum(base));
 }
 
 /** A part keeps the line's sign, or it is zero. */
@@ -179,26 +200,30 @@ export function signedLike(total: number, amount: number): boolean {
   return (amount > 0) === (total > 0);
 }
 
-function applyPercent(state: SplitState): SplitState {
+/** The amounts follow the percents once these add up. */
+function applyPercents(state: SplitState): SplitState {
   const shares = percentShares(state.total, state.rows.map((row) => row.percent));
-  if (shares === null) {
-    return state;
-  }
-  return withAmounts(state, shares);
+  return shares === null ? state : withAmounts(state, shares);
 }
 
+/** A new part has the labels of the first one, and takes what is left of the line. */
 function addRow(state: SplitState): SplitState {
+  if (state.rows.length >= MOST_PARTS) {
+    return state;
+  }
   const seed = state.rows[0];
+  const left = remainder(state.total, state.rows.map((row) => row.amountMinor));
   const row: SplitRow = {
     key: `p${String(state.nextKey)}`,
-    amountMinor: 0,
+    amountMinor: signedLike(state.total, left) ? left : 0,
     scopeId: seed?.scopeId ?? "",
     categoryId: seed?.categoryId ?? "",
     subcategoryId: null,
+    beneficiaryId: null,
     tagNames: [],
     tagsKnown: true,
     note: "",
-    source: "manual",
+    source: MANUAL,
     percent: 0,
   };
   return { ...state, rows: [...state.rows, row], nextKey: state.nextKey + 1 };
@@ -208,45 +233,54 @@ function removeRow(state: SplitState, key: string): SplitState {
   if (state.rows.length <= 1) {
     return state;
   }
-  return { ...state, rows: state.rows.filter((row) => row.key !== key) };
+  return applyPercentsIn({ ...state, rows: state.rows.filter((row) => row.key !== key) });
 }
 
-function withAmounts(state: SplitState, shares: readonly number[]): SplitState {
+function applyPercentsIn(state: SplitState): SplitState {
+  return state.mode === "percent" ? applyPercents(state) : state;
+}
+
+function replaceRows(state: SplitState, rows: readonly Omit<SplitRow, "key" | "percent">[]): SplitState {
   return {
     ...state,
     mode: "amount",
-    rows: state.rows.map((row, index) => ({ ...row, amountMinor: shares[index] ?? row.amountMinor })),
+    nextKey: state.nextKey + rows.length,
+    rows: rows.map((row, index) => ({ ...row, key: `p${String(state.nextKey + index)}`, percent: 0 })),
   };
 }
 
-function withPercents(rows: readonly SplitRow[], percents: readonly number[]): readonly SplitRow[] {
-  return rows.map((row, index) => ({ ...row, percent: percents[index] ?? 0 }));
+function withAmounts(state: SplitState, shares: readonly number[]): SplitState {
+  return { ...state, rows: state.rows.map((row, index) => withAmount(row, shares[index] ?? row.amountMinor)) };
 }
 
-function editRow(state: SplitState, event: Exclude<SplitEvent, { type: "add" | "remove" | "equal" | "percentMode" | "applyPercent" }>): SplitState {
-  return {
-    ...state,
-    rows: state.rows.map((row) => (row.key === event.key ? applyEdit(row, event) : row)),
-  };
+function withAmount(row: SplitRow, amountMinor: number): SplitRow {
+  return row.amountMinor === amountMinor ? row : { ...row, amountMinor, source: MANUAL };
 }
 
-function applyEdit(
-  row: SplitRow,
-  event: Exclude<SplitEvent, { type: "add" | "remove" | "equal" | "percentMode" | "applyPercent" }>,
-): SplitRow {
+function withPercents(state: SplitState): SplitState {
+  const percents = percentsOf(state.total, state.rows.map((row) => row.amountMinor));
+  return { ...state, mode: "percent", rows: state.rows.map((row, index) => ({ ...row, percent: percents[index] ?? 0 })) };
+}
+
+function editRow(state: SplitState, event: RowEdit): SplitState {
+  return { ...state, rows: state.rows.map((row) => (row.key === event.key ? applyEdit(row, event) : row)) };
+}
+
+/** A person chose it. A later run of the rules leaves such a part alone. */
+const MANUAL = "manual";
+
+function applyEdit(row: SplitRow, event: RowEdit): SplitRow {
   if (event.type === "amount") {
-    return { ...row, amountMinor: event.amountMinor };
+    return withAmount(row, event.amountMinor);
   }
-  if (event.type === "scope") {
-    return { ...row, scopeId: event.scopeId };
-  }
-  if (event.type === "category") {
-    return { ...row, categoryId: event.categoryId };
-  }
-  if (event.type === "note") {
-    return { ...row, note: event.note };
-  }
-  return { ...row, percent: event.percent };
+  const { type, ...patch } = event;
+  return {
+    ...row,
+    ...patch,
+    ...(type === "category" ? { subcategoryId: null } : {}),
+    ...(type === "tags" ? { tagsKnown: true } : {}),
+    source: type === "note" || type === "percent" ? row.source : MANUAL,
+  };
 }
 
 function scopeKey(rows: readonly { readonly scopeId: string; readonly amountMinor: number }[]): string {
