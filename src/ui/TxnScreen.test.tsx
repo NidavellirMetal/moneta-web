@@ -35,6 +35,11 @@ const page: TxnPage = {
     amountMinor: -1000,
     currency: "EUR",
     confirmedAt: "2024-01-03T00:00:00",
+    description: "COMPRA LOJA CASA",
+    confirmedBy: "user-1",
+    notes: "",
+    linked: false,
+    allocations: [],
   }],
   nextCursor: null,
 };
@@ -52,18 +57,21 @@ function detail(subcategoryId: string | null = null): TxnDetail {
     bookingDate: "2024-01-02",
     description: "COMPRA LOJA CASA",
     confirmedBy: "user-1",
+    notes: "",
+    linked: true,
     allocations: [{
       id: "part-1",
       amountMinor: -1000,
       scopeId: "s1",
       categoryId: "c1",
       subcategoryId,
+      beneficiaryId: null,
       note: "",
       source: "rule",
       tagIds: [],
     }],
-    links: [{ id: "link-1", linkType: "fx_fee" }],
-    audit: [{ id: "1", at: "2024-01-03T00:00:00", action: "confirm" }],
+    links: [{ id: "link-1", linkType: "fx_fee", fromId: "line-9", toId: "line-1" }],
+    audit: [{ id: "1", at: "2024-01-03T00:00:00", action: "confirm", userId: "user-1" }],
   };
 }
 

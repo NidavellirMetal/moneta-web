@@ -66,6 +66,8 @@ const registeredLine = {
   bookingDate: "2024-01-01",
   description: "COMPRA LOJA CASA",
   confirmedBy: "u1",
+  notes: "",
+  linked: false,
   allocations: [],
   links: [],
   audit: [],

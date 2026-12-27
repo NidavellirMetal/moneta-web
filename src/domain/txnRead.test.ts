@@ -28,8 +28,8 @@ const line = {
     source: "rule",
     tags: ["t1"],
   }],
-  links: [{ id: "link-1", link_type: "fx_fee" }],
-  audit: [{ id: 1, at: "2024-01-03T00:00:00", action: "confirm" }],
+  links: [{ id: "link-1", link_type: "fx_fee", from_txn_id: "line-9", to_txn_id: "line-1" }],
+  audit: [{ id: 1, at: "2024-01-03T00:00:00", action: "confirm", user_id: "user-1" }],
 };
 
 function opened(value: unknown): TxnDetail {
@@ -45,8 +45,34 @@ function at<T>(items: readonly T[]): T {
 }
 
 void test("a page keeps rows that have an id", () => {
-  const page = readTxnPage({ items: [line, { name: "skip" }, "nope"], next_cursor: "" });
+  const page = readTxnPage({ items: [{ ...line, linked: true, notes: "Nota teste" }, { name: "skip" }, "nope"], next_cursor: "" });
   assert.equal(page.items.length, 1);
+  assert.deepEqual({ ...at(page.items), allocations: at(page.items).allocations.length }, {
+    id: "line-1",
+    accountId: "acc",
+    valueDate: "2024-01-02",
+    description: "COMPRA LOJA CASA",
+    merchantKey: "LOJA CASA",
+    txnType: "expense",
+    amountMinor: -1000,
+    currency: "EUR",
+    confirmedAt: "2024-01-03T00:00:00",
+    confirmedBy: "user-1",
+    notes: "Nota teste",
+    linked: true,
+    allocations: 1,
+  });
+  assert.deepEqual(at(at(page.items).allocations), {
+    id: "part-1",
+    amountMinor: -1000,
+    scopeId: "s1",
+    categoryId: "c1",
+    subcategoryId: null,
+    beneficiaryId: null,
+    note: "",
+    source: "rule",
+    tagIds: ["t1"],
+  });
   assert.equal(at(page.items).merchantKey, "LOJA CASA");
   assert.equal(page.nextCursor, null);
   assert.equal(readTxnPage({ items: [line], next_cursor: "cursor-1" }).nextCursor, "cursor-1");
@@ -56,8 +82,8 @@ void test("a page keeps rows that have an id", () => {
 void test("a detail drops a missing id and keeps a partial part", () => {
   const detail = opened(line);
   assert.equal(detail.description, "COMPRA LOJA CASA");
-  assert.equal(at(detail.links).linkType, "fx_fee");
-  assert.equal(at(detail.audit).action, "confirm");
+  assert.deepEqual(at(detail.links), { id: "link-1", linkType: "fx_fee", fromId: "line-9", toId: "line-1" });
+  assert.deepEqual(at(detail.audit), { id: "1", at: "2024-01-03T00:00:00", action: "confirm", userId: "user-1" });
   assert.equal(at(detail.allocations).subcategoryId, null);
   assert.equal(readTxnDetail(null), null);
   assert.equal(readTxnDetail({ id: "" }), null);
@@ -88,7 +114,9 @@ void test("labels fall back and unknown tags block a round trip", () => {
     { items: [{ id: "s1", code: "conjunta", label: { "pt-PT": "Conjunta", en: "Joint" } }] },
     { items: [{ id: "c1", code: "varias", label: { "pt-PT": "Várias" } }] },
     { items: [{ id: "t1", name: "viagemteste" }, { name: "skip" }] },
+    { items: [{ id: "m1", display_name: "Pessoa Teste" }] },
   );
+  assert.deepEqual(catalog.members, [{ id: "m1", name: "Pessoa Teste" }]);
   assert.equal(labelText(at(catalog.scopes).label, "en"), "Joint");
   assert.equal(labelText(at(catalog.categories).label, "en"), "Várias");
   assert.equal(labelText({ pt: "Conjunta", en: "" }, "pt-PT"), "Conjunta");
