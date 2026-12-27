@@ -22,7 +22,7 @@ void test("accept, dismiss, lint, and a document round trip", async () => {
   const api = benchActions(client(200, { status: "dismissed", job_id: "j1", id: "a1", pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 1, is_regex: false }));
   const draft = { match: { all: [] }, action: { type: "classify", category_code: "varias" } };
   const accepted = await benchActions(client(200, draft)).accept("s1");
-  assert.ok("draft" in accepted);
+  assert.deepEqual(accepted, { draft: { ...draft, suggestion_id: "s1" } });
   const dismissed = await api.dismiss("s1", true);
   assert.deepEqual(dismissed, { status: "dismissed" });
   const blank = await benchActions(client(200, {})).dismiss("s1", false);

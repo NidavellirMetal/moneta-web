@@ -60,6 +60,8 @@ void test("create omits an empty group and patch sends the version", async () =>
   const created = await createRule(client(200, { id: "r1", version: 1 }, seen), save);
   assert.deepEqual(created, { id: "r1", version: 1 });
   assert.equal(hasGroup(seen[0]?.body), false);
+  await createRule(client(200, { id: "r1", version: 1 }, seen), { ...save, suggestionId: "s1" });
+  assert.deepEqual(seen.map(({ body }) => (body as { suggestion_id: unknown }).suggestion_id), [null, "s1"]);
   const patched = await saveRule(client(200, { id: "r1", version: 3 }, []), { ...save, groupId: "g1", description: "Nota teste", note: "Nota teste" });
   assert.deepEqual(patched, { id: "r1", version: 3 });
   const conflict = await saveRule(client(412, { code: "rule_version_conflict", rule: { id: "r1", version: 4 } }, []), save);

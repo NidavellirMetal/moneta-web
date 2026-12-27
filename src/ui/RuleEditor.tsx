@@ -564,6 +564,7 @@ function saveBody(draft: Draft, match: Record<string, unknown>, action: Record<s
     action,
     version: draft.version,
     ruleId: draft.ruleId,
+    suggestionId: draft.suggestionId,
   };
 }
 

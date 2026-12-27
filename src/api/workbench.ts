@@ -95,9 +95,10 @@ async function collect<T>(
   return { items, complete };
 }
 
+/** Draft the rule of a suggestion. The suggestion stays open until the rule is saved with its id. */
 async function acceptSuggestion(api: Client<paths>, id: string): Promise<{ readonly draft: unknown } | Failure> {
   const sent = await outcome(api.POST("/api/v1/rule-suggestions/{suggestion_id}:accept", { params: { path: { suggestion_id: id } } }));
-  return sent.kind === "ok" ? { draft: sent.data } : sent;
+  return sent.kind === "ok" ? { draft: { ...sent.data, suggestion_id: id } } : sent;
 }
 
 async function dismissSuggestion(api: Client<paths>, id: string, snooze: boolean): Promise<{ readonly status: string } | Failure> {

@@ -61,6 +61,8 @@ export interface Draft {
   readonly note: string;
   readonly version: number | null;
   readonly ruleId: string | null;
+  /** The suggestion that a new rule answers. Saving the rule accepts it. */
+  readonly suggestionId: string | null;
   readonly locked: boolean;
   readonly root: Group;
   readonly action: Action;
@@ -88,6 +90,7 @@ export function blankDraft(): Draft {
     note: "",
     version: null,
     ruleId: null,
+    suggestionId: null,
     locked: false,
     root: group("root", "all", [leaf("leaf", "description", "contains", "")]),
     action: { type: "classify", scope: "", category: "", tags: "" },
@@ -188,7 +191,7 @@ export function draftFromProposal(value: unknown): Draft | null {
   if (root === null || action === null) {
     return null;
   }
-  return { ...blankDraft(), root, action };
+  return { ...blankDraft(), root, action, suggestionId: typeof body.suggestion_id === "string" ? body.suggestion_id : null };
 }
 
 /** Read a stored rule. An unreadable tree is locked so a save cannot replace it. */
@@ -229,6 +232,7 @@ function storedDraft(body: Record<string, unknown>, version: number): Draft {
     note: "",
     version,
     ruleId: id,
+    suggestionId: null,
     locked: parsed === null || action === null,
     root: parsed ?? blankDraft().root,
     action: action ?? { type: "classify", scope: "", category: "", tags: "" },
