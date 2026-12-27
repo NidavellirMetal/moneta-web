@@ -46,6 +46,14 @@ function Selecting() {
   return <DataTable caption={TITLE} columns={COLUMNS} rows={ROWS} rowId={idOf} selection={{ selected, onChange: setSelected, label: idOf }} />;
 }
 
+function Grouped() {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <DataTable caption={TITLE} columns={COLUMNS} rows={ROWS} rowId={idOf} groupBy={(row) => row.day}
+      selection={{ selected, onChange: setSelected, label: idOf, can: (row) => row.id !== "CAFE MODELO" }} />
+  );
+}
+
 function boxes(host: ParentNode): readonly HTMLInputElement[] {
   return allByRole(host, "checkbox").filter((box) => box instanceof HTMLInputElement);
 }
@@ -104,6 +112,24 @@ void test("rows are selected one by one, as a range, and all at once", async () 
   assert.equal(all.indeterminate, false);
   await click(all);
   assert.deepEqual(checked(view.host), []);
+  view.unmount();
+});
+
+void test("a group is selected as a whole, and a line that may not be selected has no box", async () => {
+  const instance = await createI18n("pt-PT");
+  const view = await renderWithLocale(<Grouped />, "pt-PT");
+  const first = byRole(view.host, "checkbox", instance.t("kit.rows.group", { label: "28/11" }));
+  const other = byRole(view.host, "checkbox", "MERCADO EXEMPLO");
+  assert.equal(allByRole(view.host, "checkbox", "CAFE MODELO").length, 0);
+  await click(other);
+  await click(first);
+  assert.deepEqual(boxes(view.host).map((box) => box.checked), [true, true, true, true, true]);
+  await click(first);
+  assert.deepEqual(checked(view.host).includes("MERCADO EXEMPLO"), true);
+  assert.equal(checked(view.host).includes("LOJA TESTE"), false);
+  const all = byRole(view.host, "checkbox", instance.t("kit.rows.all"));
+  await click(all);
+  assert.equal(checked(view.host).includes("LOJA TESTE"), true);
   view.unmount();
 });
 

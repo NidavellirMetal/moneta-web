@@ -40,7 +40,8 @@
       "more": "Carregar mais",
       "loaded": "{{count}} carregados",
       "end": "Fim da lista",
-      "all": "Selecionar todas as linhas carregadas"
+      "all": "Selecionar todas as linhas carregadas",
+      "group": "Selecionar o grupo {{label}}"
     },
     "filter": {
       "title": "Filtros",
