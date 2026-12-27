@@ -1262,6 +1262,7 @@
 
 @layer components {
   .review-card,
+  .review-duplicate,
   .review-split {
     display: grid;
     gap: var(--space-3);

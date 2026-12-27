@@ -35,8 +35,10 @@ export function Duplicate({ card, id, original, onSame, onTwo }: {
       <p>{t("review.duplicate")}</p>
       <Alert testId={ERROR} retryTestId={RETRY} failure={load.failure} onRetry={load.reload} />
       {load.value === null ? null : <Sides card={card} registered={load.value} />}
-      <Button testId={SAME} onClick={onSame}>{t("review.same")}</Button>
-      <Button testId={TWO} onClick={onTwo}>{t("review.two")}</Button>
+      <div className="review-actions">
+        <Button testId={SAME} onClick={onSame}>{t("review.same")}</Button>
+        <Button testId={TWO} onClick={onTwo}>{t("review.two")}</Button>
+      </div>
     </div>
   );
 }

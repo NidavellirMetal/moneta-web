@@ -97,7 +97,7 @@
     "only_source": "Only the source of the proposal changed.",
     "already_decided": "Already decided by someone else.",
     "registered_count": "{{count}} registered.",
-    "attest_fees": "Includes {{count}} fees of purchases.",
+    "attest_fees": "Fees of purchases included: {{count}}.",
     "attest_split": "Split lines, counted in two scopes: {{count}}.",
     "attest_final": "A registered line can only be changed, or the whole import reverted.",
     "rule_offer": "You changed {{merchant}} to {{labels}} 2 times. Create a rule?",

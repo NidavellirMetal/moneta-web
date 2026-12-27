@@ -85,6 +85,21 @@ void test("confirm waits for a hash, a scope, and a matching sum", () => {
   assert.equal(reviewBatch("/review"), "");
 });
 
+void test("a line whose owner the engine does not know waits for a choice", () => {
+  const [open] = readReviewPage({
+    items: [{
+      id: "line",
+      proposal_hash: hash,
+      parsed: { description: "LOJA TESTE", value_date: "2024-01-02", amount_minor: -1000, currency: "EUR" },
+      proposal: { allocations: [{ scope_code: null, category_code: "varias", amount_minor: -1000, source: "history", tags: [] }] },
+    }],
+  });
+  assert.ok(open !== undefined);
+  assert.equal(open.parts[0]?.scopeCode, "");
+  assert.equal(canConfirm(open), false);
+  assert.deepEqual(withGroupLabel([open], open, 0, "scopeCode", "pessoal").map(canConfirm), [true]);
+});
+
 void test("a page keeps rows with an id and a changed proposal replaces the parts", () => {
   const page = readReviewPage({
     items: [{
