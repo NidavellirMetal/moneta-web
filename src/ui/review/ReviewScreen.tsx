@@ -171,6 +171,7 @@ function List({ tab, batch, queue, catalog, actions, writing, reading, offers, e
       onRegistered={onRegistered}
       below={<RuleOffer offers={offers} actions={actions} catalog={catalog} onSaved={queue.reload} onNavigate={onNavigate} />}
       onUndo={onUndo}
+      onNavigate={onNavigate}
     />
   );
 }

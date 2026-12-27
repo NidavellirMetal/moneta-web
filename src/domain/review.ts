@@ -1,3 +1,4 @@
+import { readWhy, type ProposalWhy } from "./reviewWhy.ts";
 import { ratioShares } from "./split.ts";
 import { labelText, partSource, type CodedChoice, type PartSource } from "./txnRead.ts";
 
@@ -33,6 +34,12 @@ export interface ReviewCard {
   readonly skipReason?: string;
   /** The purchase whose labels this fee takes. Absent when a person gave the fee its own. */
   readonly followsId?: string | undefined;
+  /** The import that brought the line. */
+  readonly batchId?: string;
+  /** Lines of this merchant are often split. */
+  readonly splitHint?: boolean;
+  /** Null once the engine sent another proposal without saying why. */
+  readonly why?: ProposalWhy | null;
 }
 
 const HASH = 64;
@@ -193,6 +200,7 @@ export function applyProposal(card: ReviewCard, proposal: unknown): ReviewCard |
   return {
     ...card,
     ...proposed(body),
+    why: null,
     hash: text(body.hash),
     band: bandOf(body.band).length === 0 ? card.band : bandOf(body.band),
   };
@@ -208,11 +216,12 @@ export function proposalOf(value: unknown): unknown {
 }
 
 /** What a proposal says of its line, wherever it came from. */
-function proposed(proposal: Record<string, unknown>): Pick<ReviewCard, "defaultScope" | "duplicateOf" | "parts"> {
+function proposed(proposal: Record<string, unknown>): Pick<ReviewCard, "defaultScope" | "duplicateOf" | "parts" | "splitHint"> {
   return {
     defaultScope: proposal.default_scope === true,
     duplicateOf: text(proposal.possible_duplicate_of) || null,
     parts: readParts(proposal.allocations),
+    splitHint: proposal.needs_split_hint === true,
   };
 }
 
@@ -252,6 +261,8 @@ function readCard(value: unknown, status: string): ReviewCard | null {
     hash: text(body.proposal_hash),
     band: bandOf(body.confidence_band),
     skipReason: text(body.skip_reason),
+    batchId: text(body.batch_id),
+    why: readWhy(body.explanation),
     followsId: body.edited === true ? undefined : purchaseOf(proposal),
   };
 }

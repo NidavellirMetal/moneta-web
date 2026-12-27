@@ -29,7 +29,7 @@ export interface Marked {
 }
 
 /** One list of lines that wait, as a table or one card at a time. */
-export function Pending({ tab, list, desk, catalog, marked, decided, below, onPutAside, onConfirmed, onRegistered, onUndo }: {
+export function Pending({ tab, list, desk, catalog, marked, decided, below, onPutAside, onConfirmed, onRegistered, onUndo, onNavigate }: {
   readonly tab: Exclude<Tab, "aside">;
   readonly list: QueueList;
   readonly desk: Desk;
@@ -44,6 +44,7 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
   readonly below: ReactNode;
   /** Restore what was last put aside. */
   readonly onUndo: () => void;
+  readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
   const wide = useMedia(WIDE);
@@ -89,7 +90,7 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
               card={card}
               members={list.cards.filter((item) => item.groupId !== null && item.groupId === card.groupId)}
               catalog={catalog}
-              original={desk.actions.original}
+              actions={desk.actions}
               index={place + 1}
               total={groups.length}
               present={groups.map((item) => item.id)}
@@ -105,6 +106,7 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
               onConfirm={() => { confirmOne(desk, card, (txnIds) => { onConfirmed(card, txnIds); }); }}
               onSkip={(reason) => { onPutAside(card, reason); }}
               onUndo={onUndo}
+              onNavigate={onNavigate}
             />
             {below}
           </div>

@@ -81,6 +81,16 @@ void test("the lines put aside are the skipped ones, and a refusal is returned",
 void test("the catalog is the scopes and the categories, and a restore reopens the row", async () => {
   const catalog = await loadCatalog(client(200, { items: [{ id: "s1", code: "conjunta", label: { pt: "Conjunta", en: "Joint" } }] }));
   assert.equal("scopes" in catalog ? catalog.scopes[0]?.code : "", "conjunta");
+  const paged = await loadCatalog(fakeApi((request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    if (!pathname.endsWith("/imports")) {
+      return answer(200, { items: [] });
+    }
+    return searchParams.get("cursor") === "n1"
+      ? answer(200, { items: [{ id: "b2", account_name: "Cartão Teste" }], next_cursor: "n1" })
+      : answer(200, { items: [{ id: "b1", account_name: "Conta Casa" }], next_cursor: "n1" });
+  }));
+  assert.deepEqual("accounts" in paged ? [...paged.accounts] : [], [["b1", "Conta Casa"], ["b2", "Cartão Teste"]]);
   const failed = await loadCatalog(client(401, { code: "unauthenticated" }));
   assert.equal("code" in failed ? failed.code : "", "unauthenticated");
   const seen: Seen[] = [];

@@ -15,8 +15,9 @@ import {
   type ReviewPart,
 } from "../domain/review.ts";
 import { readCatalog, type TxnDetail } from "../domain/txnRead.ts";
+import { readHistory } from "../domain/importRead.ts";
 import { readScopeKinds, readTxnIds } from "../domain/reviewCard.ts";
-import { loadDetail, prefillRule } from "./ledger.ts";
+import { loadDetail, loadSubcategories, prefillRule, type LedgerActions } from "./ledger.ts";
 import { createRule, type RuleSave, type SavedRule } from "./ruleEditor.ts";
 import type { paths } from "../generated/schema.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
@@ -26,6 +27,8 @@ export interface ReviewActions {
   readonly catalog: () => Promise<ReviewCatalog | Failure>;
   /** One page of a list. The cursor is the one the page before it returned. */
   readonly page: (batchId: string, tab: Tab, cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
+  /** Every subcategory of a category, active or not. */
+  readonly subcategories: LedgerActions["subcategories"];
   /** The registered line that a new one may repeat. */
   readonly original: (id: string) => Promise<TxnDetail | Failure>;
   /** A rule drafted from a registered line. It is not saved. */
@@ -49,6 +52,8 @@ export interface ScopeChoice extends CodedChoice {
 export interface ReviewCatalog {
   readonly scopes: readonly ScopeChoice[];
   readonly categories: readonly CodedChoice[];
+  /** The account of each import, by the id of the import. */
+  readonly accounts: ReadonlyMap<string, string>;
 }
 
 /** An edited line as the engine holds it, and the fees that took its labels. */
@@ -65,6 +70,7 @@ export function reviewActions(api: Client<paths>): ReviewActions {
   return {
     catalog: () => loadCatalog(api),
     page: (batchId, tab, cursor) => loadPage(api, batchId, tab, cursor),
+    subcategories: (categoryId) => loadSubcategories(api, categoryId),
     original: (id) => loadDetail(api, id),
     ruleFrom: (txnId) => prefillRule(api, txnId),
     createRule: (body) => createRule(api, body),
@@ -76,17 +82,40 @@ export function reviewActions(api: Client<paths>): ReviewActions {
   };
 }
 
-/** Read the scopes and the categories. */
+/** Read the scopes, the categories, and the account of each import. */
 export async function loadCatalog(api: Client<paths>): Promise<ReviewCatalog | Failure> {
   const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
   const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
+  const accounts = await accountsOf(api);
   const failed = firstFailure(scopes, categories);
   if (failed !== null) {
     return failed;
   }
+  if (isFailure(accounts)) {
+    return accounts;
+  }
   const catalog = readCatalog({ items: [] }, dataOf(scopes), dataOf(categories), { items: [] });
   const kinds = readScopeKinds(dataOf(scopes));
-  return { scopes: catalog.scopes.map((scope) => ({ ...scope, kind: kinds.get(scope.id) })), categories: catalog.categories };
+  return { scopes: catalog.scopes.map((scope) => ({ ...scope, kind: kinds.get(scope.id) })), categories: catalog.categories, accounts };
+}
+
+/** The account of every import. A line names its import only. */
+async function accountsOf(api: Client<paths>): Promise<ReadonlyMap<string, string> | Failure> {
+  const found = new Map<string, string>();
+  const used = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const sent: Outcome<unknown> = await outcome(api.GET("/api/v1/imports", { params: { query: { limit: 200, ...(cursor === null ? {} : { cursor }) } } }));
+    if (sent.kind !== "ok") {
+      return sent;
+    }
+    for (const row of readHistory(sent.data)) {
+      found.set(row.id, row.accountName);
+    }
+    used.add(cursor ?? "");
+    cursor = readCursor(sent.data);
+  } while (cursor !== null && !used.has(cursor));
+  return found;
 }
 
 /** A position in a list: which of its requests, and the cursor of that request. */

@@ -50,7 +50,7 @@ function readProfiles(value: unknown): readonly ProfileChoice[] {
 }
 
 /** History rows from a list payload. */
-function readHistory(value: unknown): readonly HistoryRow[] {
+export function readHistory(value: unknown): readonly HistoryRow[] {
   return rows(value).map((row) => ({
     id: text(row.id),
     fileName: text(row.file_name),

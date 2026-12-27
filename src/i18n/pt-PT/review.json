@@ -64,7 +64,7 @@
     "import": "Importar",
     "who": "De quem é?",
     "what_for": "O quê?",
-    "subcategory": "Subcategoria: {{name}}",
+    "subcategory": "Subcategoria",
     "why": "Porquê: proposta de {{source}}",
     "split": "Dividir",
     "split_amount": "Valor da parte {{index}}",
@@ -109,6 +109,17 @@
     "rule_name_needed": "Dê um nome à regra.",
     "rule_editor": "Abrir no editor",
     "rule_save": "Guardar regra",
-    "rule_saved": "Regra criada. As linhas continuam por confirmar."
+    "rule_saved": "Regra criada. As linhas continuam por confirmar.",
+    "other_category": "Outra categoria",
+    "key_pick": "Escolher: {{name}}",
+    "why_none": "Porquê: sem pista, fica o predefinido da conta.",
+    "why_manual": "Porquê: escolhido por uma pessoa.",
+    "why_rule": "Porquê: regra",
+    "why_history": "Porquê: {{same}} de {{total}} movimentos anteriores tiveram estas etiquetas.",
+    "why_model": "Porquê: modelo {{percent}}%.",
+    "why_purchase": "Porquê: segue a compra.",
+    "why_settlement": "Porquê: é o pagamento do cartão.",
+    "why_withdrawal": "Porquê: é um levantamento de dinheiro.",
+    "split_hint": "Costuma ser dividida."
   }
 }

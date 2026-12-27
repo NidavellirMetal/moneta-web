@@ -1298,6 +1298,11 @@
     gap: var(--space-2);
   }
 
+  .review-scopes label {
+    display: grid;
+    gap: var(--space-1);
+  }
+
   .review-scopes [aria-pressed="true"] {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 2px var(--accent);
@@ -1313,6 +1318,7 @@
   }
 
   @media (hover: none) {
+    .review-digit,
     .review-keys {
       display: none;
     }

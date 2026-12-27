@@ -36,11 +36,13 @@ function press(key: string, code = "", shiftKey = false): KeyPress {
 }
 
 void test("the card keys pick a scope by its place, and only characters turn off", () => {
-  const keys = cardKeys(2);
+  const keys = cardKeys(2, 3);
+  assert.equal(commandFor(keys, press("2", "Digit2")), "pick1");
+  assert.equal(commandFor(cardKeys(2, 1), press("2", "Digit2")), null);
   assert.equal(commandFor(keys, press("!", "Digit1", true)), "scope0");
   assert.equal(commandFor(keys, press("#", "Digit3", true)), null);
   assert.equal(commandFor(keys, press("S")), "split");
-  assert.equal(cardKeys(12).filter((item) => item.command.startsWith("scope")).length, 9);
+  assert.equal(cardKeys(12, 0).filter((item) => item.command.startsWith("scope")).length, 9);
   assert.deepEqual(allowedKeys(keys, false).map((item) => item.command), ["confirm", "prev", "next"]);
   assert.equal(allowedKeys(keys, true), keys);
 });

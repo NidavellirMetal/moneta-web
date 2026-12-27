@@ -15,12 +15,16 @@ export type CardCommand =
   | "prev"
   | "next"
   | "undo"
+  | `pick${string}`
   | `scope${string}`;
 
-/** The keys of the card, one for each scope in the order shown. */
-export function cardKeys(scopes: number): readonly Shortcut<CardCommand>[] {
+/** The keys of the card, one for each suggestion and for each scope in the order shown. */
+export function cardKeys(scopes: number, guesses: number): readonly Shortcut<CardCommand>[] {
   return [
     { command: "confirm", key: "Enter" },
+    ...Array.from({ length: guesses }, (_, index): Shortcut<CardCommand> => (
+      { command: `pick${String(index)}` as CardCommand, code: `Digit${String(index + 1)}` }
+    )),
     ...Array.from({ length: Math.min(scopes, 9) }, (_, index): Shortcut<CardCommand> => (
       { command: `scope${String(index)}` as CardCommand, code: `Digit${String(index + 1)}`, shift: true }
     )),
