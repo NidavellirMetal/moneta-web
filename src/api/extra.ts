@@ -16,7 +16,6 @@ import {
   type TrendDimension,
 } from "../domain/extra.ts";
 import type { ReportWindow } from "../domain/household.ts";
-import { withDuplicate } from "./nextContract.ts";
 import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, unreadable, type Failure } from "./outcome.ts";
 import type { paths } from "../generated/schema.ts";
 
@@ -104,7 +103,7 @@ export async function loadCashPage(
 
 /** Register a cash line. Submitting the form is the confirmation. */
 export async function saveCash(api: Client<paths>, body: CashBody, again: boolean): Promise<Failure | null> {
-  return failureOf(await outcome(api.POST("/api/v1/transactions", { body: again ? withDuplicate(body) : body })));
+  return failureOf(await outcome(api.POST("/api/v1/transactions", { body: { ...body, allow_duplicate: again } })));
 }
 
 async function annual(api: Client<paths>): Promise<ReportBundle | Failure> {

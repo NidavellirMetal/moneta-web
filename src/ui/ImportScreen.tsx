@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { reportValue } from "../app/actions.ts";
-import type { Reverted } from "../api/nextContract.ts";
+import type { Reverted } from "../domain/importRead.ts";
 import type { Failure } from "../api/outcome.ts";
 import { useAction, useLoad } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";

@@ -1,13 +1,13 @@
 import type { Client } from "openapi-fetch";
 
-import { nextApi, readSubcategories, readTotals, type BulkBody, type Subcategory } from "./nextContract.ts";
 import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import { templateActions, type TemplateActions } from "./templates.ts";
 import { viewActions, type ViewActions } from "./views.ts";
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
+import type { BulkBody } from "../domain/bulk.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import type { LineQuery } from "../domain/filters.ts";
-import { readCatalog, readTxnDetail, readTxnPage, type LinkType, type TxnCatalog, type TxnDetail, type TxnRow } from "../domain/txnRead.ts";
+import { readCatalog, readSubcategories, readTotals, readTxnDetail, readTxnPage, type LinkType, type Subcategory, type TxnCatalog, type TxnDetail, type TxnRow } from "../domain/txnRead.ts";
 import { readFindings } from "../domain/workbench.ts";
 import type { paths } from "../generated/schema.ts";
 import type { Page } from "../ui/usePages.ts";
@@ -73,7 +73,7 @@ export async function loadCatalog(api: Client<paths>): Promise<TxnCatalog | Fail
     outcome(api.GET("/api/v1/categories", ALL)),
     outcome(api.GET("/api/v1/tags", ALL)),
     outcome(api.GET("/api/v1/members", ALL)),
-    outcome(nextApi(api).GET("/api/v1/users", ALL)),
+    outcome(api.GET("/api/v1/users", ALL)),
   ]);
   return firstFailure(accounts, scopes, categories, tags, members, users)
     ?? readCatalog(dataOf(accounts), dataOf(scopes), dataOf(categories), dataOf(tags), dataOf(members), dataOf(users));
@@ -97,7 +97,7 @@ export async function loadSubcategories(
   before: readonly Subcategory[] = [],
 ): Promise<{ readonly rows: readonly Subcategory[] } | Failure> {
   const query = { limit: 200, ...(cursor === null ? {} : { cursor }) };
-  const sent = await outcome(nextApi(api).GET("/api/v1/categories/{category_id}/subcategories", {
+  const sent = await outcome(api.GET("/api/v1/categories/{category_id}/subcategories", {
     params: { path: { category_id: categoryId }, query },
   }));
   const page = parsed(sent, readSubcategories);
@@ -140,7 +140,7 @@ export async function saveAllocations(
 
 /** Put labels on every part of many lines. All of them change, or none. */
 async function bulkUpdate(api: Client<paths>, body: BulkBody): Promise<{ readonly updated: true } | Failure> {
-  const sent = await outcome(nextApi(api).POST("/api/v1/transactions:bulk-update", { body }));
+  const sent = await outcome(api.POST("/api/v1/transactions:bulk-update", { body }));
   return sent.kind === "ok" ? { updated: true } : sent;
 }
 
@@ -172,7 +172,7 @@ export async function loadExplain(api: Client<paths>, id: string): Promise<Expla
   if ("kind" in trace) {
     return trace;
   }
-  const lint = await outcome(api.GET("/api/v1/rules:lint", { params: { query: { limit: 200 } as never } }));
+  const lint = await outcome(api.GET("/api/v1/rules:lint", { params: { query: { limit: 200 } } }));
   const findings = lint.kind === "ok" ? readFindings(lint.data) : [];
   return { trace, override: ruleWasOverridden(trace.ruleId, findings) };
 }

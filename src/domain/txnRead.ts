@@ -76,6 +76,11 @@ export interface CodedChoice {
   readonly active?: boolean | undefined;
 }
 
+/** A subcategory of one category. */
+export interface Subcategory extends CodedChoice {
+  readonly categoryId: string;
+}
+
 /** A tag named for the allocation body. */
 export interface TagChoice {
   readonly id: string;
@@ -218,6 +223,26 @@ export function readCatalog(
   };
 }
 
+/** One page of subcategories, or null for a body that is not one. */
+export function readSubcategories(value: unknown): { readonly rows: readonly Subcategory[]; readonly next: string | null } | null {
+  const body = record(value);
+  if (body === null || !Array.isArray(body.items)) {
+    return null;
+  }
+  const found = rows(value).filter((row) => text(row.code) !== "");
+  return { rows: found.map((row) => ({ ...codedChoice(row), categoryId: text(row.category_id) })), next: text(body.next_cursor) || null };
+}
+
+/** `count` and `total_minor` of the whole filtered list, or null without them. */
+export function readTotals(value: unknown): { readonly count: number; readonly totalMinor: number } | null {
+  const body = record(value);
+  return whole(body?.count) && whole(body.total_minor) ? { count: body.count, totalMinor: body.total_minor } : null;
+}
+
+function whole(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value);
+}
+
 function people(value: unknown): readonly Named[] {
   return rows(value).map((row) => ({ id: text(row.id), name: text(row.display_name) }));
 }
@@ -255,12 +280,11 @@ export function partSource(value: string): PartSource {
 }
 
 function coded(value: unknown): readonly CodedChoice[] {
-  return rows(value).map((row) => ({
-    id: text(row.id),
-    code: text(row.code),
-    label: bilingual(row.label),
-    active: row.active !== false,
-  }));
+  return rows(value).map(codedChoice);
+}
+
+function codedChoice(row: Record<string, unknown>): CodedChoice {
+  return { id: text(row.id), code: text(row.code), label: bilingual(row.label), active: row.active !== false };
 }
 
 function parts(value: unknown): readonly TxnPart[] {

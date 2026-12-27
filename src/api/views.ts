@@ -1,7 +1,7 @@
 import type { Client } from "openapi-fetch";
 
-import { nextApi, readViews, type SavedView } from "./nextContract.ts";
 import { isFailure, outcome, parsed, refused, type Failure } from "./outcome.ts";
+import { readViews, type SavedView } from "../domain/savedViews.ts";
 import type { paths } from "../generated/schema.ts";
 
 /** The name of the list in the stored views. */
@@ -44,7 +44,7 @@ function ofPage(all: Views | Failure): Views | Failure {
 }
 
 async function loadViews(api: Client<paths>): Promise<Views | Failure> {
-  return parsed(await outcome(nextApi(api).GET("/api/v1/settings/saved-views")), readViews);
+  return parsed(await outcome(api.GET("/api/v1/settings/saved-views")), readViews);
 }
 
 /** The engine replaces the whole list, so it is read just before, and the views of other pages stay. */
@@ -57,5 +57,5 @@ async function changeViews(api: Client<paths>, change: (all: readonly SavedView[
   if (isFailure(items)) {
     return items;
   }
-  return ofPage(parsed(await outcome(nextApi(api).PUT("/api/v1/settings/saved-views", { body: { items } })), readViews));
+  return ofPage(parsed(await outcome(api.PUT("/api/v1/settings/saved-views", { body: { items: [...items] } })), readViews));
 }

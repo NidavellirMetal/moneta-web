@@ -1,7 +1,6 @@
 import type { Client } from "openapi-fetch";
 
 import type { AttestationSummary } from "../domain/attestation.ts";
-import { changedRowId, membersField } from "./nextContract.ts";
 import { BANDS, pageRows, type Tab } from "../domain/reviewQueue.ts";
 import { readCursor } from "../domain/reclassify.ts";
 import type { Page } from "../ui/usePages.ts";
@@ -183,6 +182,11 @@ export async function confirmCard(
   })));
 }
 
+/** The other rows, each with the hash the person was shown. A row decided alone sends no field. */
+function membersField(others: readonly ReviewCard[]): { members?: { row_id: string; proposal_hash: string }[] } {
+  return others.length === 0 ? {} : { members: others.map((row) => ({ row_id: row.id, proposal_hash: row.hash })) };
+}
+
 /** Set a whole confirmation group aside. Nothing is registered. */
 export async function skipCards(
   api: Client<paths>,
@@ -256,13 +260,18 @@ export async function storeEdits(
 
 /**
  * The row a refused confirm moved, with its new proposal. The engine names it
- * in `row_id`; engine 0.1.0 does not, and there it is `clicked`. Null when the
- * refusal has no proposal or the row is not one of `rows`.
+ * in `row_id`. Without a name it is `clicked`. Null when the refusal has no
+ * proposal or the row is not one of `rows`.
  */
 export function movedCard(rows: readonly ReviewCard[], failure: Failure, clicked?: ReviewCard): ReviewCard | null {
   const id = changedRowId(failure.body);
   const card = id === null ? clicked : rows.find((row) => row.id === id);
   return card === undefined ? null : changedCard(card, failure);
+}
+
+function changedRowId(problem: unknown): string | null {
+  const id = typeof problem === "object" && problem !== null && "row_id" in problem ? problem.row_id : null;
+  return typeof id === "string" && id !== "" ? id : null;
 }
 
 /** Replace the card when a confirm refusal carries the new proposal. */

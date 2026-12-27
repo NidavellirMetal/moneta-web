@@ -86,6 +86,18 @@ export function readBatch(value: unknown, fileName: string): BatchSummary | null
   };
 }
 
+/** What a revert changed outside the file it removed. */
+export interface Reverted {
+  readonly unlinked: number;
+  readonly reopened: number;
+}
+
+/** `unlinked_count` and `reopened_count` of a revert. */
+export function revertCounts(value: unknown): Reverted {
+  const body = record(value);
+  return { unlinked: Math.max(0, num(body?.unlinked_count)), reopened: Math.max(0, num(body?.reopened_count)) };
+}
+
 /** The new profile id, or null. */
 export function readProfileId(value: unknown): string | null {
   const body = record(value);

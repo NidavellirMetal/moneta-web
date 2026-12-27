@@ -162,12 +162,12 @@ async function restoreRevision(api: Client<paths>, id: string, version: number):
   return failureOf(sent) ?? { ok: true };
 }
 
-function pageQuery(cursor: string): never {
+function pageQuery(cursor: string): { limit: number; cursor?: string } {
   const query: { limit: number; cursor?: string } = { limit: 200 };
   if (cursor !== "") {
     query.cursor = cursor;
   }
-  return query as never;
+  return query;
 }
 
 function readStatus(value: unknown): { readonly status: string } | null {

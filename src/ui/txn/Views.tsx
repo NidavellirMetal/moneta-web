@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { SavedView } from "../../api/nextContract.ts";
+import type { SavedView } from "../../domain/savedViews.ts";
 import type { ViewActions } from "../../api/views.ts";
 import { listHref, readFilter, viewQuery, type LineFilter } from "../../domain/filters.ts";
 import { Button } from "../kit/Button.tsx";

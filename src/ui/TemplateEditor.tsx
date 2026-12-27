@@ -11,7 +11,7 @@ import {
 } from "../domain/templates.ts";
 import type { TxnCatalog } from "../domain/txnRead.ts";
 import { codeLabel } from "../domain/review.ts";
-import type { Subcategory } from "../api/nextContract.ts";
+import type { Subcategory } from "../domain/txnRead.ts";
 import { errorText } from "../i18n/messages.ts";
 import { Button } from "./kit/Button.tsx";
 import { Dialog } from "./kit/Dialog.tsx";

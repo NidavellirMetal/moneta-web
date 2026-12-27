@@ -136,12 +136,12 @@ async function loadRows(api: Client<paths>, id: string): Promise<{ readonly rows
   return { rows, complete };
 }
 
-function itemQuery(cursor: string): never {
+function itemQuery(cursor: string): { limit: number; cursor?: string } {
   const query: { limit: number; cursor?: string } = { limit: 200 };
   if (cursor !== "") {
     query.cursor = cursor;
   }
-  return query as never;
+  return query;
 }
 
 function filterOf(value: RunWindow): { from: string; to: string; include_manual: boolean; account_ids?: string[] } {

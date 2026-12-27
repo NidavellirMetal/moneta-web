@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Subcategory } from "../api/nextContract.ts";
+import type { Subcategory } from "../domain/txnRead.ts";
 import { labelText, type CodedChoice, type TagChoice, type TxnCatalog } from "../domain/txnRead.ts";
 import { Field } from "./kit/Field.tsx";
 import { Icon } from "./kit/Icon.tsx";

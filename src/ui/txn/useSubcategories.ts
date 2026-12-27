@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { LedgerActions } from "../../api/ledger.ts";
-import type { Subcategory } from "../../api/nextContract.ts";
+import type { Subcategory } from "../../domain/txnRead.ts";
 import { isFailure, type Failure } from "../../api/outcome.ts";
 
 export interface Subcategories {

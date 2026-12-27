@@ -1,8 +1,7 @@
 import type { Client } from "openapi-fetch";
 
-import { revertCounts, type Reverted } from "./nextContract.ts";
 import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
-import { catalogFrom, readBatch, readProfileId } from "../domain/importRead.ts";
+import { catalogFrom, readBatch, readProfileId, revertCounts, type Reverted } from "../domain/importRead.ts";
 import type { ImportCatalog, ProfileDraft } from "../domain/importWizard.ts";
 import type { ImportActions } from "../ui/ImportScreen.tsx";
 import type { paths } from "../generated/schema.ts";
@@ -33,16 +32,21 @@ export async function loadCatalog(api: Client<paths>): Promise<ImportCatalog | F
     ?? catalogFrom(dataOf(accounts), dataOf(profiles), dataOf(history));
 }
 
-/**
- * Stage one file. The response counts are not a registration. The engine
- * document declares no body, so the form is handed to the serializer as is.
- */
+/** Stage one file. The response counts are not a registration. */
 export async function uploadFile(api: Client<paths>, accountId: string, file: File): Promise<Staged | Failure> {
-  const form = new FormData();
-  form.set("account_id", accountId);
-  form.set("file", file, file.name);
-  const sent = await outcome(api.POST("/api/v1/imports", { body: form as never, bodySerializer: () => form }));
+  const sent = await outcome(api.POST("/api/v1/imports", {
+    body: { account_id: accountId, file },
+    bodySerializer: formOf,
+  }));
   return parsed(sent, (data) => stagedOf(data, file.name));
+}
+
+function formOf(body: Readonly<Record<string, string | File>> = {}): FormData {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(body)) {
+    form.set(name, value);
+  }
+  return form;
 }
 
 /** Store a CSV mapping. */

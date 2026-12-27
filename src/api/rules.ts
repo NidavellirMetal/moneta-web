@@ -144,7 +144,7 @@ async function onePage(
   query: RuleQuery,
   cursor: string,
 ): Promise<{ readonly items: readonly RuleRow[]; readonly next: string | null; readonly version: number | null } | Failure> {
-  const sent = await outcome(api.GET("/api/v1/rules", { params: { query: listQuery(query, cursor) as never } }));
+  const sent = await outcome(api.GET("/api/v1/rules", { params: { query: listQuery(query, cursor) } }));
   return parsed(sent, (data) => {
     const page = readRules(data);
     return page === null ? null : { items: page.items, next: page.next, version: page.items[0]?.rulesetVersion ?? null };
