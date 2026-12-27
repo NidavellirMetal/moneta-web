@@ -114,7 +114,7 @@ function Description({ row, list, onDecide }: { readonly row: TableRow; readonly
   const { t } = useTranslation();
   const { head } = row;
   return (
-    <>
+    <div className="review-line">
       <span>{head.description}</span>
       {row.members.map((member) => (
         <span key={member.id} className="review-fee">
@@ -128,7 +128,7 @@ function Description({ row, list, onDecide }: { readonly row: TableRow; readonly
       {[head, ...row.members].some((card) => needsThought(card, list.stored)) ? (
         <Button variant="quiet" testId={`review-decide-${head.id}`} onClick={() => { onDecide(head.id); }}>{t("review.decide")}</Button>
       ) : null}
-    </>
+    </div>
   );
 }
 

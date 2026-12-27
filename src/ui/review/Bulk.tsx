@@ -45,6 +45,9 @@ export function Bulk({ list, desk, catalog, changed, unsaved, caption, selected,
   const ids = new Set([...selected].flatMap((id) => groupIds(list.cards, id)));
   const rows = chosenCards(list.cards, ids);
   const current = summarize(rows, catalog.scopes);
+  const selectable = selectList(list.cards, eligible);
+  /** Counted in lines, as the confirm button counts them. */
+  const offered = [...selectable].flatMap((id) => groupIds(list.cards, id)).length;
   const untick = (lost: Moved) => {
     const out = new Set([...lost.changed, ...lost.gone].flatMap((id) => groupIds(list.cards, id)));
     onSelect(new Set([...selected].filter((id) => !out.has(id))));
@@ -79,8 +82,8 @@ export function Bulk({ list, desk, catalog, changed, unsaved, caption, selected,
   return (
     <>
       <div className="review-bar">
-        <Button testId={SELECT_LIST} onClick={() => { onSelect(selectList(list.cards, eligible)); }}>
-          {t("review.select_list", { count: selectList(list.cards, eligible).size })}
+        <Button testId={SELECT_LIST} onClick={() => { onSelect(selectable); }}>
+          {t("review.select_list", { count: offered })}
         </Button>
         <ToggleGroup
           label={t("review.group_by")}

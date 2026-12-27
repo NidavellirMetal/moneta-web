@@ -285,9 +285,11 @@ void test("table mode confirms the selected list through the attestation dialog"
   await settle();
   const instance = await createI18n("pt-PT");
   press(view.host, "review-mode-table");
+  assert.equal(textByTestId(view.host, "review-select-list"), instance.t("review.select_list", { count: 3 }));
   press(view.host, "review-select-list");
   assert.equal(box(view.host, "line")?.checked, true);
   assert.equal(box(view.host, "other")?.checked, true);
+  assert.equal(textByTestId(view.host, "review-confirm-selected"), instance.t("review.confirm_selected", { count: 3 }));
   press(view.host, "review-confirm-selected");
   await finish();
   assert.equal(textByTestId(view.host, "review-attest").includes(instance.t("review.attest_title")), true);

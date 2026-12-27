@@ -1238,6 +1238,19 @@
     gap: var(--space-3);
   }
 
+  /* The wide cell of a table cuts a long line, which would hide the badges and "Decide". */
+  .review-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: normal;
+  }
+
+  .review-line .review-fee {
+    flex-basis: 100%;
+  }
+
   .review-fee {
     display: flex;
     flex-wrap: wrap;
@@ -1293,8 +1306,6 @@
 
   @media (width < 640px) {
     .review-actions .btn-primary {
-      position: sticky;
-      bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + var(--space-2));
       width: 100%;
     }
   }

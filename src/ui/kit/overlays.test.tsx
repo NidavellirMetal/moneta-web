@@ -194,6 +194,7 @@ void test("the keys of a page open from the button and from the question mark", 
   const title = instance.t("kit.keys.title");
   await click(byRole(view.host, "button", instance.t("kit.keys.open")));
   const list = byRole(view.host, "dialog", title);
+  assert.equal(list.querySelector("dl")?.getAttribute("tabindex"), "0");
   assert.equal(list.textContent.includes(`S${SAVE}`), true);
   await press(focused(), "Escape");
   assert.equal(await press(document.body, "?"), false);
