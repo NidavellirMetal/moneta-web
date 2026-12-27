@@ -1,6 +1,7 @@
 {
   "txn": {
     "empty": "Sem movimentos registados.",
+    "no_result": "Nenhum movimento corresponde aos filtros.",
     "search": "Procurar",
     "date": "Data valor",
     "account": "Conta",
@@ -33,6 +34,11 @@
     "override": "Esta regra foi corrigida muitas vezes — ajustar a regra?",
     "create_rule": "Criar regra a partir deste movimento",
     "version": "Versão {{version}}",
-    "archived": "{{name}} está arquivada"
+    "archived": "{{name}} está arquivada",
+    "detail": "Detalhe",
+    "scope": "Âmbito",
+    "category": "Categoria",
+    "share": "Parte, %",
+    "note": "Nota"
   }
 }

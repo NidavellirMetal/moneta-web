@@ -6,11 +6,13 @@ import { act, createElement } from "react";
 import { refused, type Failure } from "../api/outcome.ts";
 import type { LedgerActions } from "../api/ledger.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
+import type { LineFilter } from "../domain/txnPath.ts";
 import { formatMinor } from "../domain/format.ts";
 import { takeProposal } from "../domain/workbench.ts";
 import type { TxnCatalog, TxnDetail, TxnPage } from "../domain/txnRead.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { allByRole, byRole, click } from "../test/roles.ts";
 import { TxnScreen } from "./TxnScreen.tsx";
 
 const catalog: TxnCatalog = {
@@ -438,4 +440,59 @@ void test("percents on the screen that were not applied are not saved as the old
   await settle();
   assert.equal(saved.length, 1);
   view.unmount();
+});
+
+void test("every field of a part has a name, and every column has a header", async () => {
+  const line = await renderWithLocale(
+    createElement(TxnScreen, { path: "/transactions/line-1", actions: actions(), onNavigate() { return undefined; } }),
+    "en",
+  );
+  await settle();
+  press(line.host, "txn-percent");
+  assert.equal(byRole(line.host, "textbox", "Amount").getAttribute("inputmode"), "decimal");
+  for (const [role, name] of [["combobox", "Scope"], ["combobox", "Category"], ["textbox", "Share, %"], ["textbox", "Note"]] as const) {
+    byRole(line.host, role, name);
+  }
+  line.unmount();
+  const list = await renderWithLocale(
+    createElement(TxnScreen, { path: "/transactions", actions: actions(), onNavigate() { return undefined; } }),
+    "en",
+  );
+  await settle();
+  const [head, row] = allByRole(list.host, "row");
+  assert.ok(head !== undefined && row !== undefined);
+  assert.deepEqual([...head.children].map((cell) => cell.textContent), ["Value date", "Account", "Merchant", "Amount", "Details"]);
+  assert.equal(row.children.length, head.children.length);
+  list.unmount();
+});
+
+void test("the list reads the category and the days of its address, and says so", async () => {
+  const asked: LineFilter[] = [];
+  const paths: string[] = [];
+  const show = (path: string) => renderWithLocale(
+    createElement(TxnScreen, {
+      path,
+      actions: actions({
+        load: (filter) => {
+          asked.push(filter);
+          return Promise.resolve({ catalog, page: { items: [], nextCursor: null } });
+        },
+      }),
+      onNavigate(next) { paths.push(next); },
+    }),
+    "pt-PT",
+  );
+  const view = await show("/transactions?from=2099-04-01&to=2099-04-30&category=c1");
+  await settle();
+  assert.deepEqual(asked, [{ q: "", categoryId: "c1", from: "2099-04-01", to: "2099-04-30" }]);
+  assert.ok(textByTestId(view.host, "txn-only").startsWith("Várias · abril de 2099"));
+  const instance = await createI18n("pt-PT");
+  assert.equal(textByTestId(view.host, "txn-no-result"), instance.t("txn.no_result"));
+  await click(byRole(view.host, "link", instance.t("kit.filter.clear")));
+  assert.deepEqual(paths, ["/transactions"]);
+  view.unmount();
+  const gone = await show("/transactions?category=gone");
+  await settle();
+  assert.ok(textByTestId(gone.host, "txn-only").startsWith("gone"));
+  gone.unmount();
 });

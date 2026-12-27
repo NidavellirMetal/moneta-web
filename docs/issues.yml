@@ -192,7 +192,7 @@ milestones:
               - CI-034
               - CI-035
       - id: MW-007
-        status: open
+        status: done
         title: Show the real error and survive a failed request
         overview:
           problem: >-
@@ -332,7 +332,7 @@ milestones:
           - APP-I18N-001
         tasks:
           - id: MW-009-T1
-            status: open
+            status: done
             title: Style the components and the navigation
             instructions:
               files:
@@ -375,3 +375,19 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - APP-I18N-001
+          - id: MW-009-T5
+            status: done
+            title: Rebuild the dashboard and open the lines of a bar
+            instructions:
+              files:
+                - src/ui/DashboardScreen.tsx
+                - src/ui/DashboardCards.tsx
+                - src/domain
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A category bar opens the lines of that month and category
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+              - WEB-A11Y-004

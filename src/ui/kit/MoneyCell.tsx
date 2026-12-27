@@ -6,8 +6,13 @@ import { useLocale } from "./useLocale.ts";
 /**
  * An amount in a table, a list, or a card. Money in has a plus, the weight, and
  * the colour. Money out has only the minus, because most lines are money out.
+ * `plain` is for an amount whose label already says which way the money goes.
  */
-export function MoneyCell({ minor, testId }: { readonly minor: number | null; readonly testId?: string | undefined }) {
+export function MoneyCell({ minor, plain = false, testId }: {
+  readonly minor: number | null;
+  readonly plain?: boolean | undefined;
+  readonly testId?: string | undefined;
+}) {
   const { t } = useTranslation();
   const locale = useLocale();
   if (minor === null) {
@@ -19,8 +24,8 @@ export function MoneyCell({ minor, testId }: { readonly minor: number | null; re
     );
   }
   return (
-    <span className={minor > 0 ? "money money-in" : "money"} data-testid={testId}>
-      {formatMinor(minor, locale, { signed: true })}
+    <span className={minor > 0 && !plain ? "money money-in" : "money"} data-testid={testId}>
+      {formatMinor(minor, locale, { signed: !plain })}
     </span>
   );
 }

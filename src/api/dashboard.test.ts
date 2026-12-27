@@ -21,14 +21,14 @@ const document = {
 
 function client(status: number, data: unknown) {
   return fakeApi((request) => answer(status, request.url.includes("categories") && status === 200
-    ? { items: [{ id: "c1", code: "varias" }] }
+    ? { items: [{ id: "c1", code: "varias", kind: "expense", sort: 3 }] }
     : data));
 }
 
 void test("a dashboard follows the first problem", async () => {
   const loaded = await loadDashboard(client(200, document), "2099-04");
   assert.equal("dashboard" in loaded ? loaded.dashboard.incomeMinor : 0, 5000);
-  assert.equal("categoryIds" in loaded ? loaded.categoryIds.varias : "", "c1");
+  assert.deepEqual("categories" in loaded ? loaded.categories.map((row) => [row.id, row.sort]) : [], [["c1", 3]]);
   const blank = await loadDashboard(client(200, {}), "2099-04");
   assert.equal("code" in blank ? blank.code : "", "invalid_body");
   const refused = await loadDashboard(client(401, { code: "unauthenticated" }), "2099-04");

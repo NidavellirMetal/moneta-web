@@ -52,12 +52,14 @@ export function Columns({ text, stacks, series, lineLabel = "", onNavigate }: {
       text={{ summary: t("kit.chart.most", { label, amount: formatMinor(most, locale) }), ...text }}
       hasData={stacks.length > 0}
       draw={(width) => drawColumns(columns, width, locale, words)}
-      legend={parts}
+      legend={lineLabel === "" ? parts : [...parts, { ...TICK, label: lineLabel }]}
       onNavigate={onNavigate}
       table={<DataTable caption={text.title} scroll columns={tableColumns(parts, words)} rows={columns} rowId={(column) => column.period} />}
     />
   );
 }
+
+const TICK = { code: "line", slot: null, tick: "column" } as const;
 
 interface Drawn extends Stack {
   readonly parts: readonly Segment[];

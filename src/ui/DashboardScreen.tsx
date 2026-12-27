@@ -1,27 +1,44 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { DashboardActions } from "../api/dashboard.ts";
+import type { DashboardActions, DashboardBundle } from "../api/dashboard.ts";
 import type { Series } from "../domain/chartOptions.ts";
-import {
-  dashboardMonthFrom,
-  shiftMonth,
-  type Dashboard,
-} from "../domain/dashboard.ts";
+import { dashboardMonth, dashboardMonthFrom, dashboardState, rankedCategories, type Dashboard } from "../domain/dashboard.ts";
 import { dashSeries } from "../domain/dashSeries.ts";
-import { formatMinor, formatMonth, formatRate, type Locale } from "../domain/format.ts";
+import { formatMinor, formatMonth } from "../domain/format.ts";
 import { monthName } from "../domain/period.ts";
-import { categoryHref } from "../domain/txnPath.ts";
+import type { TaxCategory } from "../domain/taxonomy.ts";
+import { monthLinesHref } from "../domain/txnPath.ts";
 import { BarList } from "./charts/BarList.tsx";
 import { Columns } from "./charts/Columns.tsx";
+import { CashCard, ImportsCard, MerchantsCard, Stats, TransferCard, TransferLine } from "./DashboardCards.tsx";
+import { ButtonLink } from "./kit/Button.tsx";
+import { EmptyState } from "./kit/EmptyState.tsx";
+import { MonthPicker } from "./kit/MonthPicker.tsx";
+import { Notice } from "./kit/Notice.tsx";
+import { useLocale } from "./kit/useLocale.ts";
+import { useMedia, WIDE } from "./kit/useMedia.ts";
 import { useLoad } from "./remote.ts";
 import { Reloaded, Waiting } from "./Remote.tsx";
 
 const DASH = "dash";
+const MONTH = "dash-month";
+const PENDING = "dash-pending";
+const REVIEW = "dash-review";
+const EMPTY = "dash-empty";
 const CATEGORIES = { id: "dash-categories", testId: "dash-categories" } as const;
 const MONTHS = { id: "dash-months", testId: "dash-months" } as const;
+/** A phone shows the first bars, and a button shows the rest. */
+const FIRST = 6;
+const ALL = ["income", "expenses", "savings", "invested", "cashback"] as const;
+/** A phone starts with what was spent. */
+const LEAD = ["expenses", "income", "savings"] as const;
+const REST = ["invested", "cashback"] as const;
 
-/** One month of the ledger. Nothing here registers an imported line. */
+/**
+ * One month of the ledger. Nothing here registers an imported line. The month
+ * and the notice stay while another month loads, so the focus stays too.
+ */
 export function DashboardScreen({
   path,
   actions,
@@ -33,56 +50,25 @@ export function DashboardScreen({
   readonly onNavigate: (path: string) => void;
   readonly now?: Date;
 }) {
+  const { t } = useTranslation();
   const month = dashboardMonthFrom(path, now);
+  const latest = dashboardMonth(now);
   const read = useCallback(() => actions.load(month), [actions, month]);
   const loaded = useLoad(read);
-  if (loaded.value === null) {
-    return <Waiting prefix={DASH} failure={loaded.failure} onRetry={loaded.reload} />;
-  }
+  const what = t("dash.what");
   return (
     <>
-      <Reloaded prefix={DASH} load={loaded} />
-      <DashboardView
-        dashboard={loaded.value.dashboard}
-        categoryIds={loaded.value.categoryIds}
-        onNavigate={onNavigate}
-      />
+      <MonthPicker value={month} latest={latest} href={monthHref} testId={MONTH} onNavigate={onNavigate} />
+      <Pending board={loaded.value?.dashboard ?? null} onNavigate={onNavigate} />
+      {loaded.value === null
+        ? <Waiting prefix={DASH} what={what} failure={loaded.failure} onRetry={loaded.reload} />
+        : (
+          <>
+            <Reloaded prefix={DASH} what={what} load={loaded} />
+            <Board bundle={loaded.value} latest={latest} onNavigate={onNavigate} />
+          </>
+        )}
     </>
-  );
-}
-
-function useLocale(): { readonly locale: Locale; readonly i18n: ReturnType<typeof useTranslation>["i18n"] } {
-  const { i18n } = useTranslation();
-  return { locale: i18n.language === "en" ? "en" : "pt-PT", i18n };
-}
-
-function DashboardView({
-  dashboard,
-  categoryIds,
-  onNavigate,
-}: {
-  readonly dashboard: Dashboard;
-  readonly categoryIds: Readonly<Record<string, string>>;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
-  const { locale } = useLocale();
-  const series = dashSeries(dashboard, Object.keys(categoryIds), locale);
-  return (
-    <section data-testid="dash-board">
-      <header>
-        <button data-testid="dash-prev" type="button" onClick={() => { onNavigate(monthHref(shiftMonth(dashboard.month, -1))); }}>{t("dash.previous")}</button>
-        <p data-testid="dash-month">{formatMonth(dashboard.month, locale)}</p>
-        <button data-testid="dash-next" type="button" onClick={() => { onNavigate(monthHref(shiftMonth(dashboard.month, 1))); }}>{t("dash.next")}</button>
-      </header>
-      {dashboard.pendingCount > 0 ? <Pending dashboard={dashboard} locale={locale} onNavigate={onNavigate} /> : null}
-      <Kpis dashboard={dashboard} locale={locale} />
-      <CategoryChart dashboard={dashboard} series={series} categoryIds={categoryIds} onNavigate={onNavigate} />
-      <MonthChart dashboard={dashboard} series={series} locale={locale} onNavigate={onNavigate} />
-      <Transfer dashboard={dashboard} locale={locale} />
-      <p data-testid="dash-unexplained">{t("dash.unexplained", { amount: formatMinor(dashboard.unexplainedMinor, locale) })}</p>
-      <Lists dashboard={dashboard} locale={locale} onNavigate={onNavigate} />
-    </section>
   );
 }
 
@@ -90,85 +76,100 @@ function monthHref(month: string): string {
   return `/dashboard?month=${month}`;
 }
 
-function linesHref(id: string | undefined): string {
-  return id === undefined ? "/transactions" : categoryHref(id);
-}
-
-function Pending({
-  dashboard,
-  locale,
-  onNavigate,
-}: {
-  readonly dashboard: Dashboard;
-  readonly locale: Locale;
-  readonly onNavigate: (path: string) => void;
-}) {
+/** Lines that wait are in no total, so the page says how many there are. */
+function Pending({ board, onNavigate }: { readonly board: Dashboard | null; readonly onNavigate: (path: string) => void }) {
   const { t } = useTranslation();
+  const locale = useLocale();
+  const wide = useMedia(WIDE);
+  const count = board?.pendingCount ?? 0;
+  const text = wide
+    ? t("dash.pending_month", { count, amount: formatMinor(board?.pendingMinor ?? 0, locale) })
+    : t("kit.count.pending", { count });
   return (
-    <p data-testid="dash-pending">
-      {t("dash.pending", { count: dashboard.pendingCount, amount: formatMinor(dashboard.pendingMinor, locale) })}
-      <button data-testid="dash-review" type="button" onClick={() => { onNavigate("/review"); }}>{t("nav.review")}</button>
-    </p>
+    <Notice
+      tone="warn"
+      testId={PENDING}
+      action={<ButtonLink href="/review" variant="primary" testId={REVIEW} onNavigate={onNavigate}>{wide ? t("dash.review", { count }) : t("nav.review")}</ButtonLink>}
+    >
+      {count === 0 ? null : text}
+    </Notice>
   );
 }
 
-function Kpis({ dashboard, locale }: { readonly dashboard: Dashboard; readonly locale: Locale }) {
+/** Beside each other on a wide page. On a phone the order goes from what matters most. */
+function Board({ bundle, latest, onNavigate }: { readonly bundle: DashboardBundle; readonly latest: string; readonly onNavigate: (path: string) => void }) {
   const { t } = useTranslation();
+  const locale = useLocale();
+  const wide = useMedia(WIDE);
+  const { dashboard: board, categories } = bundle;
+  const state = dashboardState(board, latest);
+  if (state === "new") {
+    return <EmptyState testId={EMPTY} text={t("dash.empty")} action={<ButtonLink href="/import" variant="primary" onNavigate={onNavigate}>{t("nav.import")}</ButtonLink>} />;
+  }
+  const series = dashSeries(board, categories, locale);
   return (
-    <dl data-testid="dash-kpis">
-      <div><dt>{t("dash.income")}</dt><dd data-testid="dash-income">{formatMinor(dashboard.incomeMinor, locale)}</dd></div>
-      <div><dt>{t("dash.expenses")}</dt><dd data-testid="dash-expenses">{formatMinor(dashboard.expensesMinor, locale)}</dd></div>
-      <div><dt>{t("dash.savings")}</dt><dd data-testid="dash-savings">{formatMinor(dashboard.savingsMinor, locale)}</dd></div>
-      <div><dt>{t("dash.rate")}</dt><dd data-testid="dash-rate">{formatRate(dashboard.savingsRateBp, locale)}</dd></div>
-      <div><dt>{t("dash.invested")}</dt><dd data-testid="dash-invested">{formatMinor(dashboard.investedMinor, locale)}</dd></div>
-      <div><dt>{t("dash.cashback")}</dt><dd data-testid="dash-cashback">{formatMinor(dashboard.cashbackMinor, locale)}</dd></div>
-    </dl>
+    <>
+      <Stats board={board} shown={wide ? ALL : LEAD} />
+      {wide ? null : <TransferLine board={board} onNavigate={onNavigate} />}
+      <div className="board">
+        <div className="board-main">
+          <CategoryChart board={board} series={series} categories={categories} quiet={state === "quiet"} first={wide ? undefined : FIRST} onNavigate={onNavigate} />
+          <MonthChart board={board} series={series} onNavigate={onNavigate} />
+        </div>
+        <div className="board-side">
+          {wide ? <TransferCard board={board} onNavigate={onNavigate} /> : <Stats board={board} shown={REST} />}
+          <CashCard board={board} onNavigate={onNavigate} />
+          <ImportsCard board={board} onNavigate={onNavigate} />
+          <MerchantsCard board={board} />
+        </div>
+      </div>
+    </>
   );
 }
 
-function CategoryChart({
-  dashboard,
-  series,
-  categoryIds,
-  onNavigate,
-}: {
-  readonly dashboard: Dashboard;
+function CategoryChart({ board, series, categories, quiet, first, onNavigate }: {
+  readonly board: Dashboard;
   readonly series: readonly Series[];
-  readonly categoryIds: Readonly<Record<string, string>>;
+  readonly categories: readonly TaxCategory[];
+  /** The month has no line at all, and not only no spending. */
+  readonly quiet: boolean;
+  readonly first: number | undefined;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
+  const month = formatMonth(board.month, useLocale());
+  const looks = new Map(series.map((item) => [item.code, item]));
+  const ids = new Map(categories.map((row) => [row.code, row.id]));
   return (
     <BarList
-      text={{ ...CATEGORIES, title: t("dash.categories"), empty: t("dash.none") }}
-      bars={dashboard.categories.flatMap((row) => series.filter((item) => item.code === row.code).map((item) => ({
-        ...item,
+      text={{ ...CATEGORIES, title: t("dash.categories"), empty: quiet ? t("dash.no_result", { month }) : t("dash.no_expenses", { month }) }}
+      averageLabel={t("dash.average")}
+      first={first}
+      bars={rankedCategories(board).map((row) => ({
+        code: row.code,
+        label: looks.get(row.code)?.label ?? row.code,
+        slot: looks.get(row.code)?.slot ?? null,
         minor: row.amountMinor,
         averageMinor: row.averageMinor,
-        href: linesHref(categoryIds[row.code]),
+        href: monthLinesHref(board.month, ids.get(row.code)),
         testId: `dash-bar-${row.code}`,
-      })))}
+      }))}
       onNavigate={onNavigate}
     />
   );
 }
 
-function MonthChart({
-  dashboard,
-  series,
-  locale,
-  onNavigate,
-}: {
-  readonly dashboard: Dashboard;
+function MonthChart({ board, series, onNavigate }: {
+  readonly board: Dashboard;
   readonly series: readonly Series[];
-  readonly locale: Locale;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
+  const locale = useLocale();
   return (
     <Columns
-      text={{ ...MONTHS, title: t("dash.months"), empty: t("dash.none") }}
-      stacks={dashboard.months.map((row) => ({
+      text={{ ...MONTHS, title: t("dash.months"), empty: t("dash.no_result", { month: formatMonth(board.month, locale) }) }}
+      stacks={board.months.map((row) => ({
         period: row.period,
         short: monthName(row.period, locale, "short"),
         label: formatMonth(row.period, locale),
@@ -182,55 +183,4 @@ function MonthChart({
       onNavigate={onNavigate}
     />
   );
-}
-
-function Transfer({ dashboard, locale }: { readonly dashboard: Dashboard; readonly locale: Locale }) {
-  const { t } = useTranslation();
-  if (dashboard.transferMinor === null) {
-    return <p data-testid="dash-transfer">{t("dash.transfer_missing")}</p>;
-  }
-  if (dashboard.transferMinor === 0) {
-    return <p data-testid="dash-transfer">{t("dash.transfer_none")}</p>;
-  }
-  return <p data-testid="dash-transfer">{t("dash.transfer_amount", { amount: formatMinor(dashboard.transferMinor, locale) })}</p>;
-}
-
-function Lists({
-  dashboard,
-  locale,
-  onNavigate,
-}: {
-  readonly dashboard: Dashboard;
-  readonly locale: Locale;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div>
-      <section data-testid="dash-imports">
-        <h2>{t("dash.imports")}</h2>
-        <button data-testid="dash-history" type="button" onClick={() => { onNavigate("/import/history"); }}>{t("nav.import")}</button>
-        {dashboard.imports.map((row) => <p key={row.id} data-testid={`dash-import-${row.id}`}>{`${statusLabel(t, row.status)} ${row.createdAt}`}</p>)}
-      </section>
-      <section data-testid="dash-merchants">
-        <h2>{t("dash.merchants")}</h2>
-        {dashboard.merchants.map((row) => (
-          <p key={row.merchantKey} data-testid={`dash-merchant-${row.merchantKey}`}>{`${row.merchantKey} ${formatMinor(row.amountMinor, locale)}`}</p>
-        ))}
-      </section>
-    </div>
-  );
-}
-
-function statusLabel(t: (key: "dash.status_open" | "dash.status_done" | "dash.status_reverted") => string, status: string): string {
-  if (status === "open") {
-    return t("dash.status_open");
-  }
-  if (status === "done") {
-    return t("dash.status_done");
-  }
-  if (status === "reverted") {
-    return t("dash.status_reverted");
-  }
-  return status;
 }

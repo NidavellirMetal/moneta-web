@@ -198,6 +198,12 @@ export function formatMonth(stamp: string, locale: Locale): string {
   );
 }
 
+/** An instant of the engine as a day and an hour here. Another text stays as it is. */
+export function formatInstant(stamp: string, locale: Locale): string {
+  const instant = new Date(stamp);
+  return Number.isNaN(instant.getTime()) ? stamp : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(instant);
+}
+
 /**
  * Format an integer amount in minor units. No float carries the amount. With
  * `signed`, money in has a plus. Zero has no sign.

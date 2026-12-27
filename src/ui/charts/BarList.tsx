@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatMinor, type Locale } from "../../domain/format.ts";
 import { axisSteps, fitText, onAxis } from "../../domain/scale.ts";
+import { Button } from "../kit/Button.tsx";
 import { DataTable } from "../kit/DataTable.tsx";
 import type { Column } from "../kit/look.ts";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
@@ -22,10 +24,14 @@ export interface Bar {
 }
 
 /** Categories against each other, and each one against its own average. */
-export function BarList({ text, of, bars, onNavigate }: {
+export function BarList({ text, bars, of, averageLabel, first = bars.length, onNavigate }: {
   readonly text: ChartText;
   /** What the bars are. "Categoria" without it. */
   readonly of?: string | undefined;
+  /** What the tick is, in the legend. "Média" without it. */
+  readonly averageLabel?: string | undefined;
+  /** How many bars to show until a button asks for the rest. All of them without it. */
+  readonly first?: number | undefined;
   readonly bars: readonly Bar[];
   readonly onNavigate: (path: string) => void;
 }) {
@@ -33,15 +39,29 @@ export function BarList({ text, of, bars, onNavigate }: {
   const locale = useLocale();
   const average = t("kit.chart.average");
   const most = bars.reduce((best, bar) => bar.minor > best.minor ? bar : best, bars[0] ?? { label: "", minor: 0 });
+  const [open, setOpen] = useState(false);
+  const shown = open ? bars : bars.slice(0, first);
   return (
     <ChartFrame
       text={{ summary: t("kit.chart.most", { label: most.label, amount: formatMinor(most.minor, locale) }), ...text }}
       hasData={bars.length > 0}
-      draw={(width) => drawBars(bars, width, locale, average)}
-      legend={[]}
+      draw={(width) => drawBars(shown, width, locale, average)}
+      legend={hasAverage(bars) ? [{ ...TICK, label: averageLabel ?? average }] : []}
       onNavigate={onNavigate}
-      table={<DataTable caption={text.title} columns={columnsOf(bars, of ?? t("kit.chart.category"), t("kit.chart.amount"), average)} rows={bars} rowId={(bar) => bar.code} />}
+      table={<DataTable caption={text.title} scroll columns={columnsOf(bars, of ?? t("kit.chart.category"), t("kit.chart.amount"), average)} rows={shown} rowId={(bar) => bar.code} />}
+      footer={bars.length > first ? <More open={open} count={bars.length} onChange={setOpen} /> : null}
     />
+  );
+}
+
+const TICK = { code: "average", slot: null, tick: "bar" } as const;
+
+function More({ open, count, onChange }: { readonly open: boolean; readonly count: number; readonly onChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button variant="quiet" aria-expanded={open} onClick={() => { onChange(!open); }}>
+      {open ? t("kit.chart.fewer") : t("kit.chart.all", { count })}
+    </Button>
   );
 }
 
@@ -50,9 +70,13 @@ function columnsOf(bars: readonly Bar[], of: string, amount: string, average: st
     { id: "label", header: of, main: true, wide: true, cell: (bar) => bar.label },
     { id: "minor", header: amount, align: "end", cell: (bar) => <MoneyCell minor={-bar.minor} /> },
   ];
-  return bars.every((bar) => bar.averageMinor === undefined)
-    ? columns
-    : [...columns, { id: "average", header: average, align: "end", cell: (bar) => <MoneyCell minor={negative(bar.averageMinor)} /> }];
+  return hasAverage(bars)
+    ? [...columns, { id: "average", header: average, align: "end", cell: (bar) => <MoneyCell minor={negative(bar.averageMinor)} /> }]
+    : columns;
+}
+
+function hasAverage(bars: readonly Bar[]): boolean {
+  return bars.some((bar) => bar.averageMinor !== undefined);
 }
 
 /** Money out reads with its minus in a table. */

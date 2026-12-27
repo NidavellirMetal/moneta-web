@@ -3,6 +3,7 @@ import type { Client } from "openapi-fetch";
 import { dataOf, firstFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
+import type { LineFilter } from "../domain/txnPath.ts";
 import { readCatalog, readTxnDetail, readTxnPage, type TxnCatalog, type TxnDetail, type TxnPage } from "../domain/txnRead.ts";
 import { readFindings } from "../domain/workbench.ts";
 import type { paths } from "../generated/schema.ts";
@@ -14,7 +15,7 @@ export interface ExplainView {
 
 /** What the transactions page asks the engine to do. None of these register an import. */
 export interface LedgerActions {
-  readonly load: (query: string, categoryId?: string) => Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | Failure>;
+  readonly load: (filter: LineFilter) => Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | Failure>;
   readonly detail: (id: string) => Promise<TxnDetail | Failure>;
   readonly save: (id: string, body: AllocationSave & { readonly ok: true }) => Promise<TxnDetail | Failure>;
   readonly explain: (id: string) => Promise<ExplainView | Failure>;
@@ -24,7 +25,7 @@ export interface LedgerActions {
 /** Engine calls for the registered-line list and its split. */
 export function ledgerActions(api: Client<paths>): LedgerActions {
   return {
-    load: (query, categoryId) => loadLedger(api, query, categoryId ?? ""),
+    load: (filter) => loadLedger(api, filter),
     detail: (id) => loadDetail(api, id),
     save: (id, body) => saveAllocations(api, id, body),
     explain: (id) => loadExplain(api, id),
@@ -35,14 +36,13 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
 /** Read the catalogs and one page of registered lines. */
 export async function loadLedger(
   api: Client<paths>,
-  query: string,
-  categoryId = "",
+  filter: LineFilter,
 ): Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | Failure> {
   const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
   const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
   const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
   const tags = await outcome(api.GET("/api/v1/tags", { params: { query: { limit: 200 } } }));
-  const page = await outcome(api.GET("/api/v1/transactions", { params: { query: listQuery(query, categoryId) } }));
+  const page = await outcome(api.GET("/api/v1/transactions", { params: { query: listQuery(filter) } }));
   const failed = firstFailure(accounts, scopes, categories, tags, page);
   if (failed !== null) {
     return failed;
@@ -83,12 +83,15 @@ export async function saveAllocations(
   return parsed(sent, readTxnDetail);
 }
 
-function listQuery(query: string, categoryId: string): { q?: string; limit: number; category_ids?: string[] } {
-  const page = query.length === 0 ? { limit: 50 } : { q: query, limit: 50 };
-  if (categoryId.length === 0) {
-    return page;
-  }
-  return { ...page, category_ids: [categoryId] };
+/** Only the filters that hold something are sent. */
+function listQuery({ q, categoryId, from, to }: LineFilter): { q?: string; from?: string; to?: string; limit: number; category_ids?: string[] } {
+  return {
+    limit: 50,
+    ...(q === "" ? {} : { q }),
+    ...(from === "" ? {} : { from }),
+    ...(to === "" ? {} : { to }),
+    ...(categoryId === "" ? {} : { category_ids: [categoryId] }),
+  };
 }
 
 /** The trace, plus whether the deciding rule is already past the override threshold. */

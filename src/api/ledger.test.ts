@@ -44,18 +44,21 @@ const body = {
   },
 };
 
+const ALL = { q: "", categoryId: "", from: "", to: "" };
+
 void test("a ledger page follows the first problem", async () => {
-  const loaded = await loadLedger(client(200, { items: [line], next_cursor: null }), "");
+  const loaded = await loadLedger(client(200, { items: [line], next_cursor: null }), ALL);
   assert.equal("page" in loaded ? loaded.page.items.length : 0, 1);
-  const queried = await loadLedger(client(200, { items: [] }), "loja");
+  const queried = await loadLedger(client(200, { items: [] }), { ...ALL, q: "loja" });
   assert.equal("page" in queried ? queried.page.items.length : -1, 0);
-  const refused = await loadLedger(client(401, { code: "unauthenticated" }), "");
+  const refused = await loadLedger(client(401, { code: "unauthenticated" }), ALL);
   assert.equal("code" in refused ? refused.code : "", "unauthenticated");
   const seen: Seen[] = [];
-  await loadLedger(record(apiReturning(200, { items: [] }), seen), "loja", "c1");
-  const query = seen.at(-1)?.query as { q?: string; category_ids?: string[] };
-  assert.equal(query.q, "loja");
-  assert.deepEqual(query.category_ids, ["c1"]);
+  const api = record(apiReturning(200, { items: [] }), seen);
+  await loadLedger(api, { q: "loja", categoryId: "c1", from: "2099-04-01", to: "2099-04-30" });
+  assert.deepEqual(seen.at(-1)?.query, { limit: 50, q: "loja", from: "2099-04-01", to: "2099-04-30", category_ids: ["c1"] });
+  await loadLedger(api, ALL);
+  assert.deepEqual(seen.at(-1)?.query, { limit: 50 });
 });
 
 void test("a detail and a save follow the response status", async () => {
@@ -75,7 +78,7 @@ void test("a detail and a save follow the response status", async () => {
 
 void test("ledger actions reuse the page loader", async () => {
   const wired = ledgerActions(client(200, { items: [], next_cursor: null }));
-  const page = await wired.load("loja");
+  const page = await wired.load({ ...ALL, q: "loja" });
   assert.equal("page" in page ? page.page.items.length : -1, 0);
   const detail = await wired.detail("line-1");
   assert.equal("code" in detail ? detail.code : "", "invalid_body");

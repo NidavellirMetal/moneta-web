@@ -106,21 +106,31 @@ export function readDashboard(value: unknown): Dashboard | null {
   };
 }
 
-/** Category code to id, from a catalog page. */
-export function categoryIds(value: unknown): Readonly<Record<string, string>> {
-  const body = record(value);
-  const items = body === null ? [] : body.items;
-  if (!Array.isArray(items)) {
-    return {};
+/** A new ledger, a month without anything, or a month to show. */
+export type DashboardState = "new" | "quiet" | "full";
+
+/**
+ * What there is to show. Lines that wait are something, but they are in no
+ * total. The report ends at its month, so an old one cannot say that the
+ * ledger is new. Only the `latest` month can.
+ */
+export function dashboardState(board: Dashboard, latest: string): DashboardState {
+  if (hasMoney(board) || board.pendingCount > 0) {
+    return "full";
   }
-  const found: Record<string, string> = {};
-  for (const item of items) {
-    const row = record(item);
-    if (row !== null && text(row.code).length > 0 && text(row.id).length > 0) {
-      found[text(row.code)] = text(row.id);
-    }
-  }
-  return found;
+  const earlier = board.imports.length > 0 || board.months.some((month) => month.incomeMinor !== 0 || month.categories.length > 0);
+  return earlier || board.month < latest ? "quiet" : "new";
+}
+
+function hasMoney(board: Dashboard): boolean {
+  return [board.incomeMinor, board.expensesMinor, board.investedMinor, board.cashbackMinor].some((minor) => minor !== 0);
+}
+
+/** The categories of the month, the largest first. Without spending in the month there is nothing to compare. */
+export function rankedCategories(board: Dashboard): readonly DashCategory[] {
+  return board.categories.some((row) => row.amountMinor !== 0)
+    ? [...board.categories].sort((a, b) => b.amountMinor - a.amountMinor || b.averageMinor - a.averageMinor)
+    : [];
 }
 
 function categories(value: unknown): readonly DashCategory[] {
