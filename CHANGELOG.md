@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - High confidence is a table grouped by label or by date. "Select this list" ticks up to 200 complete lines and never cuts a group. A possible duplicate, a default scope, or an unsaved edit has no box and a "Decide" button.
 - A line put aside can be restored, at once or from its list.
 - A fee takes the scope or category chosen for its purchase.
+- The review card asks whose line it is with one button for each scope, has a split editor, shows a possible duplicate beside the registered line, and can restore the proposal.
+- The card has keys for every decision, listed behind "?". Enter does nothing for a quarter of a second after a new card.
+- A confirmation says what was registered and links to the line. The lines decided in this visit are listed beside the card.
 
 ### Fixed
 

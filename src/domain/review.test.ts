@@ -13,7 +13,6 @@ import {
   proposalOf,
   readReviewPage,
   reviewBatch,
-  reviewCommand,
   sameDraft,
   withGroupLabel,
   type ReviewCard,
@@ -82,16 +81,6 @@ void test("confirm waits for a hash, a scope, and a matching sum", () => {
   assert.equal(canConfirm({ ...ready, parts: [{ ...open, amountMinor: -400 }] }), false);
   assert.equal(sameDraft(ready, ready), true);
   assert.equal(sameDraft(ready, { ...ready, hash: "b".repeat(64) }), false);
-  assert.equal(reviewCommand("ArrowRight", "SECTION"), "next");
-  assert.equal(reviewCommand("ArrowLeft", "SELECT"), null);
-  assert.equal(reviewCommand("Enter", "SELECT"), null);
-  assert.equal(reviewCommand("d", "INPUT"), null);
-  assert.equal(reviewCommand("Enter", "BUTTON"), null);
-  assert.equal(reviewCommand("Enter", "A"), null);
-  assert.equal(reviewCommand("Enter", "SECTION"), "confirm");
-  assert.equal(reviewCommand("d", "BUTTON"), "duplicate");
-  assert.equal(reviewCommand("X", "SECTION"), "not_ours");
-  assert.equal(reviewCommand("a", "SECTION"), null);
   assert.equal(reviewBatch("/review?batch=b1"), "b1");
   assert.equal(reviewBatch("/review"), "");
 });

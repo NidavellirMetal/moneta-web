@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { formatMinor, type Locale } from "../../domain/format.ts";
 import { codeLabel, type ReviewCard } from "../../domain/review.ts";
 import { labelKey, needsThought, tableRows, type Grouping, type Listed, type TableRow } from "../../domain/reviewQueue.ts";
-import type { CodedChoice, PartSource } from "../../domain/txnRead.ts";
+import type { CodedChoice } from "../../domain/txnRead.ts";
 import type { ReviewCatalog } from "../../api/review.ts";
 import { Badge, Confidence } from "../kit/Badge.tsx";
 import { Button } from "../kit/Button.tsx";
@@ -11,34 +11,12 @@ import { DataTable } from "../kit/DataTable.tsx";
 import type { Column } from "../kit/look.ts";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
 import { useLocale } from "../kit/useLocale.ts";
+import { sourceLabel } from "./labels.ts";
 
 const TABLE = "review-table";
 
 /** An edit of one label of a line. */
 export type Edit = (card: ReviewCard, field: "scopeCode" | "categoryCode", code: string) => void;
-
-type SourceKey =
-  | "review.source_rule"
-  | "review.source_history"
-  | "review.source_model"
-  | "review.source_manual"
-  | "review.source_legacy"
-  | "review.source_inherited"
-  | "review.source_template";
-
-/** The keys are written out, so the translation check sees each one. */
-function sourceLabel(t: (key: SourceKey) => string, source: PartSource): string {
-  const labels: Record<PartSource, () => string> = {
-    rule: () => t("review.source_rule"),
-    history: () => t("review.source_history"),
-    model: () => t("review.source_model"),
-    manual: () => t("review.source_manual"),
-    legacy: () => t("review.source_legacy"),
-    inherited: () => t("review.source_inherited"),
-    template: () => t("review.source_template"),
-  };
-  return labels[source]();
-}
 
 /** The loaded lines of one list, one for each group. */
 export function ReviewTable({

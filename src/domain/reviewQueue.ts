@@ -67,6 +67,7 @@ export const NEW_VISIT: Visit = { held: new Map(), drafts: new Map(), gone: new 
 export type VisitEvent =
   | { readonly type: "edit"; readonly card: ReviewCard }
   | { readonly type: "keep"; readonly card: ReviewCard }
+  | { readonly type: "revert"; readonly ids: readonly string[] }
   | { readonly type: "leave"; readonly ids: readonly string[] }
   | { readonly type: "return"; readonly ids: readonly string[] }
   | { readonly type: "reset" };
@@ -79,6 +80,9 @@ export function reduceVisit(visit: Visit, event: VisitEvent): Visit {
     const drafts = new Map(visit.drafts);
     drafts.delete(event.card.id);
     return { ...visit, drafts, held: new Map(visit.held).set(event.card.id, event.card) };
+  }
+  if (event.type === "revert") {
+    return { ...visit, drafts: new Map([...visit.drafts].filter(([id]) => !event.ids.includes(id))) };
   }
   return event.type === "reset" ? NEW_VISIT : move(visit, event);
 }

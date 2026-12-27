@@ -32,7 +32,6 @@ export interface ReviewCard {
   readonly skipReason?: string;
 }
 
-export type ReviewCommand = "next" | "prev" | "confirm" | "duplicate" | "not_ours";
 
 const HASH = 64;
 
@@ -120,33 +119,6 @@ export function sameDraft(left: ReviewCard, right: ReviewCard): boolean {
     return false;
   }
   return left.parts.every((part, index) => samePart(part, right.parts[index]));
-}
-
-const COMMANDS: Record<string, ReviewCommand> = {
-  ArrowRight: "next",
-  ArrowLeft: "prev",
-  Enter: "confirm",
-  d: "duplicate",
-  D: "duplicate",
-  x: "not_ours",
-  X: "not_ours",
-};
-
-/** Controls that use every key: a picker reads arrows, letters, and Enter. */
-const FIELDS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
-
-/** Controls that Enter activates. */
-const ACTIVATED = new Set(["A", "BUTTON"]);
-
-/**
- * A key the card understands, or null when the focused element `tag` uses that
- * key itself. Enter on another button must never confirm the line.
- */
-export function reviewCommand(key: string, tag: string): ReviewCommand | null {
-  if (FIELDS.has(tag) || (key === "Enter" && ACTIVATED.has(tag))) {
-    return null;
-  }
-  return COMMANDS[key] ?? null;
 }
 
 /** Pending rows. A row without an id is dropped. */

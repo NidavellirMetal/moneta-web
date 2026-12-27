@@ -58,7 +58,7 @@ export function ScopeTag({
     <span className={SCOPE[kind]}>
       <span className="scope-dot" aria-hidden="true" />
       {name}
-      {fallback ? <Badge tone="warn">{t("kit.scope.default")}</Badge> : null}
+      {fallback ? <> <Badge tone="warn">{t("kit.scope.default")}</Badge></> : null}
     </span>
   );
 }

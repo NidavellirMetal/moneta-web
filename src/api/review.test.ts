@@ -90,7 +90,7 @@ void test("the catalog is the scopes and the categories, and a restore reopens t
 
 void test("confirm, skip, and save follow the response", async () => {
   const confirmed = await confirmCard(client(200, { status: "confirmed", txn_ids: ["t1"] }), card());
-  assert.deepEqual(confirmed, { ok: true });
+  assert.deepEqual(confirmed, { ok: true, txnIds: ["t1"] });
   const moved = await confirmCard(client(409, { code: "proposal_changed", proposal: { hash: "b".repeat(64), allocations: [] } }), card());
   assert.ok(!("ok" in moved));
   assert.equal(moved.code, "proposal_changed");

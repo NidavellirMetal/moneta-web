@@ -5,7 +5,7 @@ import { changedRowId, membersField } from "./nextContract.ts";
 import { BANDS, pageRows, type Tab } from "../domain/reviewQueue.ts";
 import { readCursor } from "../domain/reclassify.ts";
 import type { Page } from "../ui/usePages.ts";
-import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure, type Outcome } from "./outcome.ts";
 import {
   applyProposal,
   proposalOf,
@@ -15,7 +15,9 @@ import {
   type ReviewCard,
   type ReviewPart,
 } from "../domain/review.ts";
-import { readCatalog } from "../domain/txnRead.ts";
+import { readCatalog, type TxnDetail } from "../domain/txnRead.ts";
+import { readScopeKinds, readTxnIds } from "../domain/reviewCard.ts";
+import { loadDetail } from "./ledger.ts";
 import type { paths } from "../generated/schema.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
 
@@ -24,6 +26,8 @@ export interface ReviewActions {
   readonly catalog: () => Promise<ReviewCatalog | Failure>;
   /** One page of a list. The cursor is the one the page before it returned. */
   readonly page: (batchId: string, tab: Tab, cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
+  /** The registered line that a new one may repeat. */
+  readonly original: (id: string) => Promise<TxnDetail | Failure>;
   /** Return a line that was put aside to its list. */
   readonly reopen: (id: string) => Promise<ConfirmResult>;
   /** `others` are the other pending rows of the card's group. */
@@ -33,20 +37,26 @@ export interface ReviewActions {
   readonly bulk: (cards: readonly ReviewCard[], summary: AttestationSummary) => Promise<ConfirmResult>;
 }
 
+/** A scope, with whether it is shared when the engine says so. */
+export interface ScopeChoice extends CodedChoice {
+  readonly kind?: "joint" | "personal" | undefined;
+}
+
 /** The labels the lines can show. */
 export interface ReviewCatalog {
-  readonly scopes: readonly CodedChoice[];
+  readonly scopes: readonly ScopeChoice[];
   readonly categories: readonly CodedChoice[];
 }
 
 /** A registration, or the refusal. A moved hash leaves the proposal on the body. */
-export type ConfirmResult = { readonly ok: true } | Failure;
+export type ConfirmResult = { readonly ok: true; readonly txnIds?: readonly string[] } | Failure;
 
 /** Engine calls for the inbox. Confirm is the only one that registers a line. */
 export function reviewActions(api: Client<paths>): ReviewActions {
   return {
     catalog: () => loadCatalog(api),
     page: (batchId, tab, cursor) => loadPage(api, batchId, tab, cursor),
+    original: (id) => loadDetail(api, id),
     reopen: (id) => reopenRow(api, id),
     confirm: (card, others) => confirmCard(api, card, others),
     skip: (ids, reason) => skipCards(api, ids, reason),
@@ -64,7 +74,8 @@ export async function loadCatalog(api: Client<paths>): Promise<ReviewCatalog | F
     return failed;
   }
   const catalog = readCatalog({ items: [] }, dataOf(scopes), dataOf(categories), { items: [] });
-  return { scopes: catalog.scopes, categories: catalog.categories };
+  const kinds = readScopeKinds(dataOf(scopes));
+  return { scopes: catalog.scopes.map((scope) => ({ ...scope, kind: kinds.get(scope.id) })), categories: catalog.categories };
 }
 
 /** A position in a list: which of its requests, and the cursor of that request. */
@@ -230,8 +241,13 @@ export function changedCard(card: ReviewCard, failure: Failure): ReviewCard | nu
   return proposal === null ? null : applyProposal(card, proposal);
 }
 
-function registered(sent: Parameters<typeof failureOf>[0]): ConfirmResult {
-  return failureOf(sent) ?? { ok: true };
+function registered(sent: Outcome<unknown>): ConfirmResult {
+  const failure = failureOf(sent);
+  if (failure !== null) {
+    return failure;
+  }
+  const txnIds = readTxnIds(dataOf(sent));
+  return txnIds.length === 0 ? { ok: true } : { ok: true, txnIds };
 }
 
 function drafts(parts: readonly ReviewPart[]): {

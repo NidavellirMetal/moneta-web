@@ -66,13 +66,23 @@ function saveThenConfirm(
 }
 
 /** Confirm one card. The engine registers the rest of its group with it. */
-export function confirmOne(desk: Desk, card: ReviewCard): void {
+export function confirmOne(desk: Desk, card: ReviewCard, after: (txnIds: readonly string[]) => void): void {
   const ids = groupIds(desk.list.cards, card.id);
   const head = (ready: readonly ReviewCard[]) => ready.find((item) => item.id === card.id) ?? card;
   const others = (ready: readonly ReviewCard[]) => card.groupId === null ? [] : ready.filter((item) => item.id !== card.id);
+  let registered: readonly string[] = [];
   saveThenConfirm(desk, chosenCards(desk.list.cards, new Set(ids)), {
-    confirm: (ready) => desk.actions.confirm(head(ready), others(ready)),
-    done: () => { drop(desk, ids); },
+    confirm: async (ready) => {
+      const answer = await desk.actions.confirm(head(ready), others(ready));
+      if ("ok" in answer) {
+        registered = answer.txnIds ?? [];
+      }
+      return answer;
+    },
+    done: () => {
+      drop(desk, ids);
+      after(registered);
+    },
     refused: (ready, failure) => {
       reloadGroup(desk, failure);
       showMoved(desk, ready, head(ready), failure);

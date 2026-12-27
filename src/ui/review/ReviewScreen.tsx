@@ -3,14 +3,17 @@ import { useTranslation } from "react-i18next";
 
 import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
 import { heads, reviewBatch, type ReviewCard } from "../../domain/review.ts";
+import { labelsOf } from "../../domain/reviewCard.ts";
 import { TABS, tabHref, tabOf, type Tab } from "../../domain/reviewQueue.ts";
 import { ButtonLink } from "../kit/Button.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
 import { Tabs } from "../kit/Tabs.tsx";
 import { useToast } from "../kit/Toast.tsx";
+import { useLocale } from "../kit/useLocale.ts";
 import { Alert, Waiting } from "../Remote.tsx";
 import { useAction, type Action } from "../remote.ts";
 import { AsideTable } from "./Aside.tsx";
+import { Decided, type Entry } from "./Decided.tsx";
 import { putAside, restore, type Desk } from "./decisions.ts";
 import { Pending, type Marked } from "./Pending.tsx";
 import { useQueue, type Queue, type QueueList } from "./useQueue.ts";
@@ -45,6 +48,7 @@ function Inbox({ batch, tab, actions, onNavigate }: {
   const queue = useQueue(actions, batch);
   const writing = useAction(batch);
   const [first, setFirst] = useState<Tab | null>(null);
+  const [entries, setEntries] = useState<readonly Entry[]>([]);
   if (first === null && queue.catalog !== null) {
     setFirst(firstTab(queue.lists));
   }
@@ -62,7 +66,7 @@ function Inbox({ batch, tab, actions, onNavigate }: {
         items={TABS.map((id) => ({ id, href: tabHref(batch, id), label: tabLabel(t, id, queue.lists[id]) }))}
         onNavigate={onNavigate}
       />
-      <List key={current} tab={current} batch={batch} queue={queue} catalog={queue.catalog} actions={actions} writing={writing} onNavigate={onNavigate} />
+      <List key={current} tab={current} batch={batch} queue={queue} catalog={queue.catalog} actions={actions} writing={writing} entries={entries} setEntries={setEntries} onNavigate={onNavigate} />
     </section>
   );
 }
@@ -79,17 +83,20 @@ function tabLabel(t: (key: "review.tab_high" | "review.tab_decide" | "review.tab
 }
 
 /** One list, keyed by its tab, so that what was ticked or marked stays with it. */
-function List({ tab, batch, queue, catalog, actions, writing, onNavigate }: {
+function List({ tab, batch, queue, catalog, actions, writing, entries, setEntries, onNavigate }: {
   readonly tab: Tab;
   readonly batch: string;
   readonly queue: Queue;
   readonly catalog: ReviewCatalog;
   readonly actions: ReviewActions;
   readonly writing: Action;
+  readonly entries: readonly Entry[];
+  readonly setEntries: (change: (entries: readonly Entry[]) => readonly Entry[]) => void;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const locale = useLocale();
   const [changed, setChanged] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const list = queue.lists[tab];
@@ -99,7 +106,10 @@ function List({ tab, batch, queue, catalog, actions, writing, onNavigate }: {
     return <Nothing batch={batch} tab={tab} queue={queue} onNavigate={onNavigate} />;
   }
   const back = (ids: readonly string[]) => {
-    restore(actions, queue, writing, ids, () => { toast({ text: t("review.restored") }); });
+    restore(actions, queue, writing, ids, () => {
+      setEntries((current) => current.filter((entry) => !entry.aside.some((id) => ids.includes(id))));
+      toast({ text: t("review.restored") });
+    });
   };
   if (tab === "aside") {
     return (
@@ -109,12 +119,42 @@ function List({ tab, batch, queue, catalog, actions, writing, onNavigate }: {
       </>
     );
   }
+  const log = (entry: Entry) => { setEntries((current) => [entry, ...current.filter((item) => item.id !== entry.id)]); };
   const onPutAside = (card: ReviewCard, reason: "duplicate" | "not_ours") => {
     putAside(desk, card, reason, (ids) => {
+      const why = reason === "duplicate" ? t("review.reason_duplicate") : t("review.reason_not_ours");
+      log({ id: card.id, name: card.description, labels: why, txnId: null, aside: ids });
       toast({ text: t("review.put_aside"), action: { label: t("review.undo"), onAct: () => { back(ids); } } });
     });
   };
-  return <Pending tab={tab} list={list} desk={desk} catalog={catalog} marked={marked} onPutAside={onPutAside} />;
+  const onConfirmed = (card: ReviewCard, txnIds: readonly string[]) => {
+    const labels = labelsOf(card, catalog.scopes, catalog.categories, locale);
+    const txnId = txnIds[0] ?? null;
+    log({ id: card.id, name: card.description, labels, txnId, aside: [] });
+    toast({
+      text: t("review.registered_as", { label: labels }),
+      action: txnId === null ? undefined : { label: t("review.change"), onAct: () => { onNavigate(`/transactions/${txnId}`); } },
+    });
+  };
+  const onUndo = () => {
+    const last = entries.find((entry) => entry.aside.length > 0);
+    if (last !== undefined) {
+      back(last.aside);
+    }
+  };
+  return (
+    <Pending
+      tab={tab}
+      list={list}
+      desk={desk}
+      catalog={catalog}
+      marked={marked}
+      decided={<Decided entries={entries} onRestore={(entry) => { back(entry.aside); }} onNavigate={onNavigate} />}
+      onPutAside={onPutAside}
+      onConfirmed={onConfirmed}
+      onUndo={onUndo}
+    />
+  );
 }
 
 /** An empty list. With nothing left to decide the way on is the import. */

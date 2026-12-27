@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 import { act, createElement } from "react";
 
@@ -9,6 +9,8 @@ import type { ReviewCard } from "../../domain/review.ts";
 import { createI18n } from "../../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
 import { byRole } from "../../test/roles.ts";
+import { ToastProvider } from "../kit/Toast.tsx";
+import { SETTLE_MS } from "./Card.tsx";
 import { ReviewScreen } from "./ReviewScreen.tsx";
 
 const hash = "a".repeat(64);
@@ -51,6 +53,23 @@ interface Bundle {
 
 type Given = Partial<ReviewActions> & { readonly load?: () => Promise<Bundle | Failure> };
 
+const registeredLine = {
+  id: "row-9",
+  accountId: "a1",
+  valueDate: "2024-01-01",
+  merchantKey: "loja casa",
+  txnType: "card",
+  amountMinor: -1000,
+  currency: "EUR",
+  confirmedAt: "2024-01-02T10:00:00Z",
+  bookingDate: "2024-01-01",
+  description: "COMPRA LOJA CASA",
+  confirmedBy: "u1",
+  allocations: [],
+  links: [],
+  audit: [],
+};
+
 function actions({ load, ...overrides }: Given = {}): ReviewActions {
   const read = load ?? (() => Promise.resolve({ cards: [card(), card("fee", "g1"), card("line", "g1")], scopes, categories }));
   return {
@@ -62,6 +81,7 @@ function actions({ load, ...overrides }: Given = {}): ReviewActions {
       const value = await read();
       return "cards" in value ? { rows: value.cards, next: null } : value;
     },
+    original: () => Promise.resolve(registeredLine),
     reopen: () => Promise.resolve({ ok: true }),
     confirm: () => Promise.resolve({ ok: true }),
     skip: () => Promise.resolve({ ok: true }),
@@ -103,8 +123,8 @@ void test("every picker has a name, on a card and in the table", async () => {
     load: () => Promise.resolve({ cards: [card()], scopes, categories }),
   })), "en");
   await settle();
-  byRole(view.host, "combobox", "Scope");
-  byRole(view.host, "combobox", "Category");
+  byRole(view.host, "button", "Joint Default");
+  byRole(view.host, "combobox", "What was it?");
   press(view.host, "review-mode-table");
   assert.deepEqual([...view.host.querySelectorAll("td time")].map((date) => date.textContent), ["2024-01-02"]);
   byRole(view.host, "combobox", "Scope, COMPRA LOJA CASA");
@@ -152,7 +172,7 @@ void test("confirm registers the line and skip keeps the group together", async 
   const instance = await createI18n("pt-PT");
   assert.equal(textByTestId(view.host, "review-description"), "COMPRA LOJA CASA");
   assert.equal(textByTestId(view.host, "review-default"), instance.t("review.default_scope"));
-  assert.equal(textByTestId(view.host, "review-duplicate"), instance.t("review.duplicate"));
+  assert.equal(textByTestId(view.host, "review-duplicate").startsWith(instance.t("review.duplicate")), true);
   assert.equal(textByTestId(view.host, "review-fees").includes("TAXA TESTE"), true);
   press(view.host, "review-confirm");
   await settle();
@@ -205,12 +225,7 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
   press(view.host, "review-retry");
   await settle();
   await settle();
-  const scope = view.host.querySelector("[data-testid='review-scope-0']");
-  assert.ok(scope instanceof HTMLSelectElement);
-  act(() => {
-    scope.value = "pessoal";
-    scope.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  press(view.host, "review-scope-pessoal");
   press(view.host, "review-confirm");
   await settle();
   await settle();
@@ -233,10 +248,10 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
     "en",
   );
   await settle();
-  assert.equal(textByTestId(blocked.host, "review-hold").length > 0, true);
+  assert.equal(blocked.host.textContent.includes((await createI18n("en")).t("review.hold")), true);
   const save = blocked.host.querySelector("[data-testid='review-confirm']");
   assert.ok(save instanceof HTMLButtonElement);
-  assert.equal(save.disabled, true);
+  assert.equal(save.getAttribute("aria-disabled"), "true");
   const section = blocked.host.querySelector("[data-testid='review-card']");
   assert.ok(section instanceof HTMLElement);
   act(() => {
@@ -359,12 +374,7 @@ void test("a refused edit keeps the card, and a moved hash with no proposal read
   );
   await settle();
   const instance = await createI18n("en");
-  const scope = view.host.querySelector("[data-testid='review-scope-0']");
-  assert.ok(scope instanceof HTMLSelectElement);
-  act(() => {
-    scope.value = "pessoal";
-    scope.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  press(view.host, "review-scope-pessoal");
   press(view.host, "review-confirm");
   await settle();
   await settle();
@@ -462,7 +472,7 @@ void test("a card key leaves the key of a focused control alone", async () => {
     assert.equal(key(view.host, button, "Enter"), true);
   }
   for (const name of ["Enter", "d", "x", "ArrowRight"]) {
-    key(view.host, "review-scope-0", name);
+    key(view.host, "review-scope-conjunta", name);
     key(view.host, "review-category-0", name);
   }
   await finish();
@@ -473,6 +483,7 @@ void test("a card key leaves the key of a focused control alone", async () => {
 
 void test("card keys still work on the card, and a held key does nothing", async () => {
   const calls: string[] = [];
+  mock.timers.enable({ apis: ["Date"] });
   const view = await inbox(recording([card(), card("other")], calls));
   const section = view.host.querySelector("[data-testid='review-card']");
   assert.ok(section instanceof HTMLElement);
@@ -482,11 +493,16 @@ void test("card keys still work on the card, and a held key does nothing", async
   key(view.host, "review-card", "d", true);
   await finish();
   assert.deepEqual(calls, []);
-  key(view.host, "review-next", "d");
+  key(view.host, "review-card", "d");
   await finish();
   key(view.host, "review-card", "Enter");
   await finish();
+  assert.deepEqual(calls, ["skip:line"]);
+  mock.timers.tick(SETTLE_MS);
+  key(view.host, "review-card", "Enter");
+  await finish();
   assert.deepEqual(calls, ["skip:line", "confirm:other:a"]);
+  mock.timers.reset();
   view.unmount();
 });
 
@@ -553,9 +569,7 @@ void test("the draft cannot be edited while a confirm is being written", async (
   }));
   press(view.host, "review-confirm");
   await finish();
-  const scope = view.host.querySelector("[data-testid='review-scope-0']");
-  assert.ok(scope instanceof HTMLSelectElement);
-  assert.equal(scope.disabled, true);
+  assert.equal(view.host.querySelector("[data-testid='review-scope-conjunta']")?.getAttribute("aria-disabled"), "true");
   press(view.host, "review-mode-table");
   const category = view.host.querySelector("[data-testid='review-table-category-other']");
   assert.ok(category instanceof HTMLSelectElement);
@@ -578,7 +592,7 @@ function movedFee() {
 }
 
 function scopeOf(host: ParentNode): string | undefined {
-  return host.querySelector<HTMLSelectElement>("[data-testid='review-scope-0']")?.value;
+  return host.querySelector("[data-testid^='review-scope-'][aria-pressed='true']")?.getAttribute("data-testid")?.slice("review-scope-".length);
 }
 
 const grouped = () => Promise.resolve({ cards: [plain("line", "g1"), plain("fee", "g1")], scopes, categories });
@@ -682,5 +696,95 @@ void test("an empty list points to one that has lines", async () => {
   const view = await renderWithLocale(screen(actions({ load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }) }), "/review?tab=high"), "en");
   await settle();
   assert.equal(view.host.querySelector("[data-testid='review-next-list']")?.getAttribute("href"), "/review?tab=decide");
+  view.unmount();
+});
+
+void test("a possible duplicate is shown beside the registered line until it is said to be another", async () => {
+  const view = await inbox(actions({ load: () => Promise.resolve({ cards: [card()], scopes, categories }) }));
+  const english = await createI18n("en");
+  const compare = textByTestId(view.host, "review-duplicate");
+  assert.equal(compare.includes(english.t("review.registered_line")), true);
+  assert.deepEqual([...view.host.querySelectorAll(".review-compare strong")].map((item) => item.textContent), ["2024-01-02", "2024-01-01"]);
+  press(view.host, "review-two");
+  assert.equal(view.host.querySelector("[data-testid='review-duplicate']") === null, true);
+  view.unmount();
+});
+
+void test("a confirmed line says how it was registered, is listed, and opens", async () => {
+  const went: string[] = [];
+  const view = await renderWithLocale(createElement(ToastProvider, null, screen(actions({
+    load: () => Promise.resolve({ cards: [plain("line"), plain("other")], scopes, categories }),
+    confirm: () => Promise.resolve({ ok: true, txnIds: ["t1"] }),
+  }), "/review", went)), "en");
+  await settle();
+  press(view.host, "review-confirm");
+  await finish();
+  const english = await createI18n("en");
+  assert.equal(view.host.textContent.includes(english.t("review.registered_as", { label: "Joint · Other" })), true);
+  assert.equal(textByTestId(view.host, "review-decided").includes("COMPRA LOJA CASA: Joint · Other"), true);
+  assert.equal(document.activeElement?.getAttribute("data-testid"), "review-card");
+  assert.equal(textByTestId(view.host, "review-announce").includes("1 of 1"), true);
+  press(view.host, "toast-action");
+  assert.deepEqual(went, ["/transactions/t1"]);
+  view.unmount();
+});
+
+void test("U restores what was put aside, and the list of the visit drops it", async () => {
+  const reopened: string[] = [];
+  const view = await inbox(actions({
+    load: () => Promise.resolve({ cards: [plain("line"), plain("other")], scopes, categories }),
+    reopen: (id) => {
+      reopened.push(id);
+      return Promise.resolve({ ok: true });
+    },
+  }));
+  key(view.host, "review-card", "x");
+  await finish();
+  assert.equal(textByTestId(view.host, "review-decided").includes("Not ours"), true);
+  key(view.host, "review-card", "u");
+  await finish();
+  assert.deepEqual(reopened, ["line"]);
+  assert.equal(view.host.querySelector("[data-testid='review-decided']") === null, true);
+  view.unmount();
+});
+
+void test("keys pick a scope, move to the category, and open the split, and a restored proposal forgets", async () => {
+  const saved: string[] = [];
+  const view = await inbox(recording([plain("line")], saved));
+  const node = view.host.querySelector("[data-testid='review-card']");
+  assert.ok(node instanceof HTMLElement);
+  act(() => {
+    node.dispatchEvent(new KeyboardEvent("keydown", { key: "@", code: "Digit2", shiftKey: true, bubbles: true }));
+  });
+  assert.equal(scopeOf(view.host), "pessoal");
+  press(view.host, "review-revert");
+  assert.equal(scopeOf(view.host), "conjunta");
+  key(view.host, "review-card", "e");
+  assert.equal(document.activeElement?.getAttribute("data-testid"), "review-category-0");
+  key(view.host, "review-card", "s");
+  assert.ok(view.host.querySelector("[data-testid='review-split-form']") !== null);
+  key(view.host, "review-card", "s");
+  assert.ok(view.host.querySelector("[data-testid='review-split-form']") === null);
+  view.unmount();
+});
+
+void test("a split is saved with the line when it is confirmed", async () => {
+  const sent: string[] = [];
+  const view = await inbox(actions({
+    load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }),
+    save: (row) => {
+      sent.push(row.parts.map((part) => `${part.scopeCode}:${String(part.amountMinor)}`).join("+"));
+      return Promise.resolve({ ...row, hash: "b".repeat(64) });
+    },
+  }));
+  press(view.host, "review-split");
+  press(view.host, "review-split-add");
+  change(view.host, "review-split-scope-1", "pessoal");
+  press(view.host, "review-split-equal");
+  press(view.host, "review-split-apply");
+  assert.equal(textByTestId(view.host, "review-parts").includes("Personal"), true);
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(sent, ["conjunta:-500+pessoal:-500"]);
   view.unmount();
 });
