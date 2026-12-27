@@ -46,14 +46,13 @@ export function Labels(props: LabelsProps) {
   return (
     <>
       <Scopes {...props} part={part} />
-      {guesses.length === 0 ? <Category {...props} part={part} label={t("review.what_for")} /> : (
+      {guesses.length === 0 ? <Pickers {...props} part={part} label={t("review.what_for")} /> : (
         <fieldset className="review-scopes">
           <legend>{t("review.what_for")}</legend>
           <Suggestions {...props} part={part} />
-          <Category {...props} part={part} label={t("review.other_category")} />
+          <Pickers {...props} part={part} label={t("review.other_category")} />
         </fieldset>
       )}
-      <Subcategory {...props} part={part} />
       <Alert testId={SUBCATEGORY_ERROR} retryTestId={SUBCATEGORY_RETRY} failure={subcategories.failure} onRetry={subcategories.retry} />
     </>
   );
@@ -114,6 +113,15 @@ function Suggestions({ catalog, guesses, subcategories, busy, onLabels, part }: 
       {`${guessName(guess, catalog.categories, subcategories.rows, locale)} ${String(guess.percent)}%`}
     </button>
   ));
+}
+
+function Pickers(props: PartProps & { readonly label: string }) {
+  return (
+    <div className="review-pickers">
+      <Category {...props} />
+      <Subcategory {...props} />
+    </div>
+  );
 }
 
 function Category({ catalog, busy, onLabels, category, part, label }: PartProps & { readonly label: string }) {

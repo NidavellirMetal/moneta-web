@@ -1298,9 +1298,21 @@
     gap: var(--space-2);
   }
 
-  .review-scopes label {
+  .review-pickers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .review-scopes .review-pickers {
+    flex-basis: 100%;
+  }
+
+  .review-pickers label {
     display: grid;
+    flex: 0 1 16rem;
     gap: var(--space-1);
+    min-width: 0;
   }
 
   .review-scopes [aria-pressed="true"] {
@@ -1323,7 +1335,7 @@
     min-height: 3rem;
   }
 
-  .review-compare {
+  .review-compare td {
     overflow-wrap: anywhere;
   }
 
@@ -1335,6 +1347,15 @@
   }
 
   @media (width < 640px) {
+    .review-compare {
+      table-layout: fixed;
+    }
+
+    .review-compare :is(th, td) {
+      padding-inline: var(--space-1);
+      white-space: normal;
+    }
+
     .review-confirm .btn-primary {
       width: 100%;
     }
@@ -1350,7 +1371,7 @@
       z-index: 3;
       width: 100%;
       padding-block: var(--space-2);
-      background: var(--surface);
+      background: var(--bg);
     }
 
     html:has(.review-confirm) .toast {
