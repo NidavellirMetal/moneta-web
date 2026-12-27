@@ -11,13 +11,16 @@ import type { Selection } from "../kit/look.ts";
 import { useLocale } from "../kit/useLocale.ts";
 import type { LabelKind } from "./LabelDialog.tsx";
 
+/** What a person can do to the ticked lines. */
+export type LineEdit = LabelKind | "cut";
+
 const BAR = "txn-bulk";
 const PICK = "txn-pick";
 const MENU = "txn-bulk-menu";
 
 const NOBODY: ReadonlySet<string> = new Set();
 
-type OnLabel = (kind: LabelKind, rows: readonly TxnRow[]) => void;
+type OnEdit = (kind: LineEdit, rows: readonly TxnRow[]) => void;
 
 /** The lines that are ticked. Other filters start with none, because a line out of sight must not change. */
 export function useSelection(rows: readonly TxnRow[], filter: LineFilter) {
@@ -35,23 +38,23 @@ export function useSelection(rows: readonly TxnRow[], filter: LineFilter) {
 }
 
 /** Under a wide table: how many lines are ticked, and what can change on all of them. */
-export function BulkBar({ chosen, onClear, onLabel }: {
+export function BulkBar({ chosen, onClear, onEdit }: {
   readonly chosen: readonly TxnRow[];
   readonly onClear: () => void;
-  readonly onLabel: OnLabel;
+  readonly onEdit: OnEdit;
 }) {
   const { t } = useTranslation();
   return chosen.length === 0 ? null : (
     <div className="bulk-bar" role="group" aria-label={t("txn.bulk")} data-testid={BAR}>
       <p role="status">{t("txn.selected", { count: chosen.length })}</p>
-      <Actions chosen={chosen} onLabel={onLabel} />
+      <Actions chosen={chosen} onEdit={onEdit} />
       <Button variant="quiet" onClick={onClear}>{t("txn.clear_selection")}</Button>
     </div>
   );
 }
 
 /** Under a phone list the changes wait in a dialog, because four buttons would cover the lines. */
-export function PhoneBar({ chosen, onLabel }: { readonly chosen: readonly TxnRow[]; readonly onLabel: OnLabel }) {
+export function PhoneBar({ chosen, onEdit }: { readonly chosen: readonly TxnRow[]; readonly onEdit: OnEdit }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -60,7 +63,7 @@ export function PhoneBar({ chosen, onLabel }: { readonly chosen: readonly TxnRow
       <Button variant="primary" blocked={chosen.length === 0 ? t("txn.select_first") : null} onClick={() => { setOpen(true); }}>{t("txn.change")}</Button>
       {open ? (
         <Dialog title={t("txn.selected", { count: chosen.length })} testId={MENU} onClose={() => { setOpen(false); }}>
-          <Actions chosen={chosen} onLabel={(kind, rows) => { setOpen(false); onLabel(kind, rows); }} />
+          <Actions chosen={chosen} onEdit={(kind, rows) => { setOpen(false); onEdit(kind, rows); }} />
         </Dialog>
       ) : null}
     </div>
@@ -77,16 +80,17 @@ export function PickButton({ picking, onPick }: { readonly picking: boolean; rea
   );
 }
 
-function Actions({ chosen, onLabel }: { readonly chosen: readonly TxnRow[]; readonly onLabel: OnLabel }) {
+function Actions({ chosen, onEdit }: { readonly chosen: readonly TxnRow[]; readonly onEdit: OnEdit }) {
   const { t } = useTranslation();
   if (chosen.length > MOST_LINES) {
     return <p>{t("txn.select_most", { most: MOST_LINES })}</p>;
   }
   return (
     <>
-      <Button onClick={() => { onLabel("category", chosen); }}>{t("txn.category")}</Button>
-      <Button onClick={() => { onLabel("scope", chosen); }}>{t("txn.scope")}</Button>
-      <Button onClick={() => { onLabel("tags", chosen); }}>{t("txn.tags")}</Button>
+      <Button onClick={() => { onEdit("category", chosen); }}>{t("txn.category")}</Button>
+      <Button onClick={() => { onEdit("scope", chosen); }}>{t("txn.scope")}</Button>
+      <Button onClick={() => { onEdit("tags", chosen); }}>{t("txn.tags")}</Button>
+      <Button onClick={() => { onEdit("cut", chosen); }}>{t("txn.template_apply")}</Button>
     </>
   );
 }

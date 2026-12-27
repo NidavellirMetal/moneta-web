@@ -224,6 +224,17 @@
     "select_most": "At most {{most}} transactions at once.",
     "select_stop": "Done",
     "clear_selection": "Clear selection",
-    "change": "Change"
+    "change": "Change",
+    "template": "Template",
+    "cut_text": "Each transaction is cut into parts. There is no way to undo all of them at once.",
+    "cut_first": "Choose a template that fits these transactions.",
+    "cut_most": "At most {{most}} transactions at once. Select fewer.",
+    "cut_save_one": "Cut {{count}} transaction",
+    "cut_save_other": "Cut {{count}} transactions",
+    "cut_progress": "{{done}} of {{total}}",
+    "cut_unfit": "The template does not fit this amount. It is left out.",
+    "cut_not_done": "Not cut",
+    "cut_failed_one": "{{count}} transaction was not cut. You can try again.",
+    "cut_failed_other": "{{count}} transactions were not cut. You can try again."
   }
 }

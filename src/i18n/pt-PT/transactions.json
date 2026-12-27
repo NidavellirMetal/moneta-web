@@ -224,6 +224,17 @@
     "select_most": "No máximo {{most}} movimentos de cada vez.",
     "select_stop": "Terminar",
     "clear_selection": "Limpar seleção",
-    "change": "Alterar"
+    "change": "Alterar",
+    "template": "Modelo",
+    "cut_text": "Cada movimento é cortado em partes. Não há como anular tudo de uma vez.",
+    "cut_first": "Escolha um modelo que sirva para estes movimentos.",
+    "cut_most": "No máximo {{most}} movimentos de cada vez. Selecione menos.",
+    "cut_save_one": "Cortar {{count}} movimento",
+    "cut_save_other": "Cortar {{count}} movimentos",
+    "cut_progress": "{{done}} de {{total}}",
+    "cut_unfit": "O modelo não serve para este montante. Fica de fora.",
+    "cut_not_done": "Por cortar",
+    "cut_failed_one": "{{count}} movimento ficou por cortar. Pode tentar de novo.",
+    "cut_failed_other": "{{count}} movimentos ficaram por cortar. Pode tentar de novo."
   }
 }

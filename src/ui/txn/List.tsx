@@ -14,8 +14,9 @@ import { LoadMore, RowList } from "../kit/RowList.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useMedia, WIDE } from "../kit/useMedia.ts";
 import { Reloaded, Waiting } from "../Remote.tsx";
-import { BulkBar, PhoneBar, PickButton, useSelection } from "./Bulk.tsx";
-import { LabelDialog, type LabelKind } from "./LabelDialog.tsx";
+import { BulkBar, PhoneBar, PickButton, useSelection, type LineEdit } from "./Bulk.tsx";
+import { CutDialog } from "./CutDialog.tsx";
+import { LabelDialog } from "./LabelDialog.tsx";
 import { categoryNames, scopeNames } from "./labels.ts";
 import type { Lines } from "./useLines.ts";
 
@@ -95,10 +96,10 @@ interface EditableProps {
 function Editable(props: EditableProps) {
   const { rows, actions, catalog, filter, onEdited } = props;
   const wide = useMedia(WIDE);
-  const [edit, setEdit] = useState<{ readonly kind: LabelKind; readonly rows: readonly TxnRow[] } | null>(null);
+  const [edit, setEdit] = useState<{ readonly kind: LineEdit; readonly rows: readonly TxnRow[] } | null>(null);
   const [picking, setPicking] = useState(false);
   const selection = useSelection(rows, filter);
-  const onLabel = (kind: LabelKind, chosen: readonly TxnRow[]) => { setEdit({ kind, rows: chosen }); };
+  const onEdit = (kind: LineEdit, chosen: readonly TxnRow[]) => { setEdit({ kind, rows: chosen }); };
   const pick = (on: boolean) => {
     setPicking(on);
     selection.clear();
@@ -107,21 +108,30 @@ function Editable(props: EditableProps) {
     <>
       {wide ? (
         <>
-          <LineTable {...props} selection={selection.box} onLabel={onLabel} />
-          <BulkBar chosen={selection.chosen} onClear={selection.clear} onLabel={onLabel} />
+          <LineTable {...props} selection={selection.box} onEdit={onEdit} />
+          <BulkBar chosen={selection.chosen} onClear={selection.clear} onEdit={onEdit} />
         </>
       ) : (
         <>
           <PickButton picking={picking} onPick={pick} />
           <LineRows {...props} selection={picking ? selection.box : undefined} />
-          {picking ? <PhoneBar chosen={selection.chosen} onLabel={onLabel} /> : null}
+          {picking ? <PhoneBar chosen={selection.chosen} onEdit={onEdit} /> : null}
         </>
       )}
-      {edit === null ? null : (
-        <LabelDialog kind={edit.kind} rows={edit.rows} catalog={catalog} actions={actions} onClose={() => { setEdit(null); }} onSaved={onEdited} />
-      )}
+      {edit === null ? null : <EditDialog {...edit} catalog={catalog} actions={actions} onClose={() => { setEdit(null); }} onSaved={onEdited} />}
     </>
   );
+}
+
+function EditDialog({ kind, ...props }: {
+  readonly kind: LineEdit;
+  readonly rows: readonly TxnRow[];
+  readonly catalog: TxnCatalog;
+  readonly actions: LedgerActions;
+  readonly onClose: () => void;
+  readonly onSaved: (rows: readonly TxnRow[]) => void;
+}) {
+  return kind === "cut" ? <CutDialog {...props} /> : <LabelDialog kind={kind} {...props} />;
 }
 
 function shared({ rows, lines, filter, onNavigate }: EditableProps) {
@@ -158,9 +168,9 @@ function LineRows({ selection, ...props }: EditableProps & { readonly selection:
   );
 }
 
-function LineTable({ selection, onLabel, ...props }: EditableProps & {
+function LineTable({ selection, onEdit, ...props }: EditableProps & {
   readonly selection: Selection<TxnRow>;
-  readonly onLabel: (kind: LabelKind, rows: readonly TxnRow[]) => void;
+  readonly onEdit: (kind: LineEdit, rows: readonly TxnRow[]) => void;
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
@@ -171,12 +181,12 @@ function LineTable({ selection, onLabel, ...props }: EditableProps & {
     {
       id: "scope",
       header: t("txn.scope"),
-      cell: (row) => <LabelCell row={row} what={t("txn.scope")} label={scopeNames(row, catalog, locale)} onEdit={() => { onLabel("scope", [row]); }} />,
+      cell: (row) => <LabelCell row={row} what={t("txn.scope")} label={scopeNames(row, catalog, locale)} onEdit={() => { onEdit("scope", [row]); }} />,
     },
     {
       id: "category",
       header: t("txn.category"),
-      cell: (row) => <LabelCell row={row} what={t("txn.category")} label={categoryNames(row, catalog, locale)} onEdit={() => { onLabel("category", [row]); }} />,
+      cell: (row) => <LabelCell row={row} what={t("txn.category")} label={categoryNames(row, catalog, locale)} onEdit={() => { onEdit("category", [row]); }} />,
     },
     { id: "amount", header: t("txn.amount"), align: "end", cell: (row) => <MoneyCell minor={row.amountMinor} /> },
   ];
