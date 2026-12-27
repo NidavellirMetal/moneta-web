@@ -530,6 +530,26 @@ void test("a bulk confirm reloads the row the engine names and keeps the queue",
   view.unmount();
 });
 
+void test("a fee without its purchase keeps and saves the labels a person gives it, also after the engine moved it", async () => {
+  const calls: string[] = [];
+  let answers = 0;
+  const view = await inbox(recording([plain("fee", "g1")], calls, {
+    confirm: (row, others = []) => {
+      calls.push(`confirm:${row.id}:${row.parts[0]?.categoryCode ?? ""}:${String(others.length)}`);
+      answers += 1;
+      return Promise.resolve(answers === 1 ? movedFee() : { ok: true });
+    },
+  }));
+  change(view.host, "review-category-0", "lazer");
+  press(view.host, "review-confirm");
+  await finish();
+  assert.equal(view.host.querySelector<HTMLSelectElement>("[data-testid='review-category-0']")?.value, "lazer");
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:fee:lazer", "confirm:fee:lazer:0", "save:fee:lazer", "confirm:fee:lazer:0"]);
+  view.unmount();
+});
+
 void test("an incomplete group reads the queue again", async () => {
   let loads = 0;
   const view = await openedInbox({

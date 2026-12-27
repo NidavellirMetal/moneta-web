@@ -143,6 +143,22 @@ void test("an edit saves the purchase only, and its fees come back in the answer
   assert.deepEqual([seen.length, kept], [1, ["line", "fee"]]);
 });
 
+void test("a fee that a person edits is saved, and a fee that follows is not", async () => {
+  const link = { type: "fx_fee", parent_row_id: "line" };
+  const fees = ["one", "two"].map((id) => ({ ...line, id, group_id: "line", proposal: { ...line.proposal, link } }));
+  const stored = readReviewPage({ items: fees });
+  const [one, two] = stored;
+  assert.ok(one !== undefined && two !== undefined);
+  const drafts = withParts(stored, one, withLabels(one.parts, 0, { categoryCode: "lazer" }));
+  const saved: string[] = [];
+  const save = (row: ReviewCard) => {
+    saved.push(`${row.id}:${row.parts[0]?.categoryCode ?? ""}`);
+    return Promise.resolve({ card: { ...row, hash: "b".repeat(64) }, followed: [] });
+  };
+  await storeEdits(save, [...drafts, { ...two, parts: withLabels(two.parts, 0, { categoryCode: "lazer" }) }], stored, () => undefined);
+  assert.deepEqual(saved, ["one:lazer"]);
+});
+
 void test("a bulk confirm sends the summary the dialog showed", async () => {
   const summary = {
     byScope: [{ scopeId: "s1", count: 1, totalMinor: -1000 }],

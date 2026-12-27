@@ -40,7 +40,7 @@ function drop(desk: Desk, ids: readonly string[]): void {
 /**
  * The engine's new proposal replaces the stored row. Labels the person chose
  * stay on the screen, on the new hash, and are saved by the next confirm. A fee
- * has no labels of its own to keep.
+ * that follows its purchase has no labels of its own to keep.
  */
 function take(desk: Desk, next: ReviewCard, mine: ReviewCard | undefined): Change | null {
   const engine = desk.list.stored.find((item) => item.id === next.id);
@@ -48,9 +48,9 @@ function take(desk: Desk, next: ReviewCard, mine: ReviewCard | undefined): Chang
   if (engine === undefined || mine === undefined) {
     return null;
   }
-  const change = next.followsId === undefined ? changeOf(engine, mine, next) : { before: mine, after: next, kept: false };
+  const change = mine.followsId === undefined ? changeOf(engine, mine, next) : { before: mine, after: next, kept: false };
   if (change.kept) {
-    desk.queue.apply({ type: "edit", card: { ...next, parts: mine.parts } });
+    desk.queue.apply({ type: "edit", card: { ...next, followsId: undefined, parts: mine.parts } });
   }
   return change;
 }
