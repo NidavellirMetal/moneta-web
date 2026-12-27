@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ExplainView, LedgerActions } from "../../api/ledger.ts";
 import type { RunActions } from "../../api/reclassify.ts";
 import type { ExplainTrace } from "../../domain/explain.ts";
+import { guessName } from "../../domain/guesses.ts";
 import { codeLabel } from "../../domain/review.ts";
 import type { TxnCatalog, TxnDetail } from "../../domain/txnRead.ts";
 import { holdProposal } from "../../domain/workbench.ts";
@@ -12,6 +13,7 @@ import { openLink } from "../kit/links.ts";
 import { useLocale } from "../kit/useLocale.ts";
 import { useAction, useLoad } from "../remote.ts";
 import { Alert } from "../Remote.tsx";
+import { useSubcategories } from "../useSubcategories.ts";
 import { Reapply } from "./Reapply.tsx";
 
 const WHY = "txn-explain";
@@ -61,7 +63,7 @@ export function Why({ line, catalog, actions, runs, onNavigate }: {
       <div className="why" data-testid={WHY}>
         {why.value === null && why.failure === null ? <p role="status">{t("txn.explain_loading")}</p> : null}
         <Alert testId={ERROR} retryTestId={RETRY} failure={why.failure} onRetry={why.reload} />
-        {why.value === null ? null : <Trace line={line} why={why.value} catalog={catalog} runs={runs} onNavigate={onNavigate} />}
+        {why.value === null ? null : <Trace line={line} why={why.value} catalog={catalog} actions={actions} runs={runs} onNavigate={onNavigate} />}
         <Alert testId={PREFILL_ERROR} failure={prefill.failure} />
         <div className="actions"><Button testId={CREATE} busy={prefill.busy} onClick={create}>{t("txn.create_rule")}</Button></div>
       </div>
@@ -69,10 +71,11 @@ export function Why({ line, catalog, actions, runs, onNavigate }: {
   );
 }
 
-function Trace({ line, why, catalog, runs, onNavigate }: {
+function Trace({ line, why, catalog, actions, runs, onNavigate }: {
   readonly line: TxnDetail;
   readonly why: ExplainView;
   readonly catalog: TxnCatalog;
+  readonly actions: LedgerActions;
   readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
@@ -86,7 +89,7 @@ function Trace({ line, why, catalog, runs, onNavigate }: {
       {trace.historyCount === null || trace.historyShare === null ? null : (
         <p data-testid="txn-explain-history">{t("txn.past", { total: trace.historyCount, share: trace.historyShare })}</p>
       )}
-      <Guesses trace={trace} catalog={catalog} />
+      <Guesses trace={trace} catalog={catalog} actions={actions} />
       {trace.inactive.map((rule) => <p key={rule.id}>{rule.archived ? t("txn.archived", { name: rule.name }) : t("txn.inactive", { name: rule.name })}</p>)}
       {trace.stale ? <Stale trace={trace} catalog={catalog} runs={runs} onNavigate={onNavigate} /> : null}
       {why.override && fromRule ? <p data-testid="txn-explain-override">{t("txn.override")}</p> : null}
@@ -137,12 +140,14 @@ function ruleHref(id: string): string {
 }
 
 /** What the model found most likely. */
-function Guesses({ trace, catalog }: { readonly trace: ExplainTrace; readonly catalog: TxnCatalog }) {
+function Guesses({ trace, catalog, actions }: { readonly trace: ExplainTrace; readonly catalog: TxnCatalog; readonly actions: LedgerActions }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const detailed = trace.labels.filter((guess) => guess.subcategoryCode !== null).map((guess) => guess.categoryCode);
+  const { rows } = useSubcategories(actions, catalog.categories.filter((choice) => detailed.includes(choice.code)).map((choice) => choice.id));
   const words = [
     ...trace.scopes.map((rank) => `${codeLabel(catalog.scopes, rank.code, locale)} ${String(rank.percent)}%`),
-    ...trace.labels.map((rank) => `${codeLabel(catalog.categories, rank.code, locale)} ${String(rank.percent)}%`),
+    ...trace.labels.map((rank) => `${guessName(rank, catalog.categories, rows, locale)} ${String(rank.percent)}%`),
   ];
   return words.length === 0 ? null : <p data-testid="txn-explain-model">{t("txn.guesses", { labels: words.join(", ") })}</p>;
 }

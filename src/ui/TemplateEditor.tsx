@@ -22,7 +22,7 @@ import { useLocale } from "./kit/useLocale.ts";
 import { PartFields, type LabelChange, type PartLabel } from "./PartFields.tsx";
 import { useAction, useDebounced, useLoad } from "./remote.ts";
 import { Alert } from "./Remote.tsx";
-import { useSubcategories } from "./txn/useSubcategories.ts";
+import { useSubcategories } from "./useSubcategories.ts";
 
 const FORM = "template-form";
 const NAME = "template-name";
