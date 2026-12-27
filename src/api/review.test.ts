@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ReviewCard } from "../domain/review.ts";
-import { changedCard, confirmCard, confirmMany, loadCatalog, loadPage, readRows, reopenRow, reviewActions, saveCard, skipCards } from "./review.ts";
+import { readReviewPage, withLabels, withParts, type ReviewCard } from "../domain/review.ts";
+import { changedCard, confirmCard, confirmMany, loadCatalog, loadPage, readRows, reopenRow, reviewActions, saveCard, skipCards, storeEdits } from "./review.ts";
 import { answer, apiReturning, fakeApi, record, type Seen } from "../test/api.ts";
 
 const hash = "a".repeat(64);
@@ -102,8 +102,12 @@ void test("confirm, skip, and save follow the response", async () => {
   assert.equal("ok" in skipped ? skipped.ok : false, true);
   const blocked = await skipCards(client(409, { code: "group_incomplete" }), ["line"], "not_ours");
   assert.equal("code" in blocked ? blocked.code : "", "group_incomplete");
+});
+
+void test("a saved line is the one of the answer, and a refusal is returned", async () => {
   const saved = await saveCard(client(200, { ...line, proposal_hash: "c".repeat(64) }), card());
-  assert.equal("hash" in saved ? saved.hash : "", "c".repeat(64));
+  assert.equal("card" in saved ? saved.card.hash : "", "c".repeat(64));
+  assert.deepEqual("card" in saved ? saved.followed : null, []);
   const blank = await saveCard(client(200, {}), card());
   assert.equal("code" in blank ? blank.code : "", "invalid_body");
   const refused = await saveCard(client(422, { code: "invalid_body" }), card());
@@ -111,6 +115,21 @@ void test("confirm, skip, and save follow the response", async () => {
   const wired = reviewActions(client(200, { items: [], batches: [] }));
   const page = await wired.page("", "high", null);
   assert.equal("rows" in page ? page.rows.length : -1, 0);
+});
+
+void test("an edit saves the purchase only, and its fees come back in the answer", async () => {
+  const fee = { ...line, id: "fee", group_id: "line", proposal: { ...line.proposal, link: { type: "fx_fee", parent_row_id: "line" } } };
+  const seen: Seen[] = [];
+  const api = record(client(200, { ...line, proposal_hash: "b".repeat(64), followed: [{ ...fee, proposal_hash: "c".repeat(64) }] }), seen);
+  const stored = readReviewPage({ items: [{ ...line, group_id: "line" }, fee, { ...fee, id: "own", edited: true }] });
+  assert.deepEqual(stored.map((row) => row.followsId), [undefined, "line", undefined]);
+  const [purchase] = stored;
+  assert.ok(purchase !== undefined);
+  const drafts = withParts(stored, purchase, withLabels(purchase.parts, 0, { categoryCode: "lazer" }));
+  const kept: string[] = [];
+  const ready = await storeEdits((row) => saveCard(api, row), drafts, stored, (row) => { kept.push(row.id); });
+  assert.deepEqual("length" in ready ? ready.map((row) => row.hash.slice(0, 1)) : [], ["b", "c"]);
+  assert.deepEqual([seen.length, kept], [1, ["line", "fee"]]);
 });
 
 void test("a bulk confirm sends the summary the dialog showed", async () => {

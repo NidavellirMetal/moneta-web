@@ -1,3 +1,4 @@
+import { ratioShares } from "./split.ts";
 import { labelText, partSource, type CodedChoice, type PartSource } from "./txnRead.ts";
 
 /** One proposed part. Codes are what confirm sends back. */
@@ -30,8 +31,9 @@ export interface ReviewCard {
   readonly parts: readonly ReviewPart[];
   /** Why a line was put aside, or an empty string. */
   readonly skipReason?: string;
+  /** The purchase whose labels this fee takes. Absent when a person gave the fee its own. */
+  readonly followsId?: string | undefined;
 }
-
 
 const HASH = 64;
 
@@ -115,10 +117,12 @@ export function canConfirm(card: ReviewCard): boolean {
 
 /** True when the draft still matches the proposal the hash covers. */
 export function sameDraft(left: ReviewCard, right: ReviewCard): boolean {
-  if (left.hash !== right.hash || left.parts.length !== right.parts.length) {
-    return false;
-  }
-  return left.parts.every((part, index) => samePart(part, right.parts[index]));
+  return left.hash === right.hash && sameParts(left, right);
+}
+
+/** True when both lines have the same labels and amounts. */
+export function sameParts(left: ReviewCard, right: ReviewCard): boolean {
+  return left.parts.length === right.parts.length && left.parts.every((part, index) => samePart(part, right.parts[index]));
 }
 
 /** Pending rows. A row without an id is dropped. */
@@ -137,28 +141,38 @@ export function readReviewPage(value: unknown, status = "pending"): readonly Rev
   return found;
 }
 
-/**
- * A label change of a purchase. A fee decided with it takes the same label when
- * both have one part, because the engine does not propose the fee again.
- */
-export function withGroupLabel(
-  cards: readonly ReviewCard[],
-  card: ReviewCard,
-  index: number,
-  field: "scopeCode" | "categoryCode",
-  code: string,
-): readonly ReviewCard[] {
-  const changed = withLabel(card, index, field, code);
-  if (card.parts.length !== 1 || card.groupId === null) {
-    return [changed];
-  }
-  const fees = cards.filter((item) => item.id !== card.id && item.groupId === card.groupId && item.parts.length === 1);
-  return [changed, ...fees.map((fee) => withLabel(fee, 0, field, code))];
+/** The labels that a card can change. */
+export type Labels = Partial<Pick<ReviewPart, "scopeCode" | "categoryCode" | "subcategoryCode">>;
+
+/** The parts with the labels of one of them changed. The person chose it, and a subcategory belongs to its category. */
+export function withLabels(parts: readonly ReviewPart[], index: number, labels: Labels): readonly ReviewPart[] {
+  return parts.map((part, at) => at !== index ? part : {
+    ...part,
+    ...(labels.categoryCode === undefined || labels.categoryCode === part.categoryCode ? {} : { subcategoryCode: null }),
+    ...labels,
+    source: "manual",
+  });
 }
 
-/** The card with one label of one part changed. */
-function withLabel(card: ReviewCard, index: number, field: "scopeCode" | "categoryCode", code: string): ReviewCard {
-  return { ...card, parts: card.parts.map((part, at) => at === index ? { ...part, [field]: code } : part) };
+/**
+ * A purchase with other parts, and its fees as they will be. The engine gives
+ * them the same labels in the same ratio when the purchase is saved.
+ */
+export function withParts(cards: readonly ReviewCard[], card: ReviewCard, parts: readonly ReviewPart[]): readonly ReviewCard[] {
+  return [{ ...card, parts }, ...cards.filter((item) => item.followsId === card.id).map((fee) => ({ ...fee, parts: copied(fee, parts) }))];
+}
+
+function copied(fee: ReviewCard, parts: readonly ReviewPart[]): readonly ReviewPart[] {
+  const from = parts.filter((part) => part.amountMinor !== 0);
+  const shares = ratioShares(fee.amountMinor, from.map((part) => Math.abs(part.amountMinor)));
+  return from.length === 0 ? fee.parts : from.map((part, index) => ({
+    ...part,
+    beneficiaryId: null,
+    tags: [],
+    amountMinor: shares[index] ?? 0,
+    note: null,
+    source: "inherited",
+  }));
 }
 
 /** The label for a code, or the code when the catalog has no row. */
@@ -176,14 +190,11 @@ export function applyProposal(card: ReviewCard, proposal: unknown): ReviewCard |
   if (body === null || text(body.hash).length !== HASH) {
     return null;
   }
-  const duplicate = text(body.possible_duplicate_of);
   return {
     ...card,
+    ...proposed(body),
     hash: text(body.hash),
     band: bandOf(body.band).length === 0 ? card.band : bandOf(body.band),
-    defaultScope: body.default_scope === true,
-    duplicateOf: duplicate.length === 0 ? null : duplicate,
-    parts: readParts(body.allocations),
   };
 }
 
@@ -196,11 +207,23 @@ export function proposalOf(value: unknown): unknown {
   return body.proposal ?? null;
 }
 
+/** What a proposal says of its line, wherever it came from. */
+function proposed(proposal: Record<string, unknown>): Pick<ReviewCard, "defaultScope" | "duplicateOf" | "parts"> {
+  return {
+    defaultScope: proposal.default_scope === true,
+    duplicateOf: text(proposal.possible_duplicate_of) || null,
+    parts: readParts(proposal.allocations),
+  };
+}
+
 function samePart(left: ReviewPart, right: ReviewPart | undefined): boolean {
   if (right === undefined) {
     return false;
   }
-  return left.scopeCode === right.scopeCode && left.categoryCode === right.categoryCode && left.amountMinor === right.amountMinor;
+  return left.scopeCode === right.scopeCode
+    && left.categoryCode === right.categoryCode
+    && left.subcategoryCode === right.subcategoryCode
+    && left.amountMinor === right.amountMinor;
 }
 
 function sum(parts: readonly ReviewPart[]): number {
@@ -218,22 +241,24 @@ function readCard(value: unknown, status: string): ReviewCard | null {
   }
   const parsed = record(body.parsed) ?? {};
   const proposal = record(body.proposal) ?? {};
-  const group = text(body.group_id);
-  const duplicate = text(proposal.possible_duplicate_of);
   return {
+    ...proposed(proposal),
     id: text(body.id),
-    groupId: group.length === 0 ? null : group,
+    groupId: text(body.group_id) || null,
     description: text(parsed.description),
     valueDate: text(parsed.value_date),
     amountMinor: num(parsed.amount_minor),
     currency: text(parsed.currency),
     hash: text(body.proposal_hash),
     band: bandOf(body.confidence_band),
-    defaultScope: proposal.default_scope === true,
-    duplicateOf: duplicate.length === 0 ? null : duplicate,
-    parts: readParts(proposal.allocations),
     skipReason: text(body.skip_reason),
+    followsId: body.edited === true ? undefined : purchaseOf(proposal),
   };
+}
+
+/** The purchase of a conversion fee, when both are in the inbox. */
+function purchaseOf(proposal: Record<string, unknown>): string | undefined {
+  return text(record(proposal.link)?.parent_row_id) || undefined;
 }
 
 /** A group arrives whole, so it can bring a member of another status. */

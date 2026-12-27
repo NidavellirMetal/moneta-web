@@ -2,7 +2,7 @@ import type { ReviewActions, ConfirmResult } from "../../api/review.ts";
 import { movedCard, readRows, storeEdits } from "../../api/review.ts";
 import { isFailure, type Failure } from "../../api/outcome.ts";
 import type { AttestationSummary } from "../../domain/attestation.ts";
-import { chosenCards, groupIds, sameDraft, type ReviewCard } from "../../domain/review.ts";
+import { chosenCards, groupIds, sameDraft, sameParts, type ReviewCard } from "../../domain/review.ts";
 import { changeOf, movedSince, type Change } from "../../domain/reviewMoved.ts";
 import type { Listed } from "../../domain/reviewQueue.ts";
 import type { Page } from "../usePages.ts";
@@ -39,7 +39,8 @@ function drop(desk: Desk, ids: readonly string[]): void {
 
 /**
  * The engine's new proposal replaces the stored row. Labels the person chose
- * stay on the screen, on the new hash, and are saved by the next confirm.
+ * stay on the screen, on the new hash, and are saved by the next confirm. A fee
+ * has no labels of its own to keep.
  */
 function take(desk: Desk, next: ReviewCard, mine: ReviewCard | undefined): Change | null {
   const engine = desk.list.stored.find((item) => item.id === next.id);
@@ -47,7 +48,7 @@ function take(desk: Desk, next: ReviewCard, mine: ReviewCard | undefined): Chang
   if (engine === undefined || mine === undefined) {
     return null;
   }
-  const change = changeOf(engine, mine, next);
+  const change = next.followsId === undefined ? changeOf(engine, mine, next) : { before: mine, after: next, kept: false };
   if (change.kept) {
     desk.queue.apply({ type: "edit", card: { ...next, parts: mine.parts } });
   }
@@ -76,7 +77,8 @@ export function refresh(desk: Desk, ids: readonly string[], after: (moved: Moved
 
 /**
  * The only way to confirm: save every edited row first, so the engine registers
- * what is on the screen. A refused save stops with its message.
+ * what is on the screen. A refused save stops with its message. A fee that
+ * came back with other parts than the screen showed stops too, for a second look.
  */
 function saveThenConfirm(
   desk: Desk,
@@ -97,9 +99,18 @@ function saveThenConfirm(
         return saved;
       }
       ready = saved;
-      return steps.confirm(saved);
+      const other = differentOf(rows, saved);
+      return other === null ? steps.confirm(saved) : { other };
     },
-    steps.done,
+    (answer) => {
+      if ("other" in answer) {
+        desk.queue.apply({ type: "keep", card: answer.other.after });
+        desk.setChanged(answer.other);
+        steps.unsaved?.();
+      } else {
+        steps.done();
+      }
+    },
     (failure) => {
       if (ready === null) {
         desk.setUnsaved(true);
@@ -109,6 +120,17 @@ function saveThenConfirm(
       steps.refused(ready, failure);
     },
   );
+}
+
+/** The first line that the engine holds with other parts than the screen shows. */
+function differentOf(shown: readonly ReviewCard[], ready: readonly ReviewCard[]): Change | null {
+  for (const [index, after] of ready.entries()) {
+    const before = shown[index];
+    if (before !== undefined && !sameParts(before, after)) {
+      return { before, after, kept: false };
+    }
+  }
+  return null;
 }
 
 /** Confirm one card. The engine registers the rest of its group with it. */

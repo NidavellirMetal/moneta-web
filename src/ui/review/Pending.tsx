@@ -12,7 +12,7 @@ import { Bulk } from "./Bulk.tsx";
 import { CardView } from "./Card.tsx";
 import { Upcoming } from "./Decided.tsx";
 import { confirmOne, type Desk } from "./decisions.ts";
-import { editedGroup, editLabel } from "./edit.ts";
+import { editedGroup, editLabels, editParts } from "./edit.ts";
 import type { QueueList } from "./useQueue.ts";
 
 const MODE = "review-mode";
@@ -99,11 +99,8 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
               edited={editedGroup(list, card)}
               busy={desk.writing.busy}
               onStep={(step) => { setAt(Math.max(0, Math.min(groups.length - 1, place + step))); }}
-              onLabel={(index, field, code) => { editLabel(desk, card, index, field, code); }}
-              onParts={(parts) => {
-                desk.queue.apply({ type: "edit", card: { ...card, parts } });
-                desk.setChanged(null);
-              }}
+              onLabels={(labels) => { editLabels(desk, card, labels); }}
+              onParts={(parts) => { editParts(desk, card, parts); }}
               onRevert={() => { desk.queue.apply({ type: "revert", ids: groupIds(list.cards, card.id) }); }}
               onConfirm={() => { confirmOne(desk, card, (txnIds) => { onConfirmed(card, txnIds); }); }}
               onSkip={(reason) => { onPutAside(card, reason); }}

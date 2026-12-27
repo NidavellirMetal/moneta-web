@@ -83,15 +83,18 @@ export function equalShares(total: number, count: number): readonly number[] {
 
 /** Turn percents that sum to 100 into minor units. Anything else is refused. */
 export function percentShares(total: number, percents: readonly number[]): readonly number[] | null {
-  if (sum(percents) !== 100 || percents.length === 0) {
-    return null;
+  return sum(percents) === 100 ? ratioShares(total, percents) : null;
+}
+
+/** Shares of `total` in the ratio of `weights`, by largest remainder. Empty without a weight. */
+export function ratioShares(total: number, weights: readonly number[]): readonly number[] {
+  const whole = sum(weights);
+  if (whole === 0) {
+    return [];
   }
-  const base = percents.map((percent) => Math.trunc((total * percent) / 100));
-  const order = percents.map((percent, index) => ({
-    index,
-    rest: Math.abs((total * percent) % 100),
-  }));
-  order.sort((leftRow, rightRow) => rightRow.rest - leftRow.rest || leftRow.index - rightRow.index);
+  const base = weights.map((weight) => Math.trunc((total * weight) / whole));
+  const order = weights.map((weight, index) => ({ index, rest: Math.abs((total * weight) % whole) }));
+  order.sort((left, right) => right.rest - left.rest || left.index - right.index);
   return spreadRemainder([...base], order, total - sum(base));
 }
 

@@ -12,7 +12,7 @@ import { ToggleGroup } from "../kit/Tabs.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { Alert } from "../Remote.tsx";
 import { confirmSelection, refresh, type Desk, type Moved } from "./decisions.ts";
-import { editLabel } from "./edit.ts";
+import { editLabels } from "./edit.ts";
 import { ReviewTable } from "./Table.tsx";
 import type { QueueList } from "./useQueue.ts";
 
@@ -112,7 +112,7 @@ export function Bulk({ list, desk, catalog, changed, unsaved, caption, selected,
         busy={desk.writing.busy}
         onSelect={onSelect}
         onEdit={(card, field, code) => {
-          editLabel(desk, card, 0, field, code);
+          editLabels(desk, card, { [field]: code });
           onSelect(new Set([...selected].filter((id) => !groupIds(list.cards, card.id).includes(id))));
         }}
         onDecide={onDecide}

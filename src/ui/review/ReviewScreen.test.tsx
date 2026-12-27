@@ -4,9 +4,9 @@ import { mock, test } from "node:test";
 import { act, createElement } from "react";
 
 import { refused, type Failure } from "../../api/outcome.ts";
-import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
+import type { ReviewActions, ReviewCatalog, Saved } from "../../api/review.ts";
 import type { RuleSave } from "../../api/ruleEditor.ts";
-import type { ReviewCard } from "../../domain/review.ts";
+import { withParts, type ReviewCard } from "../../domain/review.ts";
 import { createI18n } from "../../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
 import { byRole } from "../../test/roles.ts";
@@ -38,7 +38,18 @@ function card(id = "line", groupId: string | null = null, scope = "conjunta"): R
       note: null,
       source: "rule",
     }],
+    ...(groupId === null ? {} : followed(id)),
   };
+}
+
+function followed(id: string): Partial<ReviewCard> {
+  return id === "fee" ? { followsId: "line" } : {};
+}
+
+/** The answer to an edit: the line with a new hash, and the fees that took its labels. */
+function answerTo(row: ReviewCard, cards: readonly ReviewCard[] = []): Saved {
+  const [card = row, ...followed] = withParts(cards, row, row.parts).map((item) => ({ ...item, hash: "b".repeat(64) }));
+  return { card, followed };
 }
 
 const scopes = [{ id: "s1", code: "conjunta", label: { pt: "Conjunta", en: "Joint" } }, { id: "s2", code: "pessoal", label: { pt: "Pessoal", en: "Personal" } }];
@@ -90,7 +101,7 @@ function actions({ load, ...overrides }: Given = {}): ReviewActions {
     reopen: () => Promise.resolve({ ok: true }),
     confirm: () => Promise.resolve({ ok: true }),
     skip: () => Promise.resolve({ ok: true }),
-    save: (row) => Promise.resolve({ ...row, hash: "b".repeat(64) }),
+    save: (row) => Promise.resolve(answerTo(row)),
     bulk: () => Promise.resolve({ ok: true }),
     ...overrides,
   };
@@ -212,7 +223,7 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
         },
         save: (row) => {
           saved.push(row.parts[0]?.scopeCode ?? "");
-          return Promise.resolve({ ...row, hash: "b".repeat(64) });
+          return Promise.resolve(answerTo(row));
         },
         confirm: () => Promise.resolve(refused(409, "proposal_changed", {
           proposal: {
@@ -381,7 +392,7 @@ void test("a refused edit keeps the card, and a moved hash with no proposal read
         },
         save: (row) => {
           saves += 1;
-          return Promise.resolve(saves === 1 ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+          return Promise.resolve(saves === 1 ? refused(409, "conflict") : answerTo(row));
         },
         confirm: () => Promise.resolve(refused(409, "proposal_changed")),
       })),
@@ -450,10 +461,10 @@ function recording(cards: readonly ReviewCard[], calls: string[], overrides: Giv
     load: () => Promise.resolve({ cards, scopes, categories }),
     save: (row) => {
       calls.push(`save:${row.id}:${row.parts[0]?.categoryCode ?? ""}`);
-      return Promise.resolve({ ...row, hash: "b".repeat(64) });
+      return Promise.resolve(answerTo(row, cards));
     },
-    confirm: (row) => {
-      calls.push(`confirm:${row.id}:${row.hash.slice(0, 1)}`);
+    confirm: (row, others = []) => {
+      calls.push(["confirm", row.id, row.hash.slice(0, 1), ...others.map((other) => `${other.id}:${other.hash.slice(0, 1)}`)].join(":"));
       return Promise.resolve({ ok: true });
     },
     skip: (ids) => {
@@ -541,14 +552,14 @@ void test("one refused save registers nothing and keeps the edit", async () => {
   const view = await inbox(recording([plain("line", "g1"), plain("fee", "g1")], calls, {
     save: (row) => {
       calls.push(`save:${row.id}`);
-      return Promise.resolve(row.id === "fee" ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+      return Promise.resolve(refused(409, "conflict"));
     },
   }));
   change(view.host, "review-category-0", "lazer");
   press(view.host, "review-confirm");
   await finish();
   const instance = await createI18n("en");
-  assert.deepEqual(calls, ["save:line", "save:fee"]);
+  assert.deepEqual(calls, ["save:line"]);
   assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
   assert.equal(textByTestId(view.host, "review-unsaved"), instance.t("review.unsaved"));
   assert.equal(view.host.querySelector<HTMLSelectElement>("[data-testid='review-category-0']")?.value, "lazer");
@@ -566,14 +577,50 @@ void test("an edited card is saved before confirm after moving away and back", a
   view.unmount();
 });
 
-void test("a fee follows its purchase, and both are saved before the confirm", async () => {
+void test("a fee follows its purchase, and is confirmed as the engine answered", async () => {
   const calls: string[] = [];
   const view = await inbox(recording([plain("line", "g1"), plain("fee", "g1")], calls));
   change(view.host, "review-category-0", "lazer");
   assert.equal(textByTestId(view.host, "review-fees").includes("Leisure"), true);
   press(view.host, "review-confirm");
   await finish();
-  assert.deepEqual(calls, ["save:line:lazer", "save:fee:lazer", "confirm:line:b"]);
+  assert.deepEqual(calls, ["save:line:lazer", "confirm:line:b:fee:b"]);
+  view.unmount();
+});
+
+void test("the split of a purchase is shown on its fee, and only the purchase is saved", async () => {
+  const calls: string[] = [];
+  const fee = { ...plain("fee", "g1"), amountMinor: -45 };
+  const view = await inbox(recording([plain("line", "g1"), fee], calls));
+  press(view.host, "review-split");
+  press(view.host, "review-split-add");
+  change(view.host, "review-split-scope-1", "pessoal");
+  press(view.host, "review-split-equal");
+  press(view.host, "review-split-apply");
+  assert.equal(textByTestId(view.host, "review-fees").includes("Joint · Other, Personal · Other"), true);
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line:varias", "confirm:line:b:fee:b"]);
+  view.unmount();
+});
+
+void test("a fee that comes back with other labels is shown before anything is registered", async () => {
+  const calls: string[] = [];
+  const cards = [plain("line", "g1"), plain("fee", "g1")];
+  const view = await inbox(recording(cards, calls, {
+    save: (row) => {
+      calls.push(`save:${row.id}`);
+      return Promise.resolve({ card: { ...row, hash: "b".repeat(64) }, followed: [] });
+    },
+  }));
+  change(view.host, "review-category-0", "lazer");
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line"]);
+  assert.equal(textByTestId(view.host, "review-changed").startsWith("TAXA TESTE: "), true);
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line", "confirm:line:b:fee:a"]);
   view.unmount();
 });
 
@@ -790,7 +837,7 @@ void test("a split is saved with the line when it is confirmed", async () => {
     load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }),
     save: (row) => {
       sent.push(row.parts.map((part) => `${part.scopeCode}:${String(part.amountMinor)}`).join("+"));
-      return Promise.resolve({ ...row, hash: "b".repeat(64) });
+      return Promise.resolve(answerTo(row));
     },
   }));
   press(view.host, "review-split");

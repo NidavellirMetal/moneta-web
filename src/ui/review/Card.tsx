@@ -5,7 +5,7 @@ import type { ReviewActions, ReviewCatalog, ScopeChoice } from "../../api/review
 import type { Failure } from "../../api/outcome.ts";
 import { reportValue } from "../../app/actions.ts";
 import { formatMinor } from "../../domain/format.ts";
-import { canConfirm, codeLabel, type ReviewCard, type ReviewPart } from "../../domain/review.ts";
+import { canConfirm, codeLabel, type Labels as LabelChange, type ReviewCard, type ReviewPart } from "../../domain/review.ts";
 import { allowedKeys, cardKeys, labelsOf, type CardCommand } from "../../domain/reviewCard.ts";
 import type { Change } from "../../domain/reviewMoved.ts";
 import { commandFor, shortcutsOn, type Shortcut } from "../../domain/shortcuts.ts";
@@ -35,7 +35,7 @@ export const SETTLE_MS = 250;
 
 interface CardActions {
   readonly onStep: (step: number) => void;
-  readonly onLabel: (index: number, field: "scopeCode" | "categoryCode", code: string) => void;
+  readonly onLabels: (labels: LabelChange) => void;
   readonly onParts: (parts: readonly ReviewPart[]) => void;
   readonly onRevert: () => void;
   readonly onConfirm: () => void;
@@ -235,7 +235,7 @@ function MovedNote({ card, members, catalog, change }: {
 }
 
 /** Whose it is first, then what it was. A split shows its parts, and the editor changes them. */
-function Labels({ card, catalog, busy, onLabel, category }: CardProps & { readonly category: RefObject<HTMLSelectElement | null> }) {
+function Labels({ card, catalog, busy, onLabels, category }: CardProps & { readonly category: RefObject<HTMLSelectElement | null> }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const [part, ...others] = card.parts;
@@ -262,7 +262,7 @@ function Labels({ card, catalog, busy, onLabel, category }: CardProps & { readon
             aria-disabled={busy ? true : undefined}
             onClick={() => {
               if (!busy) {
-                onLabel(0, "scopeCode", scope.code);
+                onLabels({ scopeCode: scope.code });
               }
             }}
           >
@@ -281,7 +281,7 @@ function Labels({ card, catalog, busy, onLabel, category }: CardProps & { readon
           data-testid="review-category-0"
           disabled={busy}
           value={part.categoryCode}
-          onChange={reportValue((code) => { onLabel(0, "categoryCode", code); })}
+          onChange={reportValue((code) => { onLabels({ categoryCode: code }); })}
         >
           <option value="">{t("review.none")}</option>
           {catalog.categories.map((choice) => (
@@ -371,6 +371,6 @@ function runCommand(
   }
   const scope = catalog.scopes[Number(command.slice(5))];
   if (scope !== undefined && card.parts.length === 1) {
-    props.onLabel(0, "scopeCode", scope.code);
+    props.onLabels({ scopeCode: scope.code });
   }
 }

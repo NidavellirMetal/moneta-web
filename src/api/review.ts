@@ -36,7 +36,7 @@ export interface ReviewActions {
   /** `others` are the other pending rows of the card's group. */
   readonly confirm: (card: ReviewCard, others?: readonly ReviewCard[]) => Promise<ConfirmResult>;
   readonly skip: (ids: readonly string[], reason: "duplicate" | "not_ours") => Promise<ConfirmResult>;
-  readonly save: (card: ReviewCard) => Promise<ReviewCard | Failure>;
+  readonly save: (card: ReviewCard) => Promise<Saved | Failure>;
   readonly bulk: (cards: readonly ReviewCard[], summary: AttestationSummary) => Promise<ConfirmResult>;
 }
 
@@ -49,6 +49,12 @@ export interface ScopeChoice extends CodedChoice {
 export interface ReviewCatalog {
   readonly scopes: readonly ScopeChoice[];
   readonly categories: readonly CodedChoice[];
+}
+
+/** An edited line as the engine holds it, and the fees that took its labels. */
+export interface Saved {
+  readonly card: ReviewCard;
+  readonly followed: readonly ReviewCard[];
 }
 
 /** A registration, or the refusal. A moved hash leaves the proposal on the body. */
@@ -220,19 +226,27 @@ export async function confirmMany(
   })));
 }
 
-/** Store an edited proposal. The row stays in the inbox. */
-export async function saveCard(api: Client<paths>, card: ReviewCard): Promise<ReviewCard | Failure> {
+/** Store an edited proposal. The row stays in the inbox, and its fees follow. */
+export async function saveCard(api: Client<paths>, card: ReviewCard): Promise<Saved | Failure> {
   const sent = await outcome(api.PATCH("/api/v1/staging/rows/{row_id}", {
     params: { path: { row_id: card.id } },
     body: { allocations: drafts(card.parts) },
   }));
-  return parsed(sent, (data) => readReviewPage({ items: [data] })[0] ?? null);
+  return parsed(sent, savedOf);
+}
+
+function savedOf(data: unknown): Saved | null {
+  const [card] = readReviewPage({ items: [data] });
+  const followed = typeof data === "object" && data !== null && "followed" in data ? data.followed : [];
+  return card === undefined ? null : { card, followed: readReviewPage({ items: followed }) };
 }
 
 /**
  * Save each row that differs from its `stored` proposal, one at a time, and
  * return the rows as the engine now holds them. `kept` is told of each save.
- * The first refusal ends the run, so the caller confirms nothing.
+ * A fee is not saved: the engine relabels it with its purchase, and a save would
+ * mark it as edited by a person. The first refusal ends the run, so the caller
+ * confirms nothing.
  */
 export async function storeEdits(
   save: ReviewActions["save"],
@@ -241,21 +255,21 @@ export async function storeEdits(
   kept: (card: ReviewCard) => void,
 ): Promise<readonly ReviewCard[] | Failure> {
   const held = new Map(stored.map((card) => [card.id, card]));
-  const ready: ReviewCard[] = [];
   for (const row of rows) {
     const before = held.get(row.id);
-    if (before !== undefined && sameDraft(row, before)) {
-      ready.push(row);
+    if (row.followsId !== undefined || (before !== undefined && sameDraft(row, before))) {
       continue;
     }
     const saved = await save(row);
     if (isFailure(saved)) {
       return saved;
     }
-    kept(saved);
-    ready.push(saved);
+    for (const card of [saved.card, ...saved.followed]) {
+      held.set(card.id, card);
+      kept(card);
+    }
   }
-  return ready;
+  return rows.map((row) => held.get(row.id) ?? row);
 }
 
 /**
