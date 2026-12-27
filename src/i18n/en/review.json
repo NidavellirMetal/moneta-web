@@ -91,6 +91,24 @@
     "key_not_ours": "Put aside: not ours",
     "key_prev": "Previous",
     "key_next": "Next",
-    "key_undo": "Restore the last one put aside"
+    "key_undo": "Restore the last one put aside",
+    "rows_moved": "Proposals that changed and were unticked: {{count}}.",
+    "kept": "The proposal changed. Your choice stays.",
+    "only_source": "Only the source of the proposal changed.",
+    "already_decided": "Already decided by someone else.",
+    "registered_count": "{{count}} registered.",
+    "attest_fees": "Includes {{count}} fees of purchases.",
+    "attest_split": "Split lines, counted in two scopes: {{count}}.",
+    "attest_final": "A registered line can only be changed, or the whole import reverted.",
+    "rule_offer": "You changed {{merchant}} to {{labels}} 2 times. Create a rule?",
+    "rule_create": "Create rule",
+    "rule_later": "Not now",
+    "rule_title": "New rule",
+    "rule_action": "The rule will propose {{labels}}. Lines still need confirming.",
+    "rule_name": "Name of the rule",
+    "rule_name_needed": "Give the rule a name.",
+    "rule_editor": "Open in the editor",
+    "rule_save": "Save rule",
+    "rule_saved": "Rule created. Lines still need confirming."
   }
 }

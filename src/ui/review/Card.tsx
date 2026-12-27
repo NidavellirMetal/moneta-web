@@ -7,6 +7,7 @@ import { reportValue } from "../../app/actions.ts";
 import { formatMinor } from "../../domain/format.ts";
 import { canConfirm, codeLabel, type ReviewCard, type ReviewPart } from "../../domain/review.ts";
 import { allowedKeys, cardKeys, labelsOf, type CardCommand } from "../../domain/reviewCard.ts";
+import type { Change } from "../../domain/reviewMoved.ts";
 import { commandFor, shortcutsOn, type Shortcut } from "../../domain/shortcuts.ts";
 import { Confidence, ScopeTag } from "../kit/Badge.tsx";
 import { Button } from "../kit/Button.tsx";
@@ -52,7 +53,7 @@ export interface CardProps extends CardActions {
   /** The ids of the lines of this list, to know when the card left it. */
   readonly present: readonly string[];
   readonly failure: Failure | null;
-  readonly changed: boolean;
+  readonly changed: Change | null;
   readonly unsaved: boolean;
   readonly edited: boolean;
   readonly busy: boolean;
@@ -187,7 +188,7 @@ function Fees({ card, members, catalog }: { readonly card: ReviewCard; readonly 
   );
 }
 
-function Warnings({ card, original, changed, unsaved, failure, onSkip }: CardProps) {
+function Warnings({ card, members, catalog, original, changed, unsaved, failure, onSkip }: CardProps) {
   const { t } = useTranslation();
   const [two, setTwo] = useState<ReadonlySet<string>>(new Set());
   return (
@@ -202,11 +203,35 @@ function Warnings({ card, original, changed, unsaved, failure, onSkip }: CardPro
           onTwo={() => { setTwo(new Set(two).add(card.id)); }}
         />
       )}
-      {changed ? <p data-testid="review-changed">{t("review.changed")}</p> : null}
+      <MovedNote card={card} members={members} catalog={catalog} change={changed} />
       <Alert testId={NOTICE} failure={failure} />
       {unsaved ? <p data-testid="review-unsaved">{t("review.unsaved")}</p> : null}
     </>
   );
+}
+
+/** A proposal that moved under the person: the old labels struck through, the new ones bold. */
+function MovedNote({ card, members, catalog, change }: {
+  readonly card: ReviewCard;
+  readonly members: readonly ReviewCard[];
+  readonly catalog: ReviewCatalog;
+  readonly change: Change | null;
+}) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  if (change === null || ![card, ...members].some((item) => item.id === change.after.id)) {
+    return null;
+  }
+  const name = change.after.id === card.id ? "" : `${change.after.description}: `;
+  const before = labelsOf(change.before, catalog.scopes, catalog.categories, locale);
+  const after = labelsOf(change.after, catalog.scopes, catalog.categories, locale);
+  let text = <>{t("review.changed")} <s>{before}</s> → <strong>{after}</strong></>;
+  if (change.kept) {
+    text = <>{t("review.kept")}</>;
+  } else if (before === after) {
+    text = <>{t("review.only_source")}</>;
+  }
+  return <p role="alert" data-testid="review-changed">{name}{text}</p>;
 }
 
 /** Whose it is first, then what it was. A split shows its parts, and the editor changes them. */

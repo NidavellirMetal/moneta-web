@@ -1,9 +1,11 @@
 import type { ReviewActions, ConfirmResult } from "../../api/review.ts";
-import { movedCard, storeEdits } from "../../api/review.ts";
+import { movedCard, readRows, storeEdits } from "../../api/review.ts";
 import { isFailure, type Failure } from "../../api/outcome.ts";
 import type { AttestationSummary } from "../../domain/attestation.ts";
-import { chosenCards, groupIds, type ReviewCard } from "../../domain/review.ts";
+import { chosenCards, groupIds, sameDraft, type ReviewCard } from "../../domain/review.ts";
+import { changeOf, movedSince, type Change } from "../../domain/reviewMoved.ts";
 import type { Listed } from "../../domain/reviewQueue.ts";
+import type { Page } from "../usePages.ts";
 import type { Action } from "../remote.ts";
 import type { Queue } from "./useQueue.ts";
 
@@ -12,20 +14,64 @@ export interface Desk {
   readonly actions: ReviewActions;
   readonly queue: Queue;
   readonly list: Listed;
+  /** Read a page of the list on screen. */
+  readonly read: (cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
   readonly writing: Action;
+  /** Reads that follow a refusal or come before a dialog, so they keep the message of `writing`. */
+  readonly reading: Action;
   readonly setUnsaved: (value: boolean) => void;
-  readonly setChanged: (value: boolean) => void;
+  readonly setChanged: (change: Change | null) => void;
+  /** Say that a line left because it is no longer pending. */
+  readonly sayDecided: () => void;
+}
+
+/** What a second read found about the lines a person holds. */
+export interface Moved {
+  readonly changed: readonly string[];
+  readonly gone: readonly string[];
 }
 
 /** Take decided rows out of the queue, wherever the person has moved to. */
 function drop(desk: Desk, ids: readonly string[]): void {
   desk.queue.apply({ type: "leave", ids });
-  desk.setChanged(false);
+  desk.setChanged(null);
 }
 
-/** A proposal the engine now holds replaces the draft and the stored row. */
-function keep(desk: Desk, card: ReviewCard): void {
-  desk.queue.apply({ type: "keep", card });
+/**
+ * The engine's new proposal replaces the stored row. Labels the person chose
+ * stay on the screen, on the new hash, and are saved by the next confirm.
+ */
+function take(desk: Desk, next: ReviewCard, mine: ReviewCard | undefined): Change | null {
+  const engine = desk.list.stored.find((item) => item.id === next.id);
+  desk.queue.apply({ type: "keep", card: next });
+  if (engine === undefined || mine === undefined) {
+    return null;
+  }
+  const change = changeOf(engine, mine, next);
+  if (change.kept) {
+    desk.queue.apply({ type: "edit", card: { ...next, parts: mine.parts } });
+  }
+  return change;
+}
+
+/** Read the lines again, and replace or remove the ones that moved. */
+export function refresh(desk: Desk, ids: readonly string[], after: (moved: Moved) => void): void {
+  desk.reading.run(
+    async () => {
+      const rows = await readRows(desk.read, ids);
+      return isFailure(rows) ? rows : { rows };
+    },
+    ({ rows }) => {
+      const found = movedSince(desk.list.stored, rows, ids);
+      for (const next of found.changed) {
+        take(desk, next, desk.list.cards.find((item) => item.id === next.id));
+      }
+      if (found.gone.length > 0) {
+        desk.queue.apply({ type: "leave", ids: found.gone });
+      }
+      after({ changed: found.changed.map((item) => item.id), gone: found.gone });
+    },
+  );
 }
 
 /**
@@ -46,7 +92,7 @@ function saveThenConfirm(
   desk.setUnsaved(false);
   desk.writing.run(
     async () => {
-      const saved = await storeEdits(desk.actions.save, rows, desk.list.stored, (card) => { keep(desk, card); });
+      const saved = await storeEdits(desk.actions.save, rows, desk.list.stored, (card) => { desk.queue.apply({ type: "keep", card }); });
       if (isFailure(saved)) {
         return saved;
       }
@@ -70,8 +116,9 @@ export function confirmOne(desk: Desk, card: ReviewCard, after: (txnIds: readonl
   const ids = groupIds(desk.list.cards, card.id);
   const head = (ready: readonly ReviewCard[]) => ready.find((item) => item.id === card.id) ?? card;
   const others = (ready: readonly ReviewCard[]) => card.groupId === null ? [] : ready.filter((item) => item.id !== card.id);
+  const shown = chosenCards(desk.list.cards, new Set(ids));
   let registered: readonly string[] = [];
-  saveThenConfirm(desk, chosenCards(desk.list.cards, new Set(ids)), {
+  saveThenConfirm(desk, shown, {
     confirm: async (ready) => {
       const answer = await desk.actions.confirm(head(ready), others(ready));
       if ("ok" in answer) {
@@ -85,7 +132,8 @@ export function confirmOne(desk: Desk, card: ReviewCard, after: (txnIds: readonl
     },
     refused: (ready, failure) => {
       reloadGroup(desk, failure);
-      showMoved(desk, ready, head(ready), failure);
+      leaveDecided(desk, ids, failure);
+      showMoved(desk, ready, shown, head(ready), failure);
     },
   });
 }
@@ -97,11 +145,14 @@ export function putAside(desk: Desk, card: ReviewCard, reason: "duplicate" | "no
   desk.writing.run(
     () => skip(ids, reason),
     () => {
-      desk.setChanged(false);
+      desk.setChanged(null);
       desk.queue.moved(ids, "aside");
       after(ids);
     },
-    (failure) => { reloadGroup(desk, failure); },
+    (failure) => {
+      reloadGroup(desk, failure);
+      leaveDecided(desk, ids, failure);
+    },
   );
 }
 
@@ -137,8 +188,26 @@ function reloadGroup(desk: Desk, failure: Failure): void {
   }
 }
 
+/** A conflict can mean that someone else decided the line. Reading the list tells. */
+function leaveDecided(desk: Desk, ids: readonly string[], failure: Failure): void {
+  if (failure.code !== "conflict") {
+    return;
+  }
+  refresh(desk, ids, ({ gone }) => {
+    if (gone.length > 0) {
+      desk.sayDecided();
+    }
+  });
+}
+
 /** A moved hash replaces that row, or reads the queue again when none came back. */
-function showMoved(desk: Desk, rows: readonly ReviewCard[], clicked: ReviewCard, failure: Failure): void {
+function showMoved(
+  desk: Desk,
+  rows: readonly ReviewCard[],
+  shown: readonly ReviewCard[],
+  clicked: ReviewCard,
+  failure: Failure,
+): void {
   if (failure.code !== "proposal_changed") {
     return;
   }
@@ -147,44 +216,63 @@ function showMoved(desk: Desk, rows: readonly ReviewCard[], clicked: ReviewCard,
     desk.queue.reload();
     return;
   }
-  keep(desk, next);
-  desk.setChanged(true);
+  desk.setChanged(take(desk, next, shown.find((item) => item.id === next.id)));
 }
 
 /** The refusals of a bulk confirm that end the dialog. */
 const BULK_STALE = new Set(["attestation_mismatch", "proposal_changed", "group_incomplete"]);
 
 /**
- * Confirm the selection. A row the engine names is replaced; a summary or an
- * unnamed row that moved reads the queue again.
+ * Confirm the selection. After a moved proposal the rows that changed are
+ * replaced and lose their tick; a summary that moved reads the queue again.
  */
 export function confirmSelection(
   desk: Desk,
   rows: readonly ReviewCard[],
   summary: AttestationSummary,
-  end: { readonly close: () => void; readonly dismiss: () => void },
+  end: {
+    readonly done: () => void;
+    readonly close: () => void;
+    readonly dismiss: () => void;
+    readonly moved: (moved: Moved) => void;
+  },
 ): void {
   saveThenConfirm(desk, rows, {
     confirm: (ready) => desk.actions.bulk(ready, summary),
     done: () => {
       drop(desk, rows.map((row) => row.id));
-      end.close();
+      end.done();
     },
-    refused: (ready, failure) => { bulkRefused(desk, ready, failure, end.close); },
+    refused: (ready, failure) => { bulkRefused(desk, ready, failure, end); },
     unsaved: end.dismiss,
   });
 }
 
-function bulkRefused(desk: Desk, rows: readonly ReviewCard[], failure: Failure, close: () => void): void {
+function bulkRefused(
+  desk: Desk,
+  rows: readonly ReviewCard[],
+  failure: Failure,
+  end: { readonly close: () => void; readonly moved: (moved: Moved) => void },
+): void {
   if (!BULK_STALE.has(failure.code)) {
     return;
   }
-  close();
-  desk.setChanged(failure.code === "proposal_changed");
-  const next = movedCard(rows, failure);
-  if (next === null) {
+  end.close();
+  if (failure.code !== "proposal_changed") {
     desk.queue.reload();
     return;
   }
-  keep(desk, next);
+  const next = movedCard(rows, failure);
+  if (next === null) {
+    refresh(desk, rows.map((row) => row.id), end.moved);
+    return;
+  }
+  desk.queue.apply({ type: "keep", card: next });
+  end.moved({ changed: [next.id], gone: [] });
+}
+
+/** True when the line differs from what the engine holds. */
+export function isEdited(list: Listed, card: ReviewCard): boolean {
+  const before = list.stored.find((item) => item.id === card.id);
+  return before !== undefined && !sameDraft(card, before);
 }

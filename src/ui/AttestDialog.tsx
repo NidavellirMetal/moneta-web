@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Failure } from "../api/outcome.ts";
 import type { AttestationSummary } from "../domain/attestation.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
-import { codeLabel, type ReviewCard } from "../domain/review.ts";
+import { codeLabel, heads, type ReviewCard } from "../domain/review.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
 import { Badge } from "./kit/Badge.tsx";
 import { Button } from "./kit/Button.tsx";
@@ -70,6 +70,7 @@ export function AttestDialog({
           </li>
         ))}
       </ul>
+      <Extras cards={cards} />
       <details>
         <summary>{t("kit.attest.lines")}</summary>
         <ul className="attest-lines">
@@ -103,3 +104,17 @@ const TEST = {
   error: "review-attest-error",
   total: "review-attest-total",
 } as const;
+
+/** What the totals do not say: the fees, the lines in two scopes, and that there is no way back. */
+function Extras({ cards }: { readonly cards: readonly ReviewCard[] }) {
+  const { t } = useTranslation();
+  const fees = cards.length - heads(cards).length;
+  const split = cards.filter((card) => new Set(card.parts.map((part) => part.scopeCode)).size > 1).length;
+  return (
+    <>
+      {fees > 0 ? <p data-testid="review-attest-fees">{t("review.attest_fees", { count: fees })}</p> : null}
+      {split > 0 ? <p data-testid="review-attest-split">{t("review.attest_split", { count: split })}</p> : null}
+      <p>{t("review.attest_final")}</p>
+    </>
+  );
+}

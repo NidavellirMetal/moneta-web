@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The review card asks whose line it is with one button for each scope, has a split editor, shows a possible duplicate beside the registered line, and can restore the proposal.
 - The card has keys for every decision, listed behind "?". Enter does nothing for a quarter of a second after a new card.
 - A confirmation says what was registered and links to the line. The lines decided in this visit are listed beside the card.
+- Before the summary of a selection, Review reads the lines again and unticks the ones that changed or left. The summary counts the fees and the split lines.
+- A proposal that changed shows the old and the new labels, and a choice of the person stays on the screen.
+- After two equal corrections of one merchant, Review offers a rule, to save there or to open in the editor.
 
 ### Fixed
 

@@ -17,7 +17,8 @@ import {
 } from "../domain/review.ts";
 import { readCatalog, type TxnDetail } from "../domain/txnRead.ts";
 import { readScopeKinds, readTxnIds } from "../domain/reviewCard.ts";
-import { loadDetail } from "./ledger.ts";
+import { loadDetail, prefillRule } from "./ledger.ts";
+import { createRule, type RuleSave, type SavedRule } from "./ruleEditor.ts";
 import type { paths } from "../generated/schema.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
 
@@ -28,6 +29,9 @@ export interface ReviewActions {
   readonly page: (batchId: string, tab: Tab, cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
   /** The registered line that a new one may repeat. */
   readonly original: (id: string) => Promise<TxnDetail | Failure>;
+  /** A rule drafted from a registered line. It is not saved. */
+  readonly ruleFrom: (txnId: string) => Promise<{ readonly draft: unknown } | Failure>;
+  readonly createRule: (body: RuleSave) => Promise<SavedRule | Failure>;
   /** Return a line that was put aside to its list. */
   readonly reopen: (id: string) => Promise<ConfirmResult>;
   /** `others` are the other pending rows of the card's group. */
@@ -57,6 +61,8 @@ export function reviewActions(api: Client<paths>): ReviewActions {
     catalog: () => loadCatalog(api),
     page: (batchId, tab, cursor) => loadPage(api, batchId, tab, cursor),
     original: (id) => loadDetail(api, id),
+    ruleFrom: (txnId) => prefillRule(api, txnId),
+    createRule: (body) => createRule(api, body),
     reopen: (id) => reopenRow(api, id),
     confirm: (card, others) => confirmCard(api, card, others),
     skip: (ids, reason) => skipCards(api, ids, reason),
@@ -126,6 +132,30 @@ async function readStep(
   }
   const rows = pageRows(readReviewPage(sent.data, bands === null ? "skipped" : "pending"), bands);
   return { rows, next: following(sent.data, at, bands?.length ?? 1) };
+}
+
+/**
+ * Read a list again, page by page, until every one of `ids` is found or it ends.
+ * A person confirms what was on the screen, so it has to be compared first.
+ */
+export async function readRows(
+  read: (cursor: string | null) => Promise<Page<ReviewCard> | Failure>,
+  ids: readonly string[],
+): Promise<readonly ReviewCard[] | Failure> {
+  const wanted = new Set(ids);
+  const found: ReviewCard[] = [];
+  const used = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const page: Page<ReviewCard> | Failure = await read(cursor);
+    if (isFailure(page)) {
+      return page;
+    }
+    found.push(...page.rows.filter((row) => wanted.delete(row.id)));
+    used.add(cursor ?? "");
+    cursor = page.next;
+  } while (wanted.size > 0 && cursor !== null && !used.has(cursor));
+  return found;
 }
 
 /** Where the list goes on, or null at its end. A cursor that repeats ends the request (APP-PAGE-001). */

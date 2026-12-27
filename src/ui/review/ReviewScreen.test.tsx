@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 
 import { refused, type Failure } from "../../api/outcome.ts";
 import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
+import type { RuleSave } from "../../api/ruleEditor.ts";
 import type { ReviewCard } from "../../domain/review.ts";
 import { createI18n } from "../../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
@@ -82,6 +83,8 @@ function actions({ load, ...overrides }: Given = {}): ReviewActions {
       return "cards" in value ? { rows: value.cards, next: null } : value;
     },
     original: () => Promise.resolve(registeredLine),
+    ruleFrom: () => Promise.resolve({ draft: { match: { field: "description", op: "contains", value: "loja casa" }, action: { type: "classify", category_code: "varias", tags: [] } } }),
+    createRule: () => Promise.resolve({ id: "r1", version: 1 }),
     reopen: () => Promise.resolve({ ok: true }),
     confirm: () => Promise.resolve({ ok: true }),
     skip: () => Promise.resolve({ ok: true }),
@@ -230,7 +233,7 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
   await settle();
   await settle();
   assert.deepEqual(saved, ["pessoal"]);
-  assert.equal(textByTestId(view.host, "review-changed"), instance.t("review.changed"));
+  assert.equal(textByTestId(view.host, "review-changed"), instance.t("review.kept"));
   const held = view.host.querySelector("[data-testid='review-confirm']");
   assert.ok(held instanceof HTMLButtonElement);
   view.unmount();
@@ -286,6 +289,7 @@ void test("table mode confirms the selected list through the attestation dialog"
   assert.equal(box(view.host, "line")?.checked, true);
   assert.equal(box(view.host, "other")?.checked, true);
   press(view.host, "review-confirm-selected");
+  await finish();
   assert.equal(textByTestId(view.host, "review-attest").includes(instance.t("review.attest_title")), true);
   change(view.host, "review-table-scope-other", "conjunta");
   assert.equal(textByTestId(view.host, "review-attest-stale"), instance.t("review.attest_stale"));
@@ -294,12 +298,14 @@ void test("table mode confirms the selected list through the attestation dialog"
   press(view.host, "review-attest-cancel");
   assert.equal(box(view.host, "other"), null);
   press(view.host, "review-confirm-selected");
+  await finish();
   press(view.host, "review-attest-confirm");
   await finish();
   assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:attestation_mismatch"));
-  assert.equal(loads, 2);
+  assert.equal(loads, 4);
   press(view.host, "review-select-list");
   press(view.host, "review-confirm-selected");
+  await finish();
   press(view.host, "review-attest-confirm");
   await finish();
   assert.deepEqual(posted.at(-1), { ids: ["line", "fee", "other"], total: 3 });
@@ -322,7 +328,8 @@ void test("a moved summary, an incomplete group, and an unknown scope are told a
   const changed = await inbox(actions({
     load: () => {
       reloads += 1;
-      return Promise.resolve({ cards: [plain("line", "g1"), plain("fee", "g1")], scopes, categories });
+      const fee = reloads < 3 ? plain("fee", "g1") : { ...plain("fee", "g1"), hash: "c".repeat(64) };
+      return Promise.resolve({ cards: [plain("line", "g1"), fee], scopes, categories });
     },
     bulk: () => Promise.resolve(refused(409, "proposal_changed")),
   }));
@@ -330,10 +337,12 @@ void test("a moved summary, an incomplete group, and an unknown scope are told a
   press(changed.host, "review-mode-table");
   press(changed.host, "review-select-list");
   press(changed.host, "review-confirm-selected");
+  await finish();
   press(changed.host, "review-attest-confirm");
   await finish();
-  assert.equal(textByTestId(changed.host, "review-changed"), english.t("review.changed"));
-  assert.equal(reloads, 2);
+  assert.equal(textByTestId(changed.host, "review-rows-moved"), english.t("review.rows_moved", { count: 1 }));
+  assert.equal(box(changed.host, "line")?.checked, false);
+  assert.equal(reloads, 3);
   changed.unmount();
   const incomplete = await inbox(actions({
     load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }),
@@ -342,6 +351,7 @@ void test("a moved summary, an incomplete group, and an unknown scope are told a
   press(incomplete.host, "review-mode-table");
   press(incomplete.host, "review-select-list");
   press(incomplete.host, "review-confirm-selected");
+  await finish();
   press(incomplete.host, "review-attest-confirm");
   await finish();
   assert.equal(textByTestId(incomplete.host, "review-notice"), english.t("errors:group_incomplete"));
@@ -350,6 +360,7 @@ void test("a moved summary, an incomplete group, and an unknown scope are told a
   press(missing.host, "review-mode-table");
   press(missing.host, "review-select-list");
   press(missing.host, "review-confirm-selected");
+  await finish();
   assert.equal(textByTestId(missing.host, "review-notice"), english.t("errors:scope_required"));
   assert.ok(missing.host.querySelector("[data-testid='review-attest']") === null);
   missing.unmount();
@@ -631,12 +642,13 @@ void test("a bulk confirm reloads the row the engine names and keeps the queue",
   press(view.host, "review-mode-table");
   press(view.host, "review-select-list");
   press(view.host, "review-confirm-selected");
+  await finish();
   press(view.host, "review-attest-confirm");
   await settle();
+  assert.equal(view.host.querySelector("[data-testid='review-rows-moved']") !== null, true);
   press(view.host, "review-mode-cards");
   assert.equal(textByTestId(view.host, "review-fees").includes("Pessoal"), true);
-  assert.equal(view.host.querySelector("[data-testid='review-changed']") !== null, true);
-  assert.equal(loads, 1);
+  assert.equal(loads, 2);
   view.unmount();
 });
 
@@ -787,4 +799,146 @@ void test("a split is saved with the line when it is confirmed", async () => {
   await finish();
   assert.deepEqual(sent, ["conjunta:-500+pessoal:-500"]);
   view.unmount();
+});
+
+void test("the bulk button reads the rows again and unticks the ones that changed or left", async () => {
+  let reads = 0;
+  const posted: string[][] = [];
+  const view = await inbox(actions({
+    load: () => {
+      reads += 1;
+      const cards = reads === 1 ? [plain("one"), plain("two"), plain("three")] : [plain("one"), { ...plain("two"), hash: "c".repeat(64) }];
+      return Promise.resolve({ cards, scopes, categories });
+    },
+    bulk: (rows) => {
+      posted.push(rows.map((row) => row.id));
+      return Promise.resolve({ ok: true });
+    },
+  }));
+  const english = await createI18n("en");
+  press(view.host, "review-mode-table");
+  press(view.host, "review-select-list");
+  press(view.host, "review-confirm-selected");
+  await finish();
+  assert.equal(view.host.querySelector("[data-testid='review-attest']") === null, true);
+  assert.equal(textByTestId(view.host, "review-rows-moved"), english.t("review.rows_moved", { count: 2 }));
+  assert.equal(box(view.host, "one")?.checked, true);
+  assert.equal(box(view.host, "two")?.checked, false);
+  assert.equal(box(view.host, "three"), null);
+  press(view.host, "review-confirm-selected");
+  await finish();
+  press(view.host, "review-attest-confirm");
+  await finish();
+  assert.deepEqual(posted, [["one"]]);
+  view.unmount();
+});
+
+void test("the dialog says what the totals do not", async () => {
+  const split = plain("split");
+  const part = split.parts[0];
+  assert.ok(part !== undefined);
+  const view = await inbox(actions({
+    load: () => Promise.resolve({
+      cards: [plain("line", "g1"), plain("fee", "g1"), { ...split, parts: [{ ...part, amountMinor: -600 }, { ...part, scopeCode: "pessoal", amountMinor: -400 }] }],
+      scopes,
+      categories,
+    }),
+  }));
+  const english = await createI18n("en");
+  press(view.host, "review-mode-table");
+  press(view.host, "review-select-list");
+  press(view.host, "review-confirm-selected");
+  await finish();
+  assert.equal(textByTestId(view.host, "review-attest-fees"), english.t("review.attest_fees", { count: 1 }));
+  assert.equal(textByTestId(view.host, "review-attest-split"), english.t("review.attest_split", { count: 1 }));
+  view.unmount();
+});
+
+void test("a moved proposal shows old and new, and an edit of the person stays", async () => {
+  const english = await createI18n("en");
+  const moved = (scope: string) => refused(409, "proposal_changed", {
+    proposal: { hash: "c".repeat(64), allocations: [{ scope_code: scope, category_code: "varias", amount_minor: -1000, source: "history", tags: [] }] },
+  });
+  const shown = async (answer: Failure, chosen: boolean) => {
+    const sent: string[] = [];
+    const view = await inbox(actions({
+      load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }),
+      confirm: (row) => {
+        sent.push(row.parts[0]?.scopeCode ?? "");
+        return Promise.resolve(sent.length === 1 ? answer : { ok: true });
+      },
+    }));
+    if (chosen) {
+      press(view.host, "review-scope-pessoal");
+    }
+    press(view.host, "review-confirm");
+    await finish();
+    const text = textByTestId(view.host, "review-changed");
+    const scope = scopeOf(view.host);
+    view.unmount();
+    return { text, scope };
+  };
+  assert.deepEqual(await shown(moved("pessoal"), false), { text: `${english.t("review.changed")} Joint · Other → Personal · Other`, scope: "pessoal" });
+  assert.equal((await shown(moved("conjunta"), false)).text, english.t("review.only_source"));
+  assert.deepEqual(await shown(moved("conjunta"), true), { text: english.t("review.kept"), scope: "pessoal" });
+});
+
+void test("a line decided by someone else leaves and says so", async () => {
+  let reads = 0;
+  const view = await renderWithLocale(createElement(ToastProvider, null, screen(actions({
+    load: () => {
+      reads += 1;
+      return Promise.resolve({ cards: reads === 1 ? [plain("line"), plain("other")] : [plain("other")], scopes, categories });
+    },
+    confirm: () => Promise.resolve(refused(409, "conflict")),
+  }))), "en");
+  await settle();
+  press(view.host, "review-confirm");
+  await finish();
+  const english = await createI18n("en");
+  assert.equal(view.host.textContent.includes(english.t("review.already_decided")), true);
+  assert.equal(textByTestId(view.host, "review-place"), english.t("review.place", { index: 1, total: 1 }));
+  view.unmount();
+});
+
+void test("two equal corrections offer a rule, which is saved with the chosen labels", async () => {
+  const saved: RuleSave[] = [];
+  const went: string[] = [];
+  const given = (cards: readonly ReviewCard[]) => actions({
+    load: () => Promise.resolve({ cards, scopes, categories }),
+    confirm: () => Promise.resolve({ ok: true, txnIds: ["t1"] }),
+    createRule: (body) => {
+      saved.push(body);
+      return Promise.resolve({ id: "r1", version: 1 });
+    },
+  });
+  const offered = async () => {
+    const view = await renderWithLocale(screen(given([plain("one"), plain("two"), plain("three")]), "/review", went), "en");
+    await settle();
+    for (let turn = 0; turn < 2; turn += 1) {
+      press(view.host, "review-scope-pessoal");
+      press(view.host, "review-confirm");
+      await finish();
+    }
+    return view;
+  };
+  const view = await offered();
+  assert.equal(textByTestId(view.host, "review-rule-offer").includes("loja casa"), true);
+  press(view.host, "review-rule-create");
+  press(view.host, "review-rule-save");
+  await finish();
+  assert.equal(saved.at(0)?.name, "loja casa");
+  assert.deepEqual(saved.at(0)?.action, { type: "classify", category_code: "varias", tags: [], scope_code: "pessoal" });
+  assert.equal(view.host.querySelector("[data-testid='review-rule-offer']") === null, true);
+  view.unmount();
+  const second = await offered();
+  press(second.host, "review-rule-create");
+  press(second.host, "review-rule-editor");
+  await finish();
+  assert.deepEqual(went, ["/rules/new"]);
+  second.unmount();
+  const third = await offered();
+  press(third.host, "review-rule-later");
+  assert.equal(third.host.querySelector("[data-testid='review-rule-offer']") === null, true);
+  third.unmount();
 });

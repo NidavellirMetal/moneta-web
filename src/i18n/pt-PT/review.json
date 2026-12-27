@@ -91,6 +91,24 @@
     "key_not_ours": "Pôr de lado: não é nosso",
     "key_prev": "Anterior",
     "key_next": "Seguinte",
-    "key_undo": "Repor o último posto de lado"
+    "key_undo": "Repor o último posto de lado",
+    "rows_moved": "Propostas que mudaram e ficaram por selecionar: {{count}}.",
+    "kept": "A proposta do sistema mudou. A sua escolha mantém-se.",
+    "only_source": "Só mudou a origem da proposta.",
+    "already_decided": "Já foi decidido por outra pessoa.",
+    "registered_count": "{{count}} registados.",
+    "attest_fees": "Inclui {{count}} taxas ligadas a compras.",
+    "attest_split": "Linhas divididas, que contam em dois âmbitos: {{count}}.",
+    "attest_final": "Um movimento registado só pode ser alterado, ou a importação toda anulada.",
+    "rule_offer": "Mudou {{merchant}} para {{labels}} 2 vezes. Criar uma regra?",
+    "rule_create": "Criar regra",
+    "rule_later": "Agora não",
+    "rule_title": "Nova regra",
+    "rule_action": "A regra vai propor {{labels}}. As linhas continuam por confirmar.",
+    "rule_name": "Nome da regra",
+    "rule_name_needed": "Dê um nome à regra.",
+    "rule_editor": "Abrir no editor",
+    "rule_save": "Guardar regra",
+    "rule_saved": "Regra criada. As linhas continuam por confirmar."
   }
 }

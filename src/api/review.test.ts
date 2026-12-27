@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ReviewCard } from "../domain/review.ts";
-import { changedCard, confirmCard, confirmMany, loadCatalog, loadPage, reopenRow, reviewActions, saveCard, skipCards } from "./review.ts";
+import { changedCard, confirmCard, confirmMany, loadCatalog, loadPage, readRows, reopenRow, reviewActions, saveCard, skipCards } from "./review.ts";
 import { answer, apiReturning, fakeApi, record, type Seen } from "../test/api.ts";
 
 const hash = "a".repeat(64);
@@ -147,4 +147,24 @@ void test("a member that is no longer pending is not in the queue", async () => 
   const items = [{ ...line, status: "pending", group_id: "g1" }, { ...line, id: "old", status: "confirmed", group_id: "g1" }];
   const loaded = await loadPage(client(200, { items }), "", "high", null);
   assert.deepEqual("rows" in loaded ? loaded.rows.map((item) => item.id) : [], ["line"]);
+});
+
+void test("a second read stops when every line is found, at the end, or on a repeated cursor", async () => {
+  const pages: Record<string, { rows: ReviewCard[]; next: string | null }> = {
+    "": { rows: [card()], next: "a" },
+    a: { rows: [{ ...card(), id: "other" }], next: "a" },
+  };
+  const asked: (string | null)[] = [];
+  const read = (cursor: string | null) => {
+    asked.push(cursor);
+    return Promise.resolve(pages[cursor ?? ""] ?? { rows: [], next: null });
+  };
+  const one = await readRows(read, ["line"]);
+  assert.deepEqual("code" in one ? [] : one.map((row) => row.id), ["line"]);
+  assert.deepEqual(asked, [null]);
+  const both = await readRows(read, ["line", "gone"]);
+  assert.deepEqual("code" in both ? [] : both.map((row) => row.id), ["line"]);
+  assert.equal(asked.length, 3);
+  const failed = await readRows(async () => await loadPage(client(401, { code: "unauthenticated" }), "", "high", null), ["line"]);
+  assert.equal("code" in failed ? failed.code : "", "unauthenticated");
 });

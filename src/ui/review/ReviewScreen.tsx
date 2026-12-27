@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
 import { heads, reviewBatch, type ReviewCard } from "../../domain/review.ts";
 import { labelsOf } from "../../domain/reviewCard.ts";
+import type { Change } from "../../domain/reviewMoved.ts";
 import { TABS, tabHref, tabOf, type Tab } from "../../domain/reviewQueue.ts";
 import { ButtonLink } from "../kit/Button.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
@@ -16,6 +17,7 @@ import { AsideTable } from "./Aside.tsx";
 import { Decided, type Entry } from "./Decided.tsx";
 import { putAside, restore, type Desk } from "./decisions.ts";
 import { Pending, type Marked } from "./Pending.tsx";
+import { RuleOffer, useOffers, type Offers } from "./RuleOffer.tsx";
 import { useQueue, type Queue, type QueueList } from "./useQueue.ts";
 
 const RELOAD_ERROR = "review-reload-error";
@@ -47,8 +49,10 @@ function Inbox({ batch, tab, actions, onNavigate }: {
   const { t } = useTranslation();
   const queue = useQueue(actions, batch);
   const writing = useAction(batch);
+  const reading = useAction(batch);
   const [first, setFirst] = useState<Tab | null>(null);
   const [entries, setEntries] = useState<readonly Entry[]>([]);
+  const offers = useOffers(actions.original);
   if (first === null && queue.catalog !== null) {
     setFirst(firstTab(queue.lists));
   }
@@ -66,7 +70,7 @@ function Inbox({ batch, tab, actions, onNavigate }: {
         items={TABS.map((id) => ({ id, href: tabHref(batch, id), label: tabLabel(t, id, queue.lists[id]) }))}
         onNavigate={onNavigate}
       />
-      <List key={current} tab={current} batch={batch} queue={queue} catalog={queue.catalog} actions={actions} writing={writing} entries={entries} setEntries={setEntries} onNavigate={onNavigate} />
+      <List key={current} tab={current} batch={batch} queue={queue} catalog={queue.catalog} actions={actions} writing={writing} reading={reading} offers={offers} entries={entries} setEntries={setEntries} onNavigate={onNavigate} />
     </section>
   );
 }
@@ -83,13 +87,15 @@ function tabLabel(t: (key: "review.tab_high" | "review.tab_decide" | "review.tab
 }
 
 /** One list, keyed by its tab, so that what was ticked or marked stays with it. */
-function List({ tab, batch, queue, catalog, actions, writing, entries, setEntries, onNavigate }: {
+function List({ tab, batch, queue, catalog, actions, writing, reading, offers, entries, setEntries, onNavigate }: {
   readonly tab: Tab;
   readonly batch: string;
   readonly queue: Queue;
   readonly catalog: ReviewCatalog;
   readonly actions: ReviewActions;
   readonly writing: Action;
+  readonly reading: Action;
+  readonly offers: Offers;
   readonly entries: readonly Entry[];
   readonly setEntries: (change: (entries: readonly Entry[]) => readonly Entry[]) => void;
   readonly onNavigate: (path: string) => void;
@@ -97,10 +103,12 @@ function List({ tab, batch, queue, catalog, actions, writing, entries, setEntrie
   const { t } = useTranslation();
   const toast = useToast();
   const locale = useLocale();
-  const [changed, setChanged] = useState(false);
+  const [changed, setChanged] = useState<Change | null>(null);
   const [unsaved, setUnsaved] = useState(false);
   const list = queue.lists[tab];
-  const desk: Desk = { actions, queue, list, writing, setChanged, setUnsaved };
+  const read = useCallback((cursor: string | null) => actions.page(batch, tab, cursor), [actions, batch, tab]);
+  const sayDecided = () => { toast({ text: t("review.already_decided") }); };
+  const desk: Desk = { actions, queue, list, read, writing, reading, setChanged, setUnsaved, sayDecided };
   const marked: Marked = { changed, unsaved: unsaved && writing.failure !== null };
   if (list.cards.length === 0 && list.pages.end) {
     return <Nothing batch={batch} tab={tab} queue={queue} onNavigate={onNavigate} />;
@@ -131,10 +139,18 @@ function List({ tab, batch, queue, catalog, actions, writing, entries, setEntrie
     const labels = labelsOf(card, catalog.scopes, catalog.categories, locale);
     const txnId = txnIds[0] ?? null;
     log({ id: card.id, name: card.description, labels, txnId, aside: [] });
+    offers.note(list.pages.rows?.find((row) => row.id === card.id), card, txnIds);
     toast({
       text: t("review.registered_as", { label: labels }),
       action: txnId === null ? undefined : { label: t("review.change"), onAct: () => { onNavigate(`/transactions/${txnId}`); } },
     });
+  };
+  const onRegistered = (purchases: readonly ReviewCard[], lines: number) => {
+    for (const card of purchases) {
+      log({ id: card.id, name: card.description, labels: labelsOf(card, catalog.scopes, catalog.categories, locale), txnId: null, aside: [] });
+    }
+    toast({ text: t("review.registered_count", { count: lines }) });
+    focusTab(tabHref(batch, tab === "high" ? "decide" : "aside"));
   };
   const onUndo = () => {
     const last = entries.find((entry) => entry.aside.length > 0);
@@ -152,9 +168,18 @@ function List({ tab, batch, queue, catalog, actions, writing, entries, setEntrie
       decided={<Decided entries={entries} onRestore={(entry) => { back(entry.aside); }} onNavigate={onNavigate} />}
       onPutAside={onPutAside}
       onConfirmed={onConfirmed}
+      onRegistered={onRegistered}
+      below={<RuleOffer offers={offers} actions={actions} catalog={catalog} onSaved={queue.reload} onNavigate={onNavigate} />}
       onUndo={onUndo}
     />
   );
+}
+
+/** Move the focus to a tab, after the dialog gave it back to its button. */
+function focusTab(href: string): void {
+  setTimeout(() => {
+    document.querySelector<HTMLElement>(`[data-testid='${TAB_LIST}'] a[href='${href}']`)?.focus();
+  }, 0);
 }
 
 /** An empty list. With nothing left to decide the way on is the import. */
