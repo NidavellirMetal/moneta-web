@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ledgerActions, loadDetail, loadExplain, loadLedger, prefillRule, saveAllocations } from "./ledger.ts";
-import { apiReturning, record, type Seen } from "../test/api.ts";
+import { ledgerActions, loadCatalog, loadDetail, loadExplain, loadLines, loadSubcategories, prefillRule, saveAllocations } from "./ledger.ts";
+import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
 const line = {
   id: "line-1",
@@ -44,21 +44,38 @@ const body = {
   },
 };
 
-const ALL = { q: "", categoryId: "", from: "", to: "" };
-
-void test("a ledger page follows the first problem", async () => {
-  const loaded = await loadLedger(client(200, { items: [line], next_cursor: null }), ALL);
-  assert.equal("page" in loaded ? loaded.page.items.length : 0, 1);
-  const queried = await loadLedger(client(200, { items: [] }), { ...ALL, q: "loja" });
-  assert.equal("page" in queried ? queried.page.items.length : -1, 0);
-  const refused = await loadLedger(client(401, { code: "unauthenticated" }), ALL);
-  assert.equal("code" in refused ? refused.code : "", "unauthenticated");
+void test("the names come from five lists, and one refusal is enough", async () => {
   const seen: Seen[] = [];
-  const api = record(apiReturning(200, { items: [] }), seen);
-  await loadLedger(api, { q: "loja", categoryId: "c1", from: "2099-04-01", to: "2099-04-30" });
-  assert.deepEqual(seen.at(-1)?.query, { limit: 50, q: "loja", from: "2099-04-01", to: "2099-04-30", category_ids: ["c1"] });
-  await loadLedger(api, ALL);
-  assert.deepEqual(seen.at(-1)?.query, { limit: 50 });
+  const named = await loadCatalog(record(client(200, { items: [{ id: "x1", code: "x", name: "Nome", display_name: "Pessoa", label: {} }] }), seen));
+  assert.ok("members" in named);
+  assert.deepEqual(named.members, [{ id: "x1", name: "Pessoa" }]);
+  assert.deepEqual(seen.map((call) => call.path).sort(), ["accounts", "categories", "members", "scopes", "tags"].map((name) => `/api/v1/${name}`));
+  assert.equal(codeOf(await loadCatalog(client(401, { code: "unauthenticated" }))), "unauthenticated");
+});
+
+void test("a page of lines has the rows, the next cursor, and the totals of its filters", async () => {
+  const seen: Seen[] = [];
+  const api = record(client(200, { items: [line], next_cursor: "b", count: 7, total_minor: -8000 }), seen);
+  const page = await loadLines(api, { limit: 50, scope_ids: ["s1"] });
+  assert.ok("rows" in page);
+  assert.equal(page.rows.length, 1);
+  assert.equal(page.next, "b");
+  assert.deepEqual(page.totals, { count: 7, totalMinor: -8000 });
+  assert.deepEqual(seen[0]?.query, { limit: 50, scope_ids: ["s1"] });
+  assert.equal(codeOf(await loadLines(client(422, { code: "invalid_cursor" }), { limit: 50 })), "invalid_cursor");
+});
+
+void test("the subcategories of a category are read page after page", async () => {
+  const seen: Seen[] = [];
+  const api = record(fakeApi((request) => {
+    const cursor = new URL(request.url).searchParams.get("cursor");
+    const item = { id: `u${cursor ?? ""}`, category_id: "c1", code: "x", label: {} };
+    return answer(200, { items: [item], next_cursor: cursor === null ? "2" : null });
+  }), seen);
+  const read = await loadSubcategories(api, "c1");
+  assert.deepEqual("rows" in read ? read.rows.map((row) => row.id) : [], ["u", "u2"]);
+  assert.deepEqual(seen.map((call) => call.query), [{ limit: 200 }, { limit: 200, cursor: "2" }]);
+  assert.equal(codeOf(await loadSubcategories(client(200, {}), "c1")), "invalid_body");
 });
 
 void test("a detail and a save follow the response status", async () => {
@@ -78,8 +95,10 @@ void test("a detail and a save follow the response status", async () => {
 
 void test("ledger actions reuse the page loader", async () => {
   const wired = ledgerActions(client(200, { items: [], next_cursor: null }));
-  const page = await wired.load({ ...ALL, q: "loja" });
-  assert.equal("page" in page ? page.page.items.length : -1, 0);
+  const page = await wired.lines({ limit: 1 });
+  assert.equal("rows" in page ? page.rows.length : -1, 0);
+  assert.ok("scopes" in await wired.catalog());
+  assert.deepEqual(await wired.subcategories("c1"), { rows: [] });
   const detail = await wired.detail("line-1");
   assert.equal("code" in detail ? detail.code : "", "invalid_body");
   const saved = await wired.save("line-1", { ...body, attestation: null });

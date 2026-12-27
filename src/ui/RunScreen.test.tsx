@@ -8,9 +8,6 @@ import type { RunActions, RunPage } from "../api/reclassify.ts";
 import type { DiffRow } from "../domain/reclassify.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
 import { RunScreen } from "./RunScreen.tsx";
-import { TxnScreen } from "./TxnScreen.tsx";
-import type { LedgerActions } from "../api/ledger.ts";
-import type { TxnCatalog, TxnPage } from "../domain/txnRead.ts";
 
 const SCOPE = "11111111-1111-1111-1111-111111111111";
 const LABEL = "22222222-2222-2222-2222-222222222222";
@@ -175,25 +172,6 @@ void test("applying reloads and a missing preview can be retried", async (t) => 
   missing.unmount();
 });
 
-const catalog: TxnCatalog = {
-  accounts: [{ id: "a1", name: "Caixa teste" }],
-  scopes: [],
-  categories: [],
-  tags: [],
-};
-
-const ledger: TxnPage = { items: [], nextCursor: null };
-
-function ledgerActions(): LedgerActions {
-  return {
-    load: () => Promise.resolve({ catalog, page: ledger }),
-    detail: () => Promise.resolve(refused(409, "not_found")),
-    save: () => Promise.resolve(refused(409, "not_found")),
-    explain: () => Promise.resolve(refused(409, "not_found")),
-    prefill: () => Promise.resolve(refused(409, "not_found")),
-  };
-}
-
 void test("an unknown scope blocks apply and a refused undo stays on the page", async () => {
   const blocked = await renderWithLocale(createElement(RunScreen, {
     path: "/rules/runs/r1?from=2099-01-01&to=2099-03-31&manual=0",
@@ -270,25 +248,6 @@ void test("a list path is not a preview and a late page is ignored", async () =>
   }), "pt-PT");
   late.unmount();
   await act(async () => { release(page()); await Promise.resolve(); });
-});
-
-void test("movimentos opens a ruleset preview", async () => {
-  const visited: string[] = [];
-  const view = await renderWithLocale(createElement(TxnScreen, {
-    path: "/transactions",
-    actions: ledgerActions(),
-    runs: actions(),
-    onNavigate: (path) => { visited.push(path); },
-  }), "pt-PT");
-  await settle();
-  press(view.host, "txn-reapply");
-  typeText(view.host, "run-from", "2099-01-01");
-  typeText(view.host, "run-to", "2099-03-31");
-  press(view.host, "run-manual");
-  press(view.host, "txn-reapply-go");
-  await settle();
-  assert.equal(visited[0]?.includes("manual=1"), true);
-  view.unmount();
 });
 
 function Addressed({ start }: { readonly start: string }) {

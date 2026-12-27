@@ -117,7 +117,7 @@ function Frame({ api, screen, scheme, actions }: SignedInProps) {
       onSignOut={actions.signOut}
     >
       <ErrorBoundary resetKey={screen.path} onStart={() => { actions.navigate(START); }}>
-        <Pages api={api} path={screen.path} onNavigate={actions.navigate} onLocale={actions.chooseLocale} />
+        <Pages api={api} me={screen.user.id} path={screen.path} onNavigate={actions.navigate} onLocale={actions.chooseLocale} />
       </ErrorBoundary>
     </Shell>
   );
@@ -125,11 +125,13 @@ function Frame({ api, screen, scheme, actions }: SignedInProps) {
 
 function Pages({
   api,
+  me,
   path,
   onNavigate,
   onLocale,
 }: {
   readonly api: Client<paths>;
+  readonly me: string;
   readonly path: string;
   readonly onNavigate: (path: string) => void;
   readonly onLocale: (locale: Locale) => void;
@@ -138,5 +140,5 @@ function Pages({
   const route = routeFor(path);
   return route === null
     ? <NotFound onNavigate={onNavigate} />
-    : route.render({ path, actions, onNavigate, onLocale });
+    : route.render({ path, me, actions, onNavigate, onLocale });
 }

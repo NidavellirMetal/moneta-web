@@ -16,7 +16,7 @@ type Problem = { headers: Record<string, unknown>; content: { readonly "applicat
 type Answers = { 200: Answer; default: Problem };
 
 /** Labels for every part of the lines. `tags` replaces, and `add_tags` keeps the ones that are there. */
-export interface BulkBody {
+interface BulkBody {
   readonly ids: readonly string[];
   readonly scope_code?: string;
   readonly category_code?: string;

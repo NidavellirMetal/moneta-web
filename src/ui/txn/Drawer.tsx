@@ -1,102 +1,50 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ExplainView, LedgerActions } from "../api/ledger.ts";
-import { refused, type Failure } from "../api/outcome.ts";
-import type { RunActions } from "../api/reclassify.ts";
-import { reportValue } from "../app/actions.ts";
-import type { ExplainTrace } from "../domain/explain.ts";
-import { formatMinor, parseMinor, type Locale } from "../domain/format.ts";
-import { holdProposal } from "../domain/workbench.ts";
-import { parsePercent, reduceSplit, remainder, type SplitState } from "../domain/split.ts";
-import { allocationSave } from "../domain/txnDraft.ts";
-import { spanText } from "../domain/period.ts";
-import { listPath, txnFilter, txnHref, txnId, type LineFilter } from "../domain/txnPath.ts";
+import type { ExplainView, LedgerActions } from "../../api/ledger.ts";
+import type { Failure } from "../../api/outcome.ts";
+import type { RunActions } from "../../api/reclassify.ts";
+import { reportValue } from "../../app/actions.ts";
+import type { ExplainTrace } from "../../domain/explain.ts";
+import { formatMinor, parseMinor, type Locale } from "../../domain/format.ts";
+import { holdProposal } from "../../domain/workbench.ts";
+import { parsePercent, reduceSplit, remainder, type SplitState } from "../../domain/split.ts";
+import { allocationSave } from "../../domain/txnDraft.ts";
+import { useLocale } from "../kit/useLocale.ts";
 import {
   labelText,
   splitFrom,
   type TxnCatalog,
   type TxnDetail,
-  type TxnPage,
-} from "../domain/txnRead.ts";
-import { runHref, windowReady, type RunWindow } from "../domain/reclassify.ts";
-import { ButtonLink } from "./kit/Button.tsx";
-import { EmptyState } from "./kit/EmptyState.tsx";
-import { MoneyInput } from "./MoneyInput.tsx";
-import { useAction, useLoad } from "./remote.ts";
-import { Alert, Reloaded, Waiting } from "./Remote.tsx";
-import { WindowFields } from "./RunScreen.tsx";
+} from "../../domain/txnRead.ts";
+import { MoneyInput } from "../MoneyInput.tsx";
+import { useAction, useLoad } from "../remote.ts";
+import { Alert, Reloaded, Waiting } from "../Remote.tsx";
+import { Reapply } from "./Reapply.tsx";
 
 const TXN = "txn";
-const EVERYTHING = "txn-everything";
-const NO_RESULT = "txn-no-result";
-const REAPPLY_ERROR = "txn-reapply-error";
 const NOTICE = "txn-notice";
 const EXPLAIN_ERROR = "txn-explain-error";
 const EXPLAIN_RETRY = "txn-explain-retry";
 const PREFILL_ERROR = "txn-explain-prefill";
 
-const NO_RUNS = () => Promise.resolve(refused(404, "not_found"));
-
-const IDLE_RUNS: RunActions = { preview: NO_RUNS, load: NO_RUNS, apply: NO_RUNS, revert: NO_RUNS };
-
-/** Registered lines and the drawer that edits their split. */
-export function TxnScreen({
-  path,
-  actions,
-  runs = IDLE_RUNS,
-  onNavigate,
-}: {
-  readonly path: string;
-  readonly actions: LedgerActions;
-  readonly runs?: RunActions;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { i18n } = useTranslation();
-  const locale = i18n.language === "en" ? "en" : "pt-PT";
-  const filter = txnFilter(path);
-  const { q, categoryId, from, to } = filter;
-  const id = txnId(path);
-  const readList = useCallback(() => actions.load({ q, categoryId, from, to }), [actions, q, categoryId, from, to]);
-  const listed = useLoad(readList);
-  if (listed.value === null) {
-    return <Waiting prefix={TXN} failure={listed.failure} onRetry={listed.reload} />;
-  }
-  return (
-    <>
-      <Reloaded prefix={TXN} load={listed} />
-      {id === null ? (
-        <TxnList
-          page={listed.value.page}
-          catalog={listed.value.catalog}
-          locale={locale}
-          filter={filter}
-          runs={runs}
-          onNavigate={onNavigate}
-        />
-      ) : (
-        <Line id={id} catalog={listed.value.catalog} locale={locale} actions={actions} runs={runs} onNavigate={onNavigate} />
-      )}
-    </>
-  );
-}
-
 /** One registered line and why it has its category. */
-function Line({
+export function Line({
   id,
   catalog,
-  locale,
   actions,
   runs,
+  onBack,
   onNavigate,
 }: {
   readonly id: string;
   readonly catalog: TxnCatalog;
-  readonly locale: Locale;
   readonly actions: LedgerActions;
   readonly runs: RunActions;
+  readonly onBack: () => void;
   readonly onNavigate: (path: string) => void;
 }) {
+  const locale = useLocale();
   const readDetail = useCallback(() => actions.detail(id), [actions, id]);
   const readExplain = useCallback(() => actions.explain(id), [actions, id]);
   const detail = useLoad(readDetail);
@@ -117,142 +65,13 @@ function Line({
         explainFailure={explained.failure}
         onExplainRetry={explained.reload}
         runs={runs}
-        onBack={() => { onNavigate(listPath()); }}
+        onBack={onBack}
         onNavigate={onNavigate}
         onCreate={openNew(onNavigate)}
         onPrefill={actions.prefill}
         onSave={(body) => { saving.run(() => actions.save(id, body), detail.replace); }}
       />
     </>
-  );
-}
-
-function Reapply({
-  catalog,
-  runs,
-  onNavigate,
-}: {
-  readonly catalog: TxnCatalog;
-  readonly runs: RunActions;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<RunWindow>({ from: "", to: "", accountId: "", includeManual: false });
-  const previewing = useAction(JSON.stringify(draft));
-  if (!open) {
-    return <button data-testid="txn-reapply" type="button" onClick={() => { setOpen(true); }}>{t("run.reapply")}</button>;
-  }
-  return (
-    <form
-      data-testid="txn-reapply-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (windowReady(draft)) {
-          previewing.run(() => runs.preview(draft), (result) => { onNavigate(runHref(result.id, draft)); });
-        }
-      }}
-    >
-      <WindowFields value={draft} accounts={catalog.accounts} onChange={setDraft} />
-      <Alert testId={REAPPLY_ERROR} failure={previewing.failure} />
-      <button data-testid="txn-reapply-go" type="submit" disabled={!windowReady(draft)}>{t("run.preview")}</button>
-    </form>
-  );
-}
-
-function TxnList({
-  page,
-  catalog,
-  locale,
-  filter,
-  runs,
-  onNavigate,
-}: {
-  readonly page: TxnPage;
-  readonly catalog: TxnCatalog;
-  readonly locale: Locale;
-  readonly filter: LineFilter;
-  readonly runs: RunActions;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
-  const [text, setText] = useState(filter.q);
-  const only = filterText(filter, catalog, locale);
-  const everything = <ButtonLink href={listPath()} testId={EVERYTHING} variant="quiet" onNavigate={onNavigate}>{t("kit.filter.clear")}</ButtonLink>;
-  return (
-    <section data-testid="txn-list">
-      <Reapply catalog={catalog} runs={runs} onNavigate={onNavigate} />
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onNavigate(txnHref(text));
-        }}
-      >
-        <label>
-          <span>{t("txn.search")}</span>
-          <input data-testid="txn-search" value={text} onChange={reportValue(setText)} />
-        </label>
-      </form>
-      {only === null ? null : <p data-testid="txn-only">{only} {everything}</p>}
-      {page.items.length === 0
-        ? <NoLines filtered={only !== null} onNavigate={onNavigate} />
-        : <LineTable page={page} catalog={catalog} locale={locale} onNavigate={onNavigate} />}
-    </section>
-  );
-}
-
-/** The filters that the address holds, in words. Null without one. The search field shows its own text. */
-function filterText({ categoryId, from, to }: LineFilter, catalog: TxnCatalog, locale: Locale): string | null {
-  const category = catalog.categories.find((row) => row.id === categoryId);
-  const words = [category === undefined ? categoryId : labelText(category.label, locale), spanText(from, to, locale) ?? ""];
-  return words.filter((word) => word !== "").join(" · ") || null;
-}
-
-function NoLines({ filtered, onNavigate }: { readonly filtered: boolean; readonly onNavigate: (path: string) => void }) {
-  const { t } = useTranslation();
-  return filtered
-    ? <EmptyState testId={NO_RESULT} text={t("txn.no_result")} />
-    : <button data-testid="txn-empty" type="button" onClick={() => { onNavigate("/import"); }}>{t("txn.empty")}</button>;
-}
-
-function LineTable({ page, catalog, locale, onNavigate }: {
-  readonly page: TxnPage;
-  readonly catalog: TxnCatalog;
-  readonly locale: Locale;
-  readonly onNavigate: (path: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <table data-testid="txn-table">
-      <thead>
-        <tr>
-          <th>{t("txn.date")}</th>
-          <th>{t("txn.account")}</th>
-          <th>{t("txn.merchant")}</th>
-          <th>{t("txn.amount")}</th>
-          <th>{t("txn.detail")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {page.items.map((row) => (
-          <tr key={row.id}>
-            <td><time>{row.valueDate}</time></td>
-            <td>{accountName(catalog, row.accountId)}</td>
-            <td>{row.merchantKey}</td>
-            <td>{formatMinor(row.amountMinor, locale)}</td>
-            <td>
-              <button
-                data-testid={`txn-open-${row.id}`}
-                type="button"
-                onClick={() => { onNavigate(`/transactions/${row.id}`); }}
-              >
-                {t("txn.open")}
-              </button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 
@@ -633,9 +452,4 @@ function InactiveList({ rows }: { readonly rows: ExplainTrace["inactive"] }) {
       ))}
     </ul>
   );
-}
-
-function accountName(catalog: TxnCatalog, id: string): string {
-  const found = catalog.accounts.find((account) => account.id === id);
-  return found === undefined ? "" : found.name;
 }

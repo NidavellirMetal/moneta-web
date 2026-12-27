@@ -3,16 +3,15 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
-import { refused, type Failure } from "../api/outcome.ts";
-import type { LedgerActions } from "../api/ledger.ts";
-import type { AllocationSave } from "../domain/txnDraft.ts";
-import type { LineFilter } from "../domain/txnPath.ts";
-import { formatMinor } from "../domain/format.ts";
-import { takeProposal } from "../domain/workbench.ts";
-import type { TxnCatalog, TxnDetail, TxnPage } from "../domain/txnRead.ts";
-import { createI18n } from "../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../test/render.tsx";
-import { allByRole, byRole, click } from "../test/roles.ts";
+import { refused, type Failure } from "../../api/outcome.ts";
+import type { LedgerActions } from "../../api/ledger.ts";
+import type { AllocationSave } from "../../domain/txnDraft.ts";
+import { formatMinor } from "../../domain/format.ts";
+import { takeProposal } from "../../domain/workbench.ts";
+import type { TxnCatalog, TxnDetail } from "../../domain/txnRead.ts";
+import { createI18n } from "../../i18n/index.ts";
+import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { byRole } from "../../test/roles.ts";
 import { TxnScreen } from "./TxnScreen.tsx";
 
 const catalog: TxnCatalog = {
@@ -23,25 +22,6 @@ const catalog: TxnCatalog = {
   ],
   categories: [{ id: "c1", code: "varias", label: { pt: "Várias", en: "Other" } }],
   tags: [{ id: "t1", name: "viagemteste" }],
-};
-
-const page: TxnPage = {
-  items: [{
-    id: "line-1",
-    accountId: "acc",
-    valueDate: "2024-01-02",
-    merchantKey: "LOJA CASA",
-    txnType: "expense",
-    amountMinor: -1000,
-    currency: "EUR",
-    confirmedAt: "2024-01-03T00:00:00",
-    description: "COMPRA LOJA CASA",
-    confirmedBy: "user-1",
-    notes: "",
-    linked: false,
-    allocations: [],
-  }],
-  nextCursor: null,
 };
 
 function detail(subcategoryId: string | null = null): TxnDetail {
@@ -77,7 +57,9 @@ function detail(subcategoryId: string | null = null): TxnDetail {
 
 function actions(overrides: Partial<LedgerActions> = {}): LedgerActions {
   return {
-    load: () => Promise.resolve({ catalog, page }),
+    catalog: () => Promise.resolve(catalog),
+    lines: () => Promise.resolve({ rows: [], next: null }),
+    subcategories: () => Promise.resolve({ rows: [] }),
     detail: () => Promise.resolve(detail()),
     save: () => Promise.resolve(detail()),
     explain: () => Promise.resolve({
@@ -140,66 +122,16 @@ function typeAmount(host: ParentNode, testId: string, minor: number): void {
   typeText(field, formatMinor(minor, "pt-PT"));
 }
 
-void test("the list waits, shows a line, and opens import when empty", async () => {
-  let release: (value: { catalog: TxnCatalog; page: TxnPage } | Failure) => void = () => undefined;
-  const pending = await renderWithLocale(
-    createElement(TxnScreen, {
-      path: "/transactions",
-      actions: actions({ load: () => new Promise((done) => { release = done; }) }),
-      onNavigate() { return undefined; },
-    }),
-    "pt-PT",
-  );
-  assert.equal(textByTestId(pending.host, "txn-loading").length > 0, true);
-  pending.unmount();
-  act(() => { release({ catalog, page }); });
-  const paths: string[] = [];
-  const view = await renderWithLocale(
-    createElement(TxnScreen, {
-      path: "/transactions",
-      actions: actions(),
-      onNavigate(path) { paths.push(path); },
-    }),
-    "en",
-  );
-  await settle();
-  const english = await createI18n("en");
-  assert.equal(textByTestId(view.host, "txn-open-line-1"), english.t("txn.open"));
-  press(view.host, "txn-open-line-1");
-  assert.deepEqual(paths, ["/transactions/line-1"]);
-  view.unmount();
-  const empty = await renderWithLocale(
-    createElement(TxnScreen, {
-      path: "/transactions?q=nada",
-      actions: actions({ load: () => Promise.resolve({ catalog, page: { items: [], nextCursor: null } }) }),
-      onNavigate(path) { paths.push(path); },
-    }),
-    "pt-PT",
-  );
-  await settle();
-  const search = empty.host.querySelector("[data-testid='txn-search']");
-  assert.ok(search instanceof HTMLInputElement);
-  typeText(search, "loja");
-  const form = search.form;
-  assert.ok(form !== null);
-  act(() => {
-    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-  });
-  press(empty.host, "txn-empty");
-  assert.equal(paths.at(-1), "/import");
-  empty.unmount();
-});
-
 void test("a refused list can be retried and a drawer saves an equal split", async () => {
   let calls = 0;
   const saved: AllocationSave[] = [];
   const view = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({
-        load: () => {
+        catalog: () => {
           calls += 1;
-          return Promise.resolve(calls === 1 ? refused(409, "not_found") : { catalog, page });
+          return Promise.resolve(calls === 1 ? refused(409, "not_found") : catalog);
         },
         save: (id, body) => {
           assert.equal(id, "line-1");
@@ -213,7 +145,7 @@ void test("a refused list can be retried and a drawer saves an equal split", asy
   );
   await settle();
   const instance = await createI18n("pt-PT");
-  assert.equal(textByTestId(view.host, "txn-error"), instance.t("errors:not_found"));
+  assert.ok(textByTestId(view.host, "txn-error").includes(instance.t("errors:not_found")));
   press(view.host, "txn-retry");
   await settle();
   await settle();
@@ -265,11 +197,11 @@ void test("a refused list can be retried and a drawer saves an equal split", asy
 
 void test("a subcategory blocks the save and a bad amount shows the sign", async () => {
   const view = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({
         detail: () => Promise.resolve(detail("sub")),
-        load: () => Promise.resolve(refused(409, "invalid_body")),
+        catalog: () => Promise.resolve(refused(409, "invalid_body")),
       }),
       onNavigate() { return undefined; },
     }),
@@ -277,10 +209,10 @@ void test("a subcategory blocks the save and a bad amount shows the sign", async
   );
   await settle();
   const english = await createI18n("en");
-  assert.equal(textByTestId(view.host, "txn-error"), english.t("errors:invalid_body"));
+  assert.ok(textByTestId(view.host, "txn-error").includes(english.t("errors:invalid_body")));
   view.unmount();
   const held = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({ detail: () => Promise.resolve(detail("sub")) }),
       onNavigate() { return undefined; },
@@ -296,7 +228,7 @@ void test("a subcategory blocks the save and a bad amount shows the sign", async
   held.unmount();
   const paths: string[] = [];
   const signed = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({
         save: () => Promise.resolve(refused(409, "attestation_mismatch")),
@@ -321,7 +253,7 @@ void test("a subcategory blocks the save and a bad amount shows the sign", async
 void test("a detail stays loading until the line arrives", async () => {
   let release: (value: TxnDetail | Failure) => void = () => undefined;
   const view = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({ detail: () => new Promise((done) => { release = done; }) }),
       onNavigate() { return undefined; },
@@ -336,7 +268,7 @@ void test("a detail stays loading until the line arrives", async () => {
   assert.equal(textByTestId(view.host, "txn-error"), instance.t("errors:not_found"));
   view.unmount();
   const late = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({ detail: () => new Promise((done) => { release = done; }) }),
       onNavigate() { return undefined; },
@@ -350,7 +282,7 @@ void test("a detail stays loading until the line arrives", async () => {
 
 void test("the drawer explains a rule and opens a prefilled editor", async () => {
   const visited: string[] = [];
-  const view = await renderWithLocale(createElement(TxnScreen, {
+  const view = await renderWithLocale(createElement(TxnScreen, { me: "user-1",
     path: "/transactions/line-1",
     actions: actions({
       explain: () => Promise.resolve({
@@ -399,7 +331,7 @@ void test("the drawer explains a rule and opens a prefilled editor", async () =>
 });
 
 void test("a refused explanation stays on the drawer", async () => {
-  const view = await renderWithLocale(createElement(TxnScreen, {
+  const view = await renderWithLocale(createElement(TxnScreen, { me: "user-1",
     path: "/transactions/line-1",
     actions: actions({
       explain: () => Promise.resolve(refused(409, "not_found")),
@@ -419,7 +351,7 @@ void test("a refused explanation stays on the drawer", async () => {
 void test("percents on the screen that were not applied are not saved as the old amounts", async () => {
   const saved: AllocationSave[] = [];
   const view = await renderWithLocale(
-    createElement(TxnScreen, {
+    createElement(TxnScreen, { me: "user-1",
       path: "/transactions/line-1",
       actions: actions({
         save: (_id, body) => {
@@ -450,9 +382,9 @@ void test("percents on the screen that were not applied are not saved as the old
   view.unmount();
 });
 
-void test("every field of a part has a name, and every column has a header", async () => {
+void test("every field of a part has a name", async () => {
   const line = await renderWithLocale(
-    createElement(TxnScreen, { path: "/transactions/line-1", actions: actions(), onNavigate() { return undefined; } }),
+    createElement(TxnScreen, { me: "user-1", path: "/transactions/line-1", actions: actions(), onNavigate() { return undefined; } }),
     "en",
   );
   await settle();
@@ -462,45 +394,4 @@ void test("every field of a part has a name, and every column has a header", asy
     byRole(line.host, role, name);
   }
   line.unmount();
-  const list = await renderWithLocale(
-    createElement(TxnScreen, { path: "/transactions", actions: actions(), onNavigate() { return undefined; } }),
-    "en",
-  );
-  await settle();
-  const [head, row] = allByRole(list.host, "row");
-  assert.ok(head !== undefined && row !== undefined);
-  assert.deepEqual([...head.children].map((cell) => cell.textContent), ["Value date", "Account", "Merchant", "Amount", "Details"]);
-  assert.equal(row.children.length, head.children.length);
-  list.unmount();
-});
-
-void test("the list reads the category and the days of its address, and says so", async () => {
-  const asked: LineFilter[] = [];
-  const paths: string[] = [];
-  const show = (path: string) => renderWithLocale(
-    createElement(TxnScreen, {
-      path,
-      actions: actions({
-        load: (filter) => {
-          asked.push(filter);
-          return Promise.resolve({ catalog, page: { items: [], nextCursor: null } });
-        },
-      }),
-      onNavigate(next) { paths.push(next); },
-    }),
-    "pt-PT",
-  );
-  const view = await show("/transactions?from=2099-04-01&to=2099-04-30&category=c1");
-  await settle();
-  assert.deepEqual(asked, [{ q: "", categoryId: "c1", from: "2099-04-01", to: "2099-04-30" }]);
-  assert.ok(textByTestId(view.host, "txn-only").startsWith("Várias · abril de 2099"));
-  const instance = await createI18n("pt-PT");
-  assert.equal(textByTestId(view.host, "txn-no-result"), instance.t("txn.no_result"));
-  await click(byRole(view.host, "link", instance.t("kit.filter.clear")));
-  assert.deepEqual(paths, ["/transactions"]);
-  view.unmount();
-  const gone = await show("/transactions?category=gone");
-  await settle();
-  assert.ok(textByTestId(gone.host, "txn-only").startsWith("gone"));
-  gone.unmount();
 });

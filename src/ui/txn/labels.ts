@@ -1,0 +1,45 @@
+import type { Locale } from "../../domain/format.ts";
+import { labelText, type CodedChoice, type TxnCatalog, type TxnPart, type TxnRow } from "../../domain/txnRead.ts";
+
+/** The types of a line, in the order of the filter. */
+export const KINDS = {
+  purchase: "txn.kind_purchase",
+  direct_debit: "txn.kind_direct_debit",
+  bill_payment: "txn.kind_bill_payment",
+  withdrawal: "txn.kind_withdrawal",
+  transfer_out: "txn.kind_transfer_out",
+  transfer_in: "txn.kind_transfer_in",
+  refund: "txn.kind_refund",
+  fee: "txn.kind_fee",
+  fx_fee: "txn.kind_fx_fee",
+  tax: "txn.kind_tax",
+  social_security: "txn.kind_social_security",
+  investment: "txn.kind_investment",
+  other: "txn.kind_misc",
+} as const;
+
+export const KIND_IDS = Object.keys(KINDS) as (keyof typeof KINDS)[];
+
+export function isKind(value: string): value is keyof typeof KINDS {
+  return Object.hasOwn(KINDS, value);
+}
+
+/** The name of a label by its id. An id that is not in the list stays as it is. */
+export function choiceName(choices: readonly CodedChoice[], id: string, locale: Locale): string {
+  const found = choices.find((choice) => choice.id === id);
+  return found === undefined ? id : labelText(found.label, locale);
+}
+
+function names(parts: readonly TxnPart[], name: (part: TxnPart) => string): string {
+  return [...new Set(parts.map(name))].join(", ");
+}
+
+/** The scopes of a line, each one once. */
+export function scopeNames(row: TxnRow, catalog: TxnCatalog, locale: Locale): string {
+  return names(row.allocations, (part) => choiceName(catalog.scopes, part.scopeId, locale));
+}
+
+/** The categories of a line, each one once. */
+export function categoryNames(row: TxnRow, catalog: TxnCatalog, locale: Locale): string {
+  return names(row.allocations, (part) => choiceName(catalog.categories, part.categoryId, locale));
+}

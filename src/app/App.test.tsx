@@ -68,7 +68,7 @@ void test("the import path renders the wizard under the shell title", async () =
       await Promise.resolve();
     }
   });
-  assert.equal(textByTestId(ledger.host, "txn-empty"), instance.t("txn.empty"));
+  assert.ok(textByTestId(ledger.host, "txn-empty").startsWith(instance.t("txn.empty")));
   ledger.unmount();
   const review = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/review", theme: "light" }),

@@ -33,7 +33,7 @@ export interface TxnPart {
 }
 
 /** A link between two lines, one of them the open one. */
-export interface TxnLinkView {
+interface TxnLinkView {
   readonly id: string;
   readonly linkType: string;
   readonly fromId: string;
@@ -78,7 +78,7 @@ export interface TagChoice {
 }
 
 /** An account or a member, by name. */
-export interface Named {
+interface Named {
   readonly id: string;
   readonly name: string;
 }
@@ -99,9 +99,10 @@ export interface TxnPage {
   readonly nextCursor: string | null;
 }
 
-const SOURCES = ["rule", "history", "model", "manual", "legacy", "inherited", "template"] as const;
+/** Where the labels of a part can come from. */
+export const PART_SOURCES = ["rule", "history", "model", "manual", "legacy", "inherited", "template"] as const;
 
-export type PartSource = (typeof SOURCES)[number];
+export type PartSource = (typeof PART_SOURCES)[number];
 
 function record(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -231,7 +232,7 @@ export function splitFrom(detail: TxnDetail, tagNames: ReadonlyMap<string, strin
 
 /** Keep a known source. Anything else is recorded as a manual edit. */
 export function partSource(value: string): PartSource {
-  for (const source of SOURCES) {
+  for (const source of PART_SOURCES) {
     if (source === value) {
       return source;
     }

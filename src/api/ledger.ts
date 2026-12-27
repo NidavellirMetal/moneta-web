@@ -1,12 +1,14 @@
 import type { Client } from "openapi-fetch";
 
-import { dataOf, firstFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { nextApi, readSubcategories, readTotals, type Subcategory } from "./nextContract.ts";
+import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
-import type { LineFilter } from "../domain/txnPath.ts";
-import { readCatalog, readTxnDetail, readTxnPage, type TxnCatalog, type TxnDetail, type TxnPage } from "../domain/txnRead.ts";
+import type { LineQuery } from "../domain/filters.ts";
+import { readCatalog, readTxnDetail, readTxnPage, type TxnCatalog, type TxnDetail, type TxnRow } from "../domain/txnRead.ts";
 import { readFindings } from "../domain/workbench.ts";
 import type { paths } from "../generated/schema.ts";
+import type { Page } from "../ui/usePages.ts";
 
 export interface ExplainView {
   readonly trace: ExplainTrace;
@@ -15,7 +17,10 @@ export interface ExplainView {
 
 /** What the transactions page asks the engine to do. None of these register an import. */
 export interface LedgerActions {
-  readonly load: (filter: LineFilter) => Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | Failure>;
+  readonly catalog: () => Promise<TxnCatalog | Failure>;
+  readonly lines: (query: LineQuery) => Promise<Page<TxnRow> | Failure>;
+  /** Every subcategory of a category, active or not. */
+  readonly subcategories: (categoryId: string) => Promise<{ readonly rows: readonly Subcategory[] } | Failure>;
   readonly detail: (id: string) => Promise<TxnDetail | Failure>;
   readonly save: (id: string, body: AllocationSave & { readonly ok: true }) => Promise<TxnDetail | Failure>;
   readonly explain: (id: string) => Promise<ExplainView | Failure>;
@@ -25,7 +30,9 @@ export interface LedgerActions {
 /** Engine calls for the registered-line list and its split. */
 export function ledgerActions(api: Client<paths>): LedgerActions {
   return {
-    load: (filter) => loadLedger(api, filter),
+    catalog: () => loadCatalog(api),
+    lines: (query) => loadLines(api, query),
+    subcategories: (categoryId) => loadSubcategories(api, categoryId),
     detail: (id) => loadDetail(api, id),
     save: (id, body) => saveAllocations(api, id, body),
     explain: (id) => loadExplain(api, id),
@@ -33,24 +40,48 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
   };
 }
 
-/** Read the catalogs and one page of registered lines. */
-export async function loadLedger(
-  api: Client<paths>,
-  filter: LineFilter,
-): Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | Failure> {
-  const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
-  const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
-  const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
-  const tags = await outcome(api.GET("/api/v1/tags", { params: { query: { limit: 200 } } }));
-  const page = await outcome(api.GET("/api/v1/transactions", { params: { query: listQuery(filter) } }));
-  const failed = firstFailure(accounts, scopes, categories, tags, page);
-  if (failed !== null) {
-    return failed;
+const ALL = { params: { query: { limit: 200 } } } as const;
+
+/** Read the names of accounts, scopes, categories, tags, and members. */
+export async function loadCatalog(api: Client<paths>): Promise<TxnCatalog | Failure> {
+  const [accounts, scopes, categories, tags, members] = await Promise.all([
+    outcome(api.GET("/api/v1/accounts", ALL)),
+    outcome(api.GET("/api/v1/scopes", ALL)),
+    outcome(api.GET("/api/v1/categories", ALL)),
+    outcome(api.GET("/api/v1/tags", ALL)),
+    outcome(api.GET("/api/v1/members", ALL)),
+  ]);
+  return firstFailure(accounts, scopes, categories, tags, members)
+    ?? readCatalog(dataOf(accounts), dataOf(scopes), dataOf(categories), dataOf(tags), dataOf(members));
+}
+
+/** Read one page of registered lines, the newest first. */
+export async function loadLines(api: Client<paths>, query: LineQuery): Promise<Page<TxnRow> | Failure> {
+  const sent = await outcome(api.GET("/api/v1/transactions", { params: { query } }));
+  if (sent.kind !== "ok") {
+    return sent;
   }
-  return {
-    catalog: readCatalog(dataOf(accounts), dataOf(scopes), dataOf(categories), dataOf(tags)),
-    page: readTxnPage(dataOf(page)),
-  };
+  const page = readTxnPage(sent.data);
+  return { rows: page.items, next: page.nextCursor, totals: readTotals(sent.data) };
+}
+
+/** Read the subcategories of a category, page after page. */
+export async function loadSubcategories(
+  api: Client<paths>,
+  categoryId: string,
+  cursor: string | null = null,
+  before: readonly Subcategory[] = [],
+): Promise<{ readonly rows: readonly Subcategory[] } | Failure> {
+  const query = { limit: 200, ...(cursor === null ? {} : { cursor }) };
+  const sent = await outcome(nextApi(api).GET("/api/v1/categories/{category_id}/subcategories", {
+    params: { path: { category_id: categoryId }, query },
+  }));
+  const page = parsed(sent, readSubcategories);
+  if (isFailure(page)) {
+    return page;
+  }
+  const rows = [...before, ...page.rows];
+  return page.next === null || page.next === cursor ? { rows } : loadSubcategories(api, categoryId, page.next, rows);
 }
 
 /** Read one registered line. */
@@ -81,17 +112,6 @@ export async function saveAllocations(
     },
   }));
   return parsed(sent, readTxnDetail);
-}
-
-/** Only the filters that hold something are sent. */
-function listQuery({ q, categoryId, from, to }: LineFilter): { q?: string; from?: string; to?: string; limit: number; category_ids?: string[] } {
-  return {
-    limit: 50,
-    ...(q === "" ? {} : { q }),
-    ...(from === "" ? {} : { from }),
-    ...(to === "" ? {} : { to }),
-    ...(categoryId === "" ? {} : { category_ids: [categoryId] }),
-  };
 }
 
 /** The trace, plus whether the deciding rule is already past the override threshold. */

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { SplitState } from "./split.ts";
 import { allocationSave, type AllocationSave } from "./txnDraft.ts";
-import { barePath, listPath, monthLinesHref, txnFilter, txnHref, txnId } from "./txnPath.ts";
+import { barePath, listPath, monthLinesHref, txnId } from "./txnPath.ts";
 import { labelText, partSource, readCatalog, readTxnDetail, readTxnPage, splitFrom, type TxnDetail } from "./txnRead.ts";
 
 const line = {
@@ -136,10 +136,7 @@ void test("transaction paths keep the list and one id", () => {
   assert.equal(txnId("/transactions/"), null);
   assert.equal(txnId("/transactions/line-1/extra"), null);
   assert.equal(txnId("/transactions/line-1"), "line-1");
-  assert.equal(txnHref("  "), listPath());
-  assert.equal(txnHref("café"), "/transactions?q=caf%C3%A9");
-  assert.deepEqual(txnFilter("/transactions"), { q: "", categoryId: "", from: "", to: "" });
-  assert.deepEqual(txnFilter("/transactions?q=caf%C3%A9&category=c1&from=2099-02-01&to=soon"), { q: "café", categoryId: "c1", from: "2099-02-01", to: "" });
+  assert.equal(listPath(), "/transactions");
   assert.equal(monthLinesHref("2099-02", "c1"), "/transactions?from=2099-02-01&to=2099-02-28&category=c1");
   assert.equal(monthLinesHref("2099-12", undefined), "/transactions?from=2099-12-01&to=2099-12-31");
 });

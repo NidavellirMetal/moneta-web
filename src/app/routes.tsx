@@ -15,7 +15,7 @@ import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { RunScreen } from "../ui/RunScreen.tsx";
 import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
-import { TxnScreen } from "../ui/TxnScreen.tsx";
+import { TxnScreen } from "../ui/txn/TxnScreen.tsx";
 import { Workbench } from "../ui/Workbench.tsx";
 import { replace } from "./location.ts";
 import type { PageActions } from "./pageActions.ts";
@@ -48,6 +48,8 @@ export type TitleKey =
 /** What a page is rendered with. */
 interface PageContext {
   readonly path: string;
+  /** The id of the signed-in person. */
+  readonly me: string;
   readonly actions: PageActions;
   readonly onNavigate: (path: string) => void;
   readonly onLocale: (locale: Locale) => void;
@@ -76,7 +78,7 @@ const DASHBOARD: Shared = {
 const TRANSACTIONS: Shared = {
   group: "daily",
   labelKey: "nav.transactions",
-  render: (page) => <TxnScreen path={page.path} actions={page.actions.ledger} runs={page.actions.runs} onNavigate={page.onNavigate} />,
+  render: (page) => <TxnScreen path={page.path} actions={page.actions.ledger} runs={page.actions.runs} me={page.me} onNavigate={page.onNavigate} />,
 };
 const REVIEW: Shared = {
   group: "daily",
