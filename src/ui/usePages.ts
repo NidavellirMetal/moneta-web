@@ -3,19 +3,27 @@ import { useCallback, useState } from "react";
 import type { Failure } from "../api/outcome.ts";
 import { useAction, useLoad } from "./remote.ts";
 
+/** How many rows a list has on all its pages, and their sum. */
+export interface Totals {
+  readonly count: number;
+  readonly totalMinor: number;
+}
+
 /** One page of a list, and the cursor of the next one. */
 export interface Page<Row> {
   readonly rows: readonly Row[];
   readonly next: string | null;
   /** What the list holds on every page, when the server counts it. */
-  readonly totals?: { readonly count: number; readonly totalMinor: number } | null;
+  readonly totals?: Totals | null;
 }
 
 export interface Pages<Row> {
   /** Every row that is loaded, or null before the first page. */
   readonly rows: readonly Row[] | null;
-  /** The first page as it was read. It is another object after each new read. */
-  readonly first: Page<Row> | null;
+  /** What the first page says about the whole list. */
+  readonly totals: Totals | null;
+  /** Another number after each read of the first page. */
+  readonly revision: number;
   /** Why the first page failed. */
   readonly failure: Failure | null;
   readonly reload: () => void;
@@ -33,6 +41,7 @@ const LOST_CURSOR = "invalid_cursor";
 
 interface Tail<Row> {
   readonly first: Page<Row> | null;
+  readonly revision: number;
   readonly pages: readonly Page<Row>[];
   readonly used: readonly string[];
 }
@@ -46,15 +55,15 @@ interface Tail<Row> {
  */
 export function usePages<Row>(read: (cursor: string | null) => Promise<Page<Row> | Failure>): Pages<Row> {
   const load = useLoad(useCallback(() => read(null), [read]));
-  const first = load.value;
-  const [held, setHeld] = useState<Tail<Row>>({ first: null, pages: [], used: [] });
-  const tail = held.first === first ? held : { first, pages: [], used: [] };
-  const action = useAction(String(load.revision));
+  const { value: first, revision } = load;
+  const [held, setHeld] = useState<Tail<Row>>({ first: null, revision: 0, pages: [], used: [] });
+  const tail = held.revision === revision ? { ...held, first } : { first, revision, pages: [], used: [] };
+  const action = useAction(String(revision));
   const next = nextOf(tail);
   const more = () => {
     if (next !== null) {
       action.run(() => read(next), (page) => {
-        setHeld({ first, pages: [...tail.pages, page], used: [...tail.used, next] });
+        setHeld({ first, revision, pages: [...tail.pages, page], used: [...tail.used, next] });
       }, (failure) => {
         if (failure.code === LOST_CURSOR) {
           load.reload();
@@ -64,7 +73,8 @@ export function usePages<Row>(read: (cursor: string | null) => Promise<Page<Row>
   };
   return {
     ...rowsOf(tail),
-    first,
+    totals: first?.totals ?? null,
+    revision,
     failure: load.failure,
     reload: load.reload,
     more,

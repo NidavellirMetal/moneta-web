@@ -9,6 +9,7 @@ import type { Client } from "openapi-fetch";
 
 import type { paths } from "../generated/schema.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
+import type { Totals } from "../ui/usePages.ts";
 
 type Json<Body> = { readonly "application/json": Body };
 type Answer = { headers: Record<string, unknown>; content: Json<unknown> };
@@ -72,14 +73,8 @@ function subcategoryOf(value: unknown): Subcategory[] {
   }];
 }
 
-/** How many lines the filters match on every page, and their sum. */
-export interface LineTotals {
-  readonly count: number;
-  readonly totalMinor: number;
-}
-
 /** `count` and `total_minor` of the transactions list, or null without them. */
-export function readTotals(body: unknown): LineTotals | null {
+export function readTotals(body: unknown): Totals | null {
   const lines = field(body, "count");
   const totalMinor = field(body, "total_minor");
   return whole(lines) && whole(totalMinor) ? { count: lines, totalMinor } : null;

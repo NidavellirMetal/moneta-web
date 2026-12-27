@@ -402,6 +402,7 @@ void test("a cursor that the server no longer accepts starts the list again", as
   for (const loaded of [2, 1]) {
     await click(byRole(view.host, "button", instance.t("kit.rows.more")));
     await settle();
+    await settle();
     assert.equal(allByRole(view.host, "row").length - 2, loaded);
   }
   assert.deepEqual(asked, [null, "b", "c", null]);
