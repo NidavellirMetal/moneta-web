@@ -17,6 +17,7 @@ import { AsideTable } from "./Aside.tsx";
 import { Decided, type Entry } from "./Decided.tsx";
 import { putAside, restore, type Desk } from "./decisions.ts";
 import { Pending, type Marked } from "./Pending.tsx";
+import { Refresh } from "./Refresh.tsx";
 import { RuleOffer, useOffers, type Offers } from "./RuleOffer.tsx";
 import { useQueue, type Queue, type QueueList } from "./useQueue.ts";
 
@@ -63,6 +64,17 @@ function Inbox({ batch, tab, actions, onNavigate }: {
   return (
     <section data-testid="review-inbox">
       <Alert testId={RELOAD_ERROR} retryTestId={RELOAD_RETRY} what={t("review.what")} failure={queue.failure} onRetry={queue.retry} />
+      <Refresh
+        actions={actions}
+        batch={batch}
+        onDone={() => {
+          if (!queue.drafted) {
+            queue.refresh();
+          }
+          return !queue.drafted;
+        }}
+        onRead={queue.refresh}
+      />
       <Tabs
         label={t("review.tabs")}
         testId={TAB_LIST}

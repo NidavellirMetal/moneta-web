@@ -84,6 +84,7 @@ export function actions({ load, ...overrides }: Given = {}): ReviewActions {
   const read = load ?? (() => Promise.resolve({ cards: [card(), card("fee", "g1"), card("line", "g1")], scopes, categories }));
   return {
     catalog: () => Promise.resolve({ scopes, categories: two, accounts: new Map([["b1", "Conta Casa"]]) }),
+    refreshing: () => Promise.resolve({ waiting: false }),
     subcategories: (categoryId) => Promise.resolve({
       rows: categoryId === "c2" ? [{ id: "u1", categoryId, code: "cinema", label: { pt: "Cinema", en: "Films" } }] : [],
     }),

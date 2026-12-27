@@ -70,6 +70,8 @@ export type VisitEvent =
   | { readonly type: "revert"; readonly ids: readonly string[] }
   | { readonly type: "leave"; readonly ids: readonly string[] }
   | { readonly type: "return"; readonly ids: readonly string[] }
+  /** The rows were read again, so what was kept of them is old. */
+  | { readonly type: "fresh" }
   | { readonly type: "reset" };
 
 export function reduceVisit(visit: Visit, event: VisitEvent): Visit {
@@ -83,6 +85,9 @@ export function reduceVisit(visit: Visit, event: VisitEvent): Visit {
   }
   if (event.type === "revert") {
     return { ...visit, drafts: new Map([...visit.drafts].filter(([id]) => !event.ids.includes(id))) };
+  }
+  if (event.type === "fresh") {
+    return { ...visit, held: new Map() };
   }
   return event.type === "reset" ? NEW_VISIT : move(visit, event);
 }

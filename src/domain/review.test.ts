@@ -12,6 +12,7 @@ import {
   selectionReady,
   proposalOf,
   readReviewPage,
+  refreshWaits,
   reviewBatch,
   sameDraft,
   withLabels,
@@ -185,4 +186,11 @@ void test("a hole in the parts does not match the draft", () => {
   const left = card("line", null);
   const right = { ...left, parts: [undefined] as unknown as ReviewCard["parts"] };
   assert.equal(sameDraft(left, right), false);
+});
+
+void test("a refresh waits for one batch, or for any", () => {
+  const summary = { refresh_pending: true, batches: [{ batch_id: "b1", refresh_pending: false }, { batch_id: "b2", refresh_pending: true }] };
+  assert.deepEqual(["", "b1", "b2", "b3"].map((id) => refreshWaits(summary, id)), [true, false, true, false]);
+  assert.equal(refreshWaits(null, ""), false);
+  assert.equal(refreshWaits({}, "b1"), false);
 });

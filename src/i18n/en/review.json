@@ -120,6 +120,10 @@
     "why_purchase": "Why: follows its purchase.",
     "why_settlement": "Why: it is the payment of the card.",
     "why_withdrawal": "Why: it is a cash withdrawal.",
-    "split_hint": "This is often split."
+    "split_hint": "This is often split.",
+    "calculating": "Working out proposals…",
+    "calculating_late": "The proposals are still being worked out.",
+    "recalculated": "There are new proposals.",
+    "refresh": "Update proposals"
   }
 }

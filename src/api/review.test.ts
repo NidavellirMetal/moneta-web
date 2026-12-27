@@ -125,6 +125,7 @@ void test("a saved line is the one of the answer, and a refusal is returned", as
   const wired = reviewActions(client(200, { items: [], batches: [] }));
   const page = await wired.page("", "high", null);
   assert.equal("rows" in page ? page.rows.length : -1, 0);
+  assert.deepEqual(await wired.refreshing(""), { waiting: false });
 });
 
 void test("an edit saves the purchase only, and its fees come back in the answer", async () => {

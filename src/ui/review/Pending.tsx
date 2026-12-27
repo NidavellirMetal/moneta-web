@@ -49,15 +49,13 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
   const { t } = useTranslation();
   const wide = useMedia(WIDE);
   const [chosen, setMode] = useState<Mode | null>(null);
-  const [at, setAt] = useState(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const mode = chosen ?? (wide && tab === "high" ? "table" : "cards");
   const groups = heads(list.cards);
   useReadAhead(list, groups.length);
-  const place = Math.max(0, Math.min(at, groups.length - 1));
-  const card = groups[place];
+  const { place, card, goTo } = usePlace(groups);
   const open = (id: string) => {
-    setAt(groups.findIndex((item) => item.id === id));
+    goTo(groups.findIndex((item) => item.id === id));
     setMode("cards");
   };
   return (
@@ -99,7 +97,7 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
               unsaved={marked.unsaved}
               edited={editedGroup(list, card)}
               busy={desk.writing.busy}
-              onStep={(step) => { setAt(Math.max(0, Math.min(groups.length - 1, place + step))); }}
+              onStep={(step) => { goTo(Math.max(0, Math.min(groups.length - 1, place + step))); }}
               onLabels={(labels) => { editLabels(desk, card, labels); }}
               onParts={(parts) => { editParts(desk, card, parts); }}
               onRevert={() => { desk.queue.apply({ type: "revert", ids: groupIds(list.cards, card.id) }); }}
@@ -119,6 +117,23 @@ export function Pending({ tab, list, desk, catalog, marked, decided, below, onPu
       <LoadMore count={groups.length} end={list.pages.end} busy={list.pages.moreBusy} failure={list.pages.moreFailure} onMore={list.pages.more} />
     </>
   );
+}
+
+/** Which card is on screen, and how to go to another. */
+function usePlace(groups: readonly ReviewCard[]) {
+  const [held, setHeld] = useState({ at: 0, id: "" });
+  const place = placeOf(groups, held);
+  const card = groups[place];
+  if (card !== undefined && (card.id !== held.id || place !== held.at)) {
+    setHeld({ at: place, id: card.id });
+  }
+  return { place, card, goTo: (at: number) => { setHeld({ at, id: groups[at]?.id ?? "" }); } };
+}
+
+/** The card on screen stays there when the list is read again. One that left gives its place to the next. */
+function placeOf(groups: readonly ReviewCard[], held: { readonly at: number; readonly id: string }): number {
+  const found = groups.findIndex((item) => item.id === held.id);
+  return found < 0 ? Math.max(0, Math.min(held.at, groups.length - 1)) : found;
 }
 
 function useReadAhead(list: QueueList, shown: number): void {

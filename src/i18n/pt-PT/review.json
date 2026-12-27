@@ -120,6 +120,10 @@
     "why_purchase": "Porquê: segue a compra.",
     "why_settlement": "Porquê: é o pagamento do cartão.",
     "why_withdrawal": "Porquê: é um levantamento de dinheiro.",
-    "split_hint": "Costuma ser dividida."
+    "split_hint": "Costuma ser dividida.",
+    "calculating": "A calcular propostas…",
+    "calculating_late": "As propostas ainda estão a ser calculadas.",
+    "recalculated": "Há propostas novas.",
+    "refresh": "Atualizar propostas"
   }
 }

@@ -9,6 +9,7 @@ import {
   applyProposal,
   proposalOf,
   readReviewPage,
+  refreshWaits,
   sameDraft,
   type ConfidenceBand,
   type ReviewCard,
@@ -27,6 +28,8 @@ export interface ReviewActions {
   readonly catalog: () => Promise<ReviewCatalog | Failure>;
   /** One page of a list. The cursor is the one the page before it returned. */
   readonly page: (batchId: string, tab: Tab, cursor: string | null) => Promise<Page<ReviewCard> | Failure>;
+  /** Whether the engine is still working out proposals. */
+  readonly refreshing: (batchId: string) => Promise<{ readonly waiting: boolean } | Failure>;
   /** Every subcategory of a category, active or not. */
   readonly subcategories: LedgerActions["subcategories"];
   /** The registered line that a new one may repeat. */
@@ -70,6 +73,7 @@ export function reviewActions(api: Client<paths>): ReviewActions {
   return {
     catalog: () => loadCatalog(api),
     page: (batchId, tab, cursor) => loadPage(api, batchId, tab, cursor),
+    refreshing: (batchId) => loadRefreshing(api, batchId),
     subcategories: (categoryId) => loadSubcategories(api, categoryId),
     original: (id) => loadDetail(api, id),
     ruleFrom: (txnId) => prefillRule(api, txnId),
@@ -80,6 +84,10 @@ export function reviewActions(api: Client<paths>): ReviewActions {
     save: (card) => saveCard(api, card),
     bulk: (cards, summary) => confirmMany(api, cards, summary),
   };
+}
+
+async function loadRefreshing(api: Client<paths>, batchId: string): Promise<{ readonly waiting: boolean } | Failure> {
+  return parsed(await outcome(api.GET("/api/v1/staging/summary")), (data) => ({ waiting: refreshWaits(data, batchId) }));
 }
 
 /** Read the scopes, the categories, and the account of each import. */

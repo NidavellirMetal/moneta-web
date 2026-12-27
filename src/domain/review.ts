@@ -344,6 +344,19 @@ export function batchPending(value: unknown, batchId: string): number {
   return total;
 }
 
+/** Whether the engine is still working out proposals for one batch, or for any when the id is empty. */
+export function refreshWaits(value: unknown, batchId: string): boolean {
+  const body = record(value);
+  if (batchId === "") {
+    return body?.refresh_pending === true;
+  }
+  const batches: readonly unknown[] = Array.isArray(body?.batches) ? body.batches : [];
+  return batches.some((item) => {
+    const batch = record(item);
+    return batch?.batch_id === batchId && batch.refresh_pending === true;
+  });
+}
+
 function batchCount(value: unknown, batchId: string): number {
   const body = record(value);
   if (body === null) {
