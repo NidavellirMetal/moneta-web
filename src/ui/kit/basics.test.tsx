@@ -159,7 +159,7 @@ void test("a state is a word, and a count is a sentence", async () => {
   assert.equal(textByTestId(view.host, "many").startsWith("99+"), true);
   const words = ["kit.confidence.high", "kit.confidence.medium", "kit.confidence.low"] as const;
   assert.equal(spoken("bands"), words.map((key) => instance.t(key)).join(""));
-  assert.equal(spoken("scope"), `${ACCOUNT}Ana${instance.t("kit.scope.default")}`);
+  assert.equal(spoken("scope"), `${ACCOUNT}Ana ${instance.t("kit.scope.default")}`);
   view.unmount();
 });
 
