@@ -944,3 +944,21 @@ void test("two equal corrections offer a rule, which is saved with the chosen la
   assert.equal(third.host.querySelector("[data-testid='review-rule-offer']") === null, true);
   third.unmount();
 });
+
+void test("a confirmed selection says how many, lists them, and moves to the next tab", async () => {
+  const view = await renderWithLocale(createElement(ToastProvider, null, screen(actions({
+    page: (_batch, tab) => Promise.resolve({ rows: tab === "high" ? [plain("line")] : [], next: null }),
+  }))), "en");
+  await settle();
+  press(view.host, "review-mode-table");
+  press(view.host, "review-select-list");
+  press(view.host, "review-confirm-selected");
+  await finish();
+  press(view.host, "review-attest-confirm");
+  await finish();
+  await act(async () => { await new Promise((done) => { setTimeout(done, 5); }); });
+  const english = await createI18n("en");
+  assert.equal(view.host.textContent.includes(english.t("review.registered_count", { count: 1 })), true);
+  assert.equal(document.activeElement?.getAttribute("href"), "/review?tab=decide");
+  view.unmount();
+});
