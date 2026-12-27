@@ -418,7 +418,6 @@ milestones:
                 - src/domain/filters.ts
                 - src/domain/txnRead.ts
                 - src/api/ledger.ts
-                - src/api/nextContract.ts
             verification:
               - sh scripts/check-ci-local.sh
               - The search text never reaches the address
@@ -464,3 +463,22 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - WEB-A11Y-001
+          - id: MW-009-T10
+            status: done
+            title: Pin the engine 0.2.0 contract and use it in review
+            instructions:
+              files:
+                - vendor/moneta
+                - scripts/generate-api.mjs
+                - src/api/review.ts
+                - src/domain/reviewWhy.ts
+                - src/ui/review
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A key of a guess picks it and confirms nothing
+              - The fees of an edited purchase are confirmed as the engine answered
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+              - APP-PAGE-003
