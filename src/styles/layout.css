@@ -223,11 +223,22 @@
       align-items: start;
     }
 
+    /* Beside a line there is room for the shorter columns only. */
+    .ledger-open .table .cell-spare {
+      display: none;
+    }
+
     .ledger-open > .drawer {
       position: sticky;
       top: var(--space-4);
       max-height: calc(100dvh - var(--space-7));
       overflow-y: auto;
+    }
+  }
+
+  @media (min-width: 1500px) {
+    .ledger-open .table .cell-spare {
+      display: table-cell;
     }
   }
 

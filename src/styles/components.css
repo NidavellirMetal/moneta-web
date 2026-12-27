@@ -1345,6 +1345,11 @@
     display: contents;
   }
 
+  /* A help text under one field would push the others down. */
+  .filter-fields:has(.field-help) {
+    align-items: flex-start;
+  }
+
   .filter-fields > .contents > .field {
     flex: 1 1 10rem;
     max-width: 16rem;
@@ -1387,7 +1392,7 @@
   /* What acts on the selected lines stays in sight while the list moves under it. */
   .bulk-bar {
     position: sticky;
-    bottom: var(--space-3);
+    bottom: 0;
     z-index: 3;
     display: flex;
     flex-wrap: wrap;
@@ -1396,7 +1401,7 @@
     padding: var(--space-2) var(--space-3);
     background: var(--surface);
     border: 1px solid var(--control);
-    border-radius: var(--radius);
+    border-radius: var(--radius) var(--radius) 0 0;
     box-shadow: var(--shadow-2);
   }
 
@@ -1408,8 +1413,17 @@
   /* Under a phone list the pages have a bar of their own. */
   @media (max-width: 1023px) {
     .bulk-bar {
-      bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + var(--space-2));
+      bottom: calc(var(--bar-h) + env(safe-area-inset-bottom));
     }
+  }
+
+  /* A message stays above the bar, or its text would hide the buttons. */
+  html:has(.bulk-bar) .toast {
+    margin-bottom: 4.5rem;
+  }
+
+  html:has(.ledger-open .bulk-bar) .toast {
+    margin-bottom: 7rem;
   }
 
   html:has(.bulk-bar) {
@@ -1485,6 +1499,10 @@
     list-style: none;
   }
 
+  .lines.card {
+    padding: var(--space-2) var(--space-4);
+  }
+
   .lines > li {
     display: flex;
     flex-wrap: wrap;
@@ -1512,7 +1530,12 @@
     font-size: var(--text-sm);
   }
 
-  .facts > div {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .fact {
     display: grid;
     grid-template-columns: 8.5rem minmax(0, 1fr);
     gap: var(--space-2);

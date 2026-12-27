@@ -170,7 +170,7 @@ function Origin({ line, catalog }: { readonly line: TxnDetail; readonly catalog:
     <>
       <h3>{t("txn.section_origin")}</h3>
       <dl className="facts" data-testid="txn-origin">
-        {facts.filter((fact) => fact.value !== "").map((fact) => <div key={fact.id}><dt>{fact.term}</dt><dd>{fact.value}</dd></div>)}
+        {facts.filter((fact) => fact.value !== "").map((fact) => <div key={fact.id} className="fact"><dt>{fact.term}</dt><dd>{fact.value}</dd></div>)}
       </dl>
     </>
   );

@@ -186,6 +186,7 @@ function LineTable({ selection, onEdit, ...props }: EditableProps & {
     {
       id: "category",
       header: t("txn.category"),
+      spare: true,
       cell: (row) => <LabelCell row={row} what={t("txn.category")} label={categoryNames(row, catalog, locale)} onEdit={() => { onEdit("category", [row]); }} />,
     },
     { id: "amount", header: t("txn.amount"), align: "end", cell: (row) => <MoneyCell minor={row.amountMinor} /> },

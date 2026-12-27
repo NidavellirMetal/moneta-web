@@ -110,6 +110,14 @@ void test("a note and a link are sent as the engine takes them", async () => {
   ]);
 });
 
+void test("labels for many lines go in one request", async () => {
+  const seen: Seen[] = [];
+  const sent = { ids: ["line-1", "line-2"], add_tags: ["viagemteste"] };
+  assert.deepEqual(await ledgerActions(record(client(200, { updated: 2 }), seen)).bulk(sent), { updated: true });
+  assert.deepEqual(seen.map((call) => [call.method, call.path, call.body]), [["POST", "/api/v1/transactions:bulk-update", sent]]);
+  assert.equal(codeOf(await ledgerActions(client(409, { code: "attestation_mismatch" })).bulk(sent)), "attestation_mismatch");
+});
+
 void test("ledger actions reuse the page loader", async () => {
   const wired = ledgerActions(client(200, { items: [], next_cursor: null }));
   const page = await wired.lines({ limit: 1 });
