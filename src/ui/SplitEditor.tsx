@@ -14,8 +14,9 @@ import { Field, MoneyField } from "./kit/Field.tsx";
 import { MoneyCell } from "./kit/MoneyCell.tsx";
 import { useLocale } from "./kit/useLocale.ts";
 import { PartFields, type LabelChange, type PartLabel } from "./PartFields.tsx";
-import { useAction } from "./remote.ts";
+import { useAction, type Action } from "./remote.ts";
 import { Alert } from "./Remote.tsx";
+import { ApplyTemplate, KeepTemplate } from "./TemplateTools.tsx";
 import { ScopeDialog } from "./txn/ScopeDialog.tsx";
 import { useSubcategories, type Subcategories } from "./txn/useSubcategories.ts";
 
@@ -27,7 +28,10 @@ const ADD = "split-add";
 const SAVE = "split-save";
 const CANCEL = "split-cancel";
 const ERROR = "split-error";
+const KEEP = "split-keep";
 const LEAVING = "split-leaving";
+
+type Asking = "scope" | "leave" | "keep";
 
 type Ready = AllocationSave & { readonly ok: true };
 
@@ -50,7 +54,7 @@ export function SplitEditor<Saved>({ start, fees, catalog, actions, onSave, onSa
   const [before] = useState(start);
   const [state, change] = useReducer(reduceSplit, start);
   const [typed, setTyped] = useState<Typed>(new Map());
-  const [asking, setAsking] = useState<"scope" | "leave" | null>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
   const saving = useAction();
   const subcategories = useSubcategories(actions, state.rows.map((row) => row.categoryId));
   const labels: PartLabels = { ...catalog, subcategories: subcategories.rows, known: subcategories.known };
@@ -65,6 +69,7 @@ export function SplitEditor<Saved>({ start, fees, catalog, actions, onSave, onSa
       send(save);
     }
   };
+  const reason = useReason(state, save, typed);
   const all = (event: SplitEvent) => {
     setTyped(new Map());
     change(event);
@@ -75,6 +80,7 @@ export function SplitEditor<Saved>({ start, fees, catalog, actions, onSave, onSa
         <div className="actions">
           <Button testId={EQUAL} onClick={() => { all({ type: "equal" }); }}>{t("txn.equal")}</Button>
           <Button testId={PERCENT} aria-pressed={state.mode === "percent"} onClick={() => { all({ type: "mode", mode: state.mode === "percent" ? "amount" : "percent" }); }}>{t("txn.percent")}</Button>
+          <ApplyTemplate total={state.total} catalog={catalog} actions={actions} onRows={(rows) => { all({ type: "parts", rows }); }} />
         </div>
         <Alert failure={subcategories.failure} onRetry={subcategories.retry} />
         {state.rows.map((row, index) => (
@@ -87,27 +93,50 @@ export function SplitEditor<Saved>({ start, fees, catalog, actions, onSave, onSa
         {fees === 0 ? null : <p className="muted">{t("txn.fees_follow")}</p>}
         <Alert testId={ERROR} failure={asking === "scope" ? null : saving.failure} />
         <div className="actions">
+          <Button testId={KEEP} blocked={state.rows.length === 1 ? t("txn.keep_two") : reason} onClick={() => { setAsking("keep"); }}>{t("txn.template_keep")}</Button>
           <Button testId={CANCEL} onClick={() => { if (state === before) { onCancel(); } else { setAsking("leave"); } }}>{t("kit.cancel")}</Button>
-          <Button type="submit" variant="primary" testId={SAVE} busy={saving.busy} blocked={useReason(state, save, typed)}>{t("txn.save")}</Button>
+          <Button type="submit" variant="primary" testId={SAVE} busy={saving.busy} blocked={reason}>{t("txn.save")}</Button>
         </div>
       </form>
-      {asking === "scope" && save.ok ? (
-        <ScopeDialog
-          before={scopeSummary(before.rows, before.total).byScope}
-          after={scopeSummary(state.rows, state.total).byScope}
-          count={1}
-          totalMinor={state.total}
-          catalog={catalog}
-          busy={saving.busy}
-          failure={saving.failure}
-          onCancel={() => { setAsking(null); }}
-          onConfirm={() => { send(save); }}
-        />
-      ) : null}
-      {asking === "leave" ? (
-        <Dialog title={t("kit.dialog.unsaved")} testId={LEAVING} first="cancel" cancel={t("kit.dialog.stay")} onClose={() => { setAsking(null); }} actions={<Button variant="danger" onClick={onCancel}>{t("kit.dialog.discard")}</Button>} />
-      ) : null}
+      {asking === null ? null : (
+        <Question asking={asking} before={before} state={state} save={save} catalog={catalog} actions={actions} saving={saving} onClose={() => { setAsking(null); }} onSend={send} onLeave={onCancel} />
+      )}
     </>
+  );
+}
+
+/** The dialogs of the editor. They stay out of its form, because they hold forms. */
+function Question({ asking, before, state, save, catalog, actions, saving, onClose, onSend, onLeave }: {
+  readonly asking: Asking;
+  readonly before: SplitState;
+  readonly state: SplitState;
+  readonly save: AllocationSave;
+  readonly catalog: TxnCatalog;
+  readonly actions: LedgerActions;
+  readonly saving: Action;
+  readonly onClose: () => void;
+  readonly onSend: (body: Ready) => void;
+  readonly onLeave: () => void;
+}) {
+  const { t } = useTranslation();
+  if (asking === "leave") {
+    return <Dialog title={t("kit.dialog.unsaved")} testId={LEAVING} first="cancel" cancel={t("kit.dialog.stay")} onClose={onClose} actions={<Button variant="danger" onClick={onLeave}>{t("kit.dialog.discard")}</Button>} />;
+  }
+  if (!save.ok) {
+    return null;
+  }
+  return asking === "keep" ? <KeepTemplate parts={save.allocations} actions={actions} onClose={onClose} /> : (
+    <ScopeDialog
+      before={scopeSummary(before.rows, before.total).byScope}
+      after={scopeSummary(state.rows, state.total).byScope}
+      count={1}
+      totalMinor={state.total}
+      catalog={catalog}
+      busy={saving.busy}
+      failure={saving.failure}
+      onCancel={onClose}
+      onConfirm={() => { onSend(save); }}
+    />
   );
 }
 

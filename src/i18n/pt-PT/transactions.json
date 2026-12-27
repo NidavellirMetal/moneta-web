@@ -165,6 +165,16 @@
     "no_subcategory": "Nenhuma",
     "confirmed_by": "Confirmado por {{name}}, {{at}}",
     "someone": "outra pessoa",
-    "by_person": "por {{name}}"
+    "by_person": "por {{name}}",
+    "template_apply": "Aplicar modelo",
+    "template_keep": "Guardar como modelo",
+    "template_kept": "Modelo guardado.",
+    "template_name": "Nome do modelo",
+    "template_name_first": "Dê um nome ao modelo.",
+    "keep_text": "A última parte fica com o resto, por isso o modelo serve para qualquer montante.",
+    "keep_as": "As outras partes são",
+    "keep_percent": "Percentagens do montante",
+    "keep_fixed": "Montantes fixos",
+    "keep_two": "Um modelo tem duas partes ou mais."
   }
 }

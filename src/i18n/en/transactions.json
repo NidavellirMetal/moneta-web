@@ -165,6 +165,16 @@
     "no_subcategory": "None",
     "confirmed_by": "Confirmed by {{name}}, {{at}}",
     "someone": "someone else",
-    "by_person": "by {{name}}"
+    "by_person": "by {{name}}",
+    "template_apply": "Apply a template",
+    "template_keep": "Save as a template",
+    "template_kept": "Template saved.",
+    "template_name": "Name of the template",
+    "template_name_first": "Give the template a name.",
+    "keep_text": "The last part takes the rest, so the template fits any amount.",
+    "keep_as": "The other parts are",
+    "keep_percent": "Percents of the amount",
+    "keep_fixed": "Fixed amounts",
+    "keep_two": "A template has two parts or more."
   }
 }

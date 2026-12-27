@@ -1,5 +1,6 @@
 import type { LedgerActions } from "../api/ledger.ts";
 import { refused } from "../api/outcome.ts";
+import type { TemplateActions } from "../api/templates.ts";
 import type { ExplainTrace } from "../domain/explain.ts";
 import type { TxnCatalog, TxnDetail, TxnPart, TxnRow } from "../domain/txnRead.ts";
 
@@ -84,6 +85,17 @@ export function trace(over: Partial<ExplainTrace> = {}): ExplainTrace {
   };
 }
 
+/** Engine calls for the split templates. There is none unless a test says so. */
+export function templates(over: Partial<TemplateActions> = {}): TemplateActions {
+  return {
+    list: () => Promise.resolve({ rows: [] }),
+    save: (id, name, parts) => Promise.resolve({ id: id ?? "new", name, parts }),
+    remove: () => Promise.resolve({ removed: true }),
+    preview: () => Promise.resolve({ shares: [] }),
+    ...over,
+  };
+}
+
 /** Engine calls that answer with the invented line. */
 export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
   return {
@@ -95,6 +107,7 @@ export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
     note: () => Promise.resolve(detail()),
     link: () => Promise.resolve({ linked: true }),
     unlink: () => Promise.resolve({ linked: false }),
+    templates: templates(),
     explain: () => Promise.resolve({ trace: trace(), override: false }),
     prefill: () => Promise.resolve(refused(404, "not_found")),
     ...over,

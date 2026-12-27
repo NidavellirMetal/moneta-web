@@ -5,11 +5,12 @@ import { act } from "react";
 
 import type { LedgerActions } from "../api/ledger.ts";
 import { refused, type Failure } from "../api/outcome.ts";
+import type { TemplatePart } from "../domain/templates.ts";
 import type { SplitState } from "../domain/split.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import { splitFrom } from "../domain/txnRead.ts";
 import { createI18n } from "../i18n/index.ts";
-import { CATALOG, detail, ledger, part } from "../test/lines.ts";
+import { CATALOG, detail, ledger, part, templates } from "../test/lines.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
 import { allByRole, byRole, click, descriptionOf, write } from "../test/roles.ts";
 import { SplitEditor } from "./SplitEditor.tsx";
@@ -201,4 +202,60 @@ void test("a part keeps a label that is not offered, and says what stops the sav
   await click(refund.button(refund.t("txn.add_part")));
   assert.equal(descriptionOf(refund.button(refund.t("txn.save"))), refund.t("txn.fix_sign"));
   refund.unmount();
+});
+
+void test("a template cuts the line, and the parts can be kept as another template", async () => {
+  const kept: [string, readonly TemplatePart[]][] = [];
+  const labels = { scopeCode: "ana", categoryCode: "saude", subcategoryCode: "farmacia", beneficiaryId: "m1", tags: ["viagemteste"] };
+  let calls = 0;
+  const view = await open({
+    actions: {
+      templates: templates({
+        list: () => Promise.resolve({ rows: [{ id: "t1", name: "Renda", parts: [] }] }),
+        preview: (amountMinor, source) => {
+          calls += 1;
+          assert.deepEqual([amountMinor, source], [-1000, { id: "t1" }]);
+          return Promise.resolve(calls === 1 ? refused(422, "fixed_exceeds") : {
+            shares: [{ ...labels, amountMinor: -250 }, { ...labels, categoryCode: "varias", subcategoryCode: null, amountMinor: -750 }],
+          });
+        },
+        save: (id, name, parts) => {
+          kept.push([name, parts]);
+          return Promise.resolve(kept.length === 1 ? refused(422, "invalid_body") : { id: id ?? "t2", name, parts });
+        },
+      }),
+    },
+  });
+  const pick = () => byRole(view.host, "combobox", view.t("txn.template_apply"));
+  await write(pick(), "t1");
+  await settle();
+  assert.ok(view.host.textContent.includes(view.t("errors:fixed_exceeds")));
+  await write(pick(), "t1");
+  await settle();
+  await settle();
+  assert.equal(view.host.querySelectorAll("fieldset").length, 2);
+  await click(view.button(view.t("txn.template_keep")));
+  const dialog = byRole(view.host, "dialog");
+  await click(byRole(dialog, "button", view.t("txn.save")));
+  assert.equal(kept.length, 0);
+  await write(byRole(dialog, "textbox", view.t("txn.template_name")), " Consulta ");
+  await click(byRole(dialog, "radio", view.t("txn.keep_fixed")));
+  await click(byRole(dialog, "button", view.t("txn.save")));
+  await settle();
+  assert.ok(dialog.textContent.includes(view.t("errors:invalid_body")));
+  await click(byRole(dialog, "radio", view.t("txn.keep_percent")));
+  await click(byRole(dialog, "button", view.t("txn.save")));
+  await settle();
+  assert.deepEqual(kept.map(([name, parts]) => [name, parts.map((item) => [item.share, item.value, item.subcategoryCode])]), [
+    ["Consulta", [["fixed", 250, "farmacia"], ["remainder", 0, null]]],
+    ["Consulta", [["percent", 2500, "farmacia"], ["remainder", 0, null]]],
+  ]);
+  assert.equal(allByRole(view.host, "dialog").length, 0);
+  await view.save();
+  await click(byRole(byRole(view.host, "dialog"), "button", view.t("txn.scope_confirm")));
+  await settle();
+  assert.deepEqual(view.sent[0]?.allocations.map((row) => [row.amount_minor, row.subcategory_code, row.beneficiary_id, row.source]), [
+    [-250, "farmacia", "m1", "manual"], [-750, null, "m1", "manual"],
+  ]);
+  view.unmount();
 });

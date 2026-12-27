@@ -2,6 +2,7 @@ import type { Client } from "openapi-fetch";
 
 import { nextApi, readSubcategories, readTotals, type Subcategory } from "./nextContract.ts";
 import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { templateActions, type TemplateActions } from "./templates.ts";
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import type { LineQuery } from "../domain/filters.ts";
@@ -34,6 +35,7 @@ export interface LedgerActions {
   readonly note: (id: string, notes: string | null) => Promise<TxnDetail | Failure>;
   readonly link: (link: NewLink) => Promise<{ readonly linked: true } | Failure>;
   readonly unlink: (id: string, linkId: string) => Promise<{ readonly linked: false } | Failure>;
+  readonly templates: TemplateActions;
   readonly explain: (id: string) => Promise<ExplainView | Failure>;
   readonly prefill: (id: string) => Promise<{ readonly draft: unknown } | Failure>;
 }
@@ -49,6 +51,7 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
     note: (id, notes) => saveNote(api, id, notes),
     link: (link) => addLink(api, link),
     unlink: (id, linkId) => removeLink(api, id, linkId),
+    templates: templateActions(api),
     explain: (id) => loadExplain(api, id),
     prefill: (id) => prefillRule(api, id),
   };
