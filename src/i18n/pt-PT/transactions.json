@@ -235,6 +235,19 @@
     "cut_unfit": "O modelo não serve para este montante. Fica de fora.",
     "cut_not_done": "Por cortar",
     "cut_failed_one": "{{count}} movimento ficou por cortar. Pode tentar de novo.",
-    "cut_failed_other": "{{count}} movimentos ficaram por cortar. Pode tentar de novo."
+    "cut_failed_other": "{{count}} movimentos ficaram por cortar. Pode tentar de novo.",
+    "views": "Vistas",
+    "views_title": "Vistas guardadas",
+    "views_what": "as vistas guardadas",
+    "views_none": "Ainda não há vistas guardadas.",
+    "view_save": "Guardar esta vista",
+    "view_name": "Nome da vista",
+    "view_name_first": "Dê um nome à vista.",
+    "view_text": "Guarda os filtros que estão escolhidos agora.",
+    "view_no_filters": "Escolha um filtro primeiro.",
+    "view_no_search": "O texto da procura não é guardado.",
+    "view_remove": "Remover a vista {{name}}",
+    "view_saved": "Vista guardada.",
+    "view_removed": "Vista removida."
   }
 }

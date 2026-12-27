@@ -62,5 +62,7 @@
   "percent_sum": "The percents must add up to 100, or leave a remainder for one part.",
   "profile_mismatch": "The file does not match the chosen format.",
   "two_remainders": "Only one part can take the remainder.",
-  "unallocated": "The template leaves a part of the amount out."
+  "unallocated": "The template leaves a part of the amount out.",
+  "too_many_views": "You have 50 saved views already. Remove one.",
+  "view_name_taken": "You have a view with this name already."
 }

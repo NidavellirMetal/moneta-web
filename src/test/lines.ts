@@ -1,6 +1,7 @@
 import type { LedgerActions } from "../api/ledger.ts";
 import { refused } from "../api/outcome.ts";
 import type { TemplateActions } from "../api/templates.ts";
+import type { ViewActions } from "../api/views.ts";
 import type { ExplainTrace } from "../domain/explain.ts";
 import type { TxnCatalog, TxnDetail, TxnPart, TxnRow } from "../domain/txnRead.ts";
 
@@ -96,6 +97,16 @@ export function templates(over: Partial<TemplateActions> = {}): TemplateActions 
   };
 }
 
+/** Engine calls for the saved views. There is none unless a test says so. */
+export function views(over: Partial<ViewActions> = {}): ViewActions {
+  return {
+    list: () => Promise.resolve({ rows: [] }),
+    save: (name, query) => Promise.resolve({ rows: [{ name, page: "transactions", query }] }),
+    remove: () => Promise.resolve({ rows: [] }),
+    ...over,
+  };
+}
+
 /** Engine calls that answer with the invented line. */
 export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
   return {
@@ -109,6 +120,7 @@ export function ledger(over: Partial<LedgerActions> = {}): LedgerActions {
     link: () => Promise.resolve({ linked: true }),
     unlink: () => Promise.resolve({ linked: false }),
     templates: templates(),
+    views: views(),
     explain: () => Promise.resolve({ trace: trace(), override: false }),
     prefill: () => Promise.resolve(refused(404, "not_found")),
     ...over,

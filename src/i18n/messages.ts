@@ -56,6 +56,8 @@ const ERROR_KEYS = {
   account_mismatch: "errors:account_mismatch",
   balance_mismatch: "errors:balance_mismatch",
   duplicate_line: "errors:duplicate_line",
+  too_many_views: "errors:too_many_views",
+  view_name_taken: "errors:view_name_taken",
   fixed_exceeds: "errors:fixed_exceeds",
   mixed_shares: "errors:mixed_shares",
   percent_sum: "errors:percent_sum",

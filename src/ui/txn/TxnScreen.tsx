@@ -17,6 +17,7 @@ import { LineFilters } from "./Filters.tsx";
 import { LineList } from "./List.tsx";
 import { Reapply } from "./Reapply.tsx";
 import { useLines } from "./useLines.ts";
+import { Views } from "./Views.tsx";
 
 const TXN = "txn";
 const EXPORT = "txn-export";
@@ -70,7 +71,7 @@ function Ledger({ path, actions, runs = IDLE_RUNS, me, now = new Date(), catalog
     <>
       {listed ? (
         <>
-          <Tools catalog={catalog} runs={runs} filter={filter} onNavigate={onNavigate} />
+          <Tools catalog={catalog} actions={actions} runs={runs} filter={filter} onNavigate={onNavigate} />
           <LineFilters filter={filter} catalog={catalog} actions={actions} today={isoDate(now)} onChange={(next) => { onNavigate(listHref(next)); }} />
         </>
       ) : null}
@@ -106,8 +107,9 @@ function useFilter(path: string): LineFilter {
   return useMemo(() => readFilter(`?${query}`), [query]);
 }
 
-function Tools({ catalog, runs, filter, onNavigate }: {
+function Tools({ catalog, actions, runs, filter, onNavigate }: {
   readonly catalog: TxnCatalog;
+  readonly actions: LedgerActions;
   readonly runs: RunActions;
   readonly filter: LineFilter;
   readonly onNavigate: (path: string) => void;
@@ -115,6 +117,7 @@ function Tools({ catalog, runs, filter, onNavigate }: {
   const { t } = useTranslation();
   return (
     <div className="txn-tools">
+      <Views actions={actions.views} filter={filter} onNavigate={onNavigate} />
       <Reapply catalog={catalog} runs={runs} onNavigate={onNavigate} />
       <ButtonLink testId={EXPORT} href={exportPage(filter.from, filter.to)} onNavigate={onNavigate}>{t("txn.export")}</ButtonLink>
     </div>

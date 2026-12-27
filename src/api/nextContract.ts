@@ -42,6 +42,10 @@ interface NextPaths {
   "/api/v1/transactions:bulk-update": {
     post: { requestBody: { content: Json<BulkBody> }; responses: Answers };
   };
+  "/api/v1/settings/saved-views": {
+    get: { responses: Answers };
+    put: { requestBody: { content: Json<{ readonly items: readonly SavedView[] }> }; responses: Answers };
+  };
 }
 
 /** The same client with the routes of the next contract. */
@@ -79,6 +83,22 @@ function subcategoryOf(value: unknown): Subcategory[] {
     label: { pt: words(field(label, "pt-PT")), en: words(field(label, "en")) },
     active: field(value, "active") !== false,
   }];
+}
+
+/** A name for the filters of a list. */
+export interface SavedView {
+  readonly name: string;
+  readonly page: string;
+  /** Without the question mark. */
+  readonly query: string;
+}
+
+/** Every saved view of the person, or null for a body that is not a list of them. */
+export function readViews(body: unknown): { readonly rows: readonly SavedView[] } | null {
+  const items = field(body, "items");
+  return Array.isArray(items)
+    ? { rows: items.map((item) => ({ name: words(field(item, "name")), page: words(field(item, "page")), query: words(field(item, "query")) })) }
+    : null;
 }
 
 /** `count` and `total_minor` of the transactions list, or null without them. */
