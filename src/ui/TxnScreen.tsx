@@ -10,7 +10,8 @@ import { formatMinor, parseMinor, type Locale } from "../domain/format.ts";
 import { holdProposal } from "../domain/workbench.ts";
 import { parsePercent, reduceSplit, remainder, type SplitState } from "../domain/split.ts";
 import { allocationSave } from "../domain/txnDraft.ts";
-import { listPath, txnCategory, txnHref, txnId, txnQuery } from "../domain/txnPath.ts";
+import { spanText } from "../domain/period.ts";
+import { listPath, txnFilter, txnHref, txnId, type LineFilter } from "../domain/txnPath.ts";
 import {
   labelText,
   splitFrom,
@@ -19,12 +20,16 @@ import {
   type TxnPage,
 } from "../domain/txnRead.ts";
 import { runHref, windowReady, type RunWindow } from "../domain/reclassify.ts";
+import { ButtonLink } from "./kit/Button.tsx";
+import { EmptyState } from "./kit/EmptyState.tsx";
 import { MoneyInput } from "./MoneyInput.tsx";
 import { useAction, useLoad } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 import { WindowFields } from "./RunScreen.tsx";
 
 const TXN = "txn";
+const EVERYTHING = "txn-everything";
+const NO_RESULT = "txn-no-result";
 const REAPPLY_ERROR = "txn-reapply-error";
 const NOTICE = "txn-notice";
 const EXPLAIN_ERROR = "txn-explain-error";
@@ -49,10 +54,10 @@ export function TxnScreen({
 }) {
   const { i18n } = useTranslation();
   const locale = i18n.language === "en" ? "en" : "pt-PT";
-  const query = txnQuery(path);
-  const categoryId = txnCategory(path);
+  const filter = txnFilter(path);
+  const { q, categoryId, from, to } = filter;
   const id = txnId(path);
-  const readList = useCallback(() => actions.load(query, categoryId), [actions, query, categoryId]);
+  const readList = useCallback(() => actions.load({ q, categoryId, from, to }), [actions, q, categoryId, from, to]);
   const listed = useLoad(readList);
   if (listed.value === null) {
     return <Waiting prefix={TXN} failure={listed.failure} onRetry={listed.reload} />;
@@ -65,7 +70,7 @@ export function TxnScreen({
           page={listed.value.page}
           catalog={listed.value.catalog}
           locale={locale}
-          query={query}
+          filter={filter}
           runs={runs}
           onNavigate={onNavigate}
         />
@@ -159,19 +164,21 @@ function TxnList({
   page,
   catalog,
   locale,
-  query,
+  filter,
   runs,
   onNavigate,
 }: {
   readonly page: TxnPage;
   readonly catalog: TxnCatalog;
   readonly locale: Locale;
-  readonly query: string;
+  readonly filter: LineFilter;
   readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
-  const [text, setText] = useState(query);
+  const [text, setText] = useState(filter.q);
+  const only = filterText(filter, catalog, locale);
+  const everything = <ButtonLink href={listPath()} testId={EVERYTHING} variant="quiet" onNavigate={onNavigate}>{t("kit.filter.clear")}</ButtonLink>;
   return (
     <section data-testid="txn-list">
       <Reapply catalog={catalog} runs={runs} onNavigate={onNavigate} />
@@ -186,43 +193,66 @@ function TxnList({
           <input data-testid="txn-search" value={text} onChange={reportValue(setText)} />
         </label>
       </form>
-      {page.items.length === 0 ? (
-        <button data-testid="txn-empty" type="button" onClick={() => { onNavigate("/import"); }}>
-          {t("txn.empty")}
-        </button>
-      ) : (
-        <table data-testid="txn-table">
-          <thead>
-            <tr>
-              <th>{t("txn.date")}</th>
-              <th>{t("txn.account")}</th>
-              <th>{t("txn.merchant")}</th>
-              <th>{t("txn.amount")}</th>
-              <th>{t("txn.detail")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.items.map((row) => (
-              <tr key={row.id}>
-                <td><time>{row.valueDate}</time></td>
-                <td>{accountName(catalog, row.accountId)}</td>
-                <td>{row.merchantKey}</td>
-                <td>{formatMinor(row.amountMinor, locale)}</td>
-                <td>
-                  <button
-                    data-testid={`txn-open-${row.id}`}
-                    type="button"
-                    onClick={() => { onNavigate(`/transactions/${row.id}`); }}
-                  >
-                    {t("txn.open")}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {only === null ? null : <p data-testid="txn-only">{only} {everything}</p>}
+      {page.items.length === 0
+        ? <NoLines filtered={only !== null} onNavigate={onNavigate} />
+        : <LineTable page={page} catalog={catalog} locale={locale} onNavigate={onNavigate} />}
     </section>
+  );
+}
+
+/** The filters that the address holds, in words. Null without one. The search field shows its own text. */
+function filterText({ categoryId, from, to }: LineFilter, catalog: TxnCatalog, locale: Locale): string | null {
+  const category = catalog.categories.find((row) => row.id === categoryId);
+  const words = [category === undefined ? categoryId : labelText(category.label, locale), spanText(from, to, locale) ?? ""];
+  return words.filter((word) => word !== "").join(" · ") || null;
+}
+
+function NoLines({ filtered, onNavigate }: { readonly filtered: boolean; readonly onNavigate: (path: string) => void }) {
+  const { t } = useTranslation();
+  return filtered
+    ? <EmptyState testId={NO_RESULT} text={t("txn.no_result")} />
+    : <button data-testid="txn-empty" type="button" onClick={() => { onNavigate("/import"); }}>{t("txn.empty")}</button>;
+}
+
+function LineTable({ page, catalog, locale, onNavigate }: {
+  readonly page: TxnPage;
+  readonly catalog: TxnCatalog;
+  readonly locale: Locale;
+  readonly onNavigate: (path: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <table data-testid="txn-table">
+      <thead>
+        <tr>
+          <th>{t("txn.date")}</th>
+          <th>{t("txn.account")}</th>
+          <th>{t("txn.merchant")}</th>
+          <th>{t("txn.amount")}</th>
+          <th>{t("txn.detail")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {page.items.map((row) => (
+          <tr key={row.id}>
+            <td><time>{row.valueDate}</time></td>
+            <td>{accountName(catalog, row.accountId)}</td>
+            <td>{row.merchantKey}</td>
+            <td>{formatMinor(row.amountMinor, locale)}</td>
+            <td>
+              <button
+                data-testid={`txn-open-${row.id}`}
+                type="button"
+                onClick={() => { onNavigate(`/transactions/${row.id}`); }}
+              >
+                {t("txn.open")}
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

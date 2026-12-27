@@ -53,15 +53,21 @@ export function MonthPicker({
   );
 }
 
-/** A link to the period beside. Without an address it stays in place, so nothing moves under the pointer. */
+/**
+ * A link to the period beside. Without an address it stays in place and keeps
+ * the focus it has, so the last step forward does not send a person to the top.
+ */
 function Step({ to, label, icon, onNavigate }: {
   readonly to: string | null;
   readonly label: string;
   readonly icon: "back" | "forward";
   readonly onNavigate: (path: string) => void;
 }) {
-  const text = <><Icon name={icon} /><span className="sr-only">{label}</span></>;
-  return to === null
-    ? <span className="btn btn-icon" role="link" aria-disabled="true">{text}</span>
-    : <a className="btn btn-icon" href={to} onClick={openLink(onNavigate)}>{text}</a>;
+  const state = to === null ? { role: "link", "aria-disabled": true, tabIndex: -1 } as const : { href: to };
+  return (
+    <a className="btn btn-icon" {...state} onClick={openLink(onNavigate)}>
+      <Icon name={icon} />
+      <span className="sr-only">{label}</span>
+    </a>
+  );
 }

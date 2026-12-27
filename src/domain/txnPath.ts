@@ -1,3 +1,5 @@
+import { monthDays } from "./period.ts";
+
 /** Path without a query string. */
 export function barePath(path: string): string {
   const mark = path.indexOf("?");
@@ -21,16 +23,6 @@ export function txnId(path: string): string | null {
   return id;
 }
 
-/** A category id carried in the query, or an empty string. */
-export function txnCategory(path: string): string {
-  return queryValue(path, "category");
-}
-
-/** The text filter carried in the query. */
-export function txnQuery(path: string): string {
-  return queryValue(path, "q");
-}
-
 function queryValue(path: string, key: string): string {
   const mark = path.indexOf("?");
   if (mark < 0) {
@@ -39,9 +31,28 @@ function queryValue(path: string, key: string): string {
   return new URLSearchParams(path.slice(mark)).get(key) ?? "";
 }
 
-/** The list href for one category. */
-export function categoryHref(categoryId: string): string {
-  return `/transactions?category=${encodeURIComponent(categoryId)}`;
+/** What the list is asked for. An empty text asks for everything. */
+export interface LineFilter {
+  readonly q: string;
+  readonly categoryId: string;
+  /** The first and the last value date, `YYYY-MM-DD`. */
+  readonly from: string;
+  readonly to: string;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The filters of the list address. The engine would refuse a date that is not a day. */
+export function txnFilter(path: string): LineFilter {
+  const day = (key: string) => DAY.test(queryValue(path, key)) ? queryValue(path, key) : "";
+  return { q: queryValue(path, "q"), categoryId: queryValue(path, "category"), from: day("from"), to: day("to") };
+}
+
+/** The lines of one month, and of one category when its id is known. */
+export function monthLinesHref(month: string, categoryId: string | undefined): string {
+  const { from, to } = monthDays(month);
+  const query = new URLSearchParams({ from, to, ...(categoryId === undefined ? {} : { category: categoryId }) });
+  return `${listPath()}?${query.toString()}`;
 }
 
 /** The registered-line list, without a query. */

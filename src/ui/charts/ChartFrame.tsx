@@ -9,13 +9,15 @@ import { Plot } from "./Plot.tsx";
  * A chart, its sentence, its legend, and the same numbers as a table. The
  * choice of chart or table stays for each chart until the browser tab closes.
  */
-export function ChartFrame({ text, hasData, draw, legend, table, onNavigate }: {
+export function ChartFrame({ text, hasData, draw, legend, table, footer, onNavigate }: {
   readonly text: ChartText;
   readonly hasData: boolean;
   readonly draw: (width: number) => Drawing;
   /** The text after the slash in the id of a mark is the code of its entry. */
   readonly legend: readonly LegendEntry[];
   readonly table: ReactNode;
+  /** Under the chart and under the table, such as a button for more. */
+  readonly footer?: ReactNode;
   readonly onNavigate: (path: string) => void;
 }) {
   const id = useId();
@@ -35,6 +37,7 @@ export function ChartFrame({ text, hasData, draw, legend, table, onNavigate }: {
         <>
           <p id={`${id}-text`} className="chart-text">{text.summary}</p>
           {view === "table" ? table : <Drawn id={id} draw={draw} legend={legend} onNavigate={onNavigate} />}
+          {footer}
         </>
       ) : <p className="chart-text" data-testid={text.testId === undefined ? undefined : `${text.testId}-empty`}>{text.empty}</p>}
     </figure>
@@ -74,11 +77,18 @@ function Drawn({ id, draw, legend, onNavigate }: {
   );
 }
 
-/** The square with the number that the segments carry, or a piece of the line. */
+/** The square with the number that the segments carry, a piece of the line, or the tick. */
 function Swatch({ entry }: { readonly entry: LegendEntry }) {
   const look = `swatch ${slotLook(entry.slot)}`;
   if (entry.dash !== undefined) {
     return <svg className={look} viewBox="0 0 28 20" aria-hidden="true"><path className={`line dash-${String(entry.dash)}`} d="M1 10h26" /></svg>;
+  }
+  if (entry.tick !== undefined) {
+    return (
+      <svg className={look} viewBox="0 0 28 20" aria-hidden="true">
+        {entry.tick === "bar" ? <rect className="tick" x="13" y="0" width="2" height="20" /> : <rect className="tick" x="2" y="9" width="24" height="2" />}
+      </svg>
+    );
   }
   return (
     <svg className={look} viewBox="0 0 28 20" aria-hidden="true">

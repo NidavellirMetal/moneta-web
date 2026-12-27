@@ -68,6 +68,10 @@
     "retry": "Tentar de novo",
     "wait": "Ainda não está disponível."
   },
+  "state": {
+    "loading": "A carregar {{what}}",
+    "error": "Não foi possível carregar {{what}}."
+  },
   "session": {
     "expired": "A sessão terminou. Inicie sessão novamente."
   },

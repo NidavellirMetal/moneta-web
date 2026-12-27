@@ -44,6 +44,8 @@ export interface LegendEntry {
   readonly slot: number | null;
   /** 1 to 4 for a line, which shows its dashes instead of a square. */
   readonly dash?: number | undefined;
+  /** A short line over the marks, across a bar or on top of a column. */
+  readonly tick?: "bar" | "column" | undefined;
 }
 
 /** The class that gives a mark its colour. */

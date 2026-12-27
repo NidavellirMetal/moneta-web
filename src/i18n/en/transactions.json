@@ -1,6 +1,7 @@
 {
   "txn": {
     "empty": "No registered transactions.",
+    "no_result": "No transaction matches the filters.",
     "search": "Search",
     "date": "Value date",
     "account": "Account",

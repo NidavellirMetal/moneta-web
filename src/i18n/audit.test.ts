@@ -79,6 +79,9 @@ void test("a key is used when source quotes it", () => {
     "unused common:app.title",
     "unused errors:locked",
   ]);
+  const row = { ns: "common", key: "row_one", value: "{{count}} row" };
+  assert.deepEqual(unusedKeys([row], '"row"'), []);
+  assert.deepEqual(unusedKeys([row], '"rows"'), ["unused common:row_one"]);
 });
 
 void test("engine error codes need an errors string", () => {

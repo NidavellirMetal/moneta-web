@@ -13,23 +13,26 @@ import { Skeleton } from "./kit/Skeleton.tsx";
  */
 export function Alert({
   testId,
+  what,
   failure,
   retryTestId,
   onRetry,
 }: {
   readonly testId?: string | undefined;
+  /** What did not load, such as "o mês". Without it only the reason is said. */
+  readonly what?: string | undefined;
   readonly failure: Failure | null;
   readonly retryTestId?: string | undefined;
   readonly onRetry?: (() => void) | undefined;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <Notice
       tone="error"
       testId={testId}
       action={onRetry === undefined ? null : <Retry testId={retryTestId} wait={waitOf(failure)} onRetry={onRetry} />}
     >
-      {failure === null ? null : errorText(i18n, failure)}
+      {failure === null ? null : [what === undefined ? "" : t("state.error", { what }), errorText(i18n, failure)].join(" ").trim()}
     </Notice>
   );
 }
@@ -55,20 +58,23 @@ function Retry({ testId, wait, onRetry }: { readonly testId: string | undefined;
 /** A first read that is still loading, or that failed. */
 export function Waiting({
   prefix,
+  what,
   failure,
   onRetry,
 }: {
   readonly prefix: string;
+  /** What loads, such as "o mês". */
+  readonly what?: string | undefined;
   readonly failure: Failure | null;
   readonly onRetry: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <section data-testid={failure === null ? undefined : `${prefix}-error-panel`}>
-      <Alert testId={`${prefix}-error`} retryTestId={`${prefix}-retry`} failure={failure} onRetry={onRetry} />
+      <Alert testId={`${prefix}-error`} retryTestId={`${prefix}-retry`} what={what} failure={failure} onRetry={onRetry} />
       {failure === null ? (
         <>
-          <p className="loading" role="status" data-testid={`${prefix}-loading`}>{t("remote.loading")}</p>
+          <p className="loading" role="status" data-testid={`${prefix}-loading`}>{what === undefined ? t("remote.loading") : t("state.loading", { what })}</p>
           <Skeleton shape="row" count={6} />
         </>
       ) : null}
@@ -79,12 +85,14 @@ export function Waiting({
 /** A later read that failed while the earlier value is still on screen. */
 export function Reloaded({
   prefix,
+  what,
   load,
 }: {
   readonly prefix: string;
+  readonly what?: string | undefined;
   readonly load: { readonly failure: Failure | null; readonly reload: () => void };
 }) {
   return (
-    <Alert testId={`${prefix}-reload-error`} retryTestId={`${prefix}-reload-retry`} failure={load.failure} onRetry={load.reload} />
+    <Alert testId={`${prefix}-reload-error`} retryTestId={`${prefix}-reload-retry`} what={what} failure={load.failure} onRetry={load.reload} />
   );
 }

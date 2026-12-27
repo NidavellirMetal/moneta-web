@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { categoryIds, dashboardMonth, dashboardMonthFrom, readDashboard, shiftMonth } from "./dashboard.ts";
+import { dashboardMonth, dashboardMonthFrom, dashboardState, rankedCategories, readDashboard, shiftMonth } from "./dashboard.ts";
 
 const document = {
   month: "2099-04",
@@ -47,9 +47,6 @@ void test("a dashboard month is read and a bad body is refused", () => {
   assert.equal(readDashboard({ month: "2099-04", transfer_minor: null })?.transferMinor, null);
   assert.equal(readDashboard({}), null);
   assert.equal(readDashboard(null), null);
-  assert.deepEqual(categoryIds({ items: [{ id: "c1", code: "varias" }, { id: "", code: "casa" }, { code: "x" }] }), { varias: "c1" });
-  assert.deepEqual(categoryIds(null), {});
-  assert.deepEqual(categoryIds({ items: "no" }), {});
   const thin = readDashboard({
     month: "2099-04",
     months: [{ period: "2099-04", categories: "no" }, { income_minor: 1 }],
@@ -57,4 +54,28 @@ void test("a dashboard month is read and a bad body is refused", () => {
   const month = thin?.months[0];
   assert.equal(thin?.months.length, 1);
   assert.equal(month?.categories.length, 0);
+});
+
+void test("a month without money is quiet, and a ledger without anything is new", () => {
+  const state = (body: Readonly<Record<string, unknown>>, latest = "2099-04") => {
+    const board = readDashboard({ month: "2099-04", ...body });
+    return board === null ? null : dashboardState(board, latest);
+  };
+  assert.equal(state(document), "full");
+  assert.equal(state({ cashback_minor: 5 }), "full");
+  assert.equal(state({ pending: { count: 1, total_minor: 0 } }), "full");
+  assert.equal(state({ imports: document.imports }), "quiet");
+  assert.equal(state({ months: [{ period: "2099-03", income_minor: 1, categories: [] }] }), "quiet");
+  assert.equal(state({ months: document.months.map((row) => ({ ...row, income_minor: 0 })) }), "quiet");
+  assert.equal(state({ months: [{ period: "2099-03", income_minor: 0, categories: [] }] }), "new");
+  assert.equal(state({}, "2099-05"), "quiet");
+});
+
+void test("the largest category comes first, and none is left without spending", () => {
+  const codes = (...rows: readonly (readonly [string, number, number])[]) => {
+    const board = readDashboard({ month: "2099-04", categories: rows.map(([code, amount, average]) => ({ code, amount_minor: amount, average_minor: average })) });
+    return board === null ? null : rankedCategories(board).map((row) => row.code);
+  };
+  assert.deepEqual(codes(["casa", 5, 1], ["saude", 0, 3], ["lazer", 9, 1], ["ofertas", 0, 4]), ["lazer", "casa", "ofertas", "saude"]);
+  assert.deepEqual(codes(["casa", 0, 1]), []);
 });

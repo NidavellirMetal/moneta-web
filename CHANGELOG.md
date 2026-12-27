@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
 - One visual language for every page: colours, sizes, and distances in one file, and styled headings, forms, tables, and buttons in light and dark.
+- The dashboard shows the figures of the month in cards, says how many lines wait, and has the month and the year to choose. On a phone it starts with what was spent and the six largest categories.
+- The transfer of the dashboard says until when it counts, and that it is provisional while lines wait. The cash says how much has no explanation.
+- An open import on the dashboard leads to its lines, and another one to the history.
 - The search for a page opens as a window over the page. The arrows choose, Enter opens, and Esc closes.
 - The summary before several lines are registered is a window that names each line, marks the ones with the default scope, and shows a refusal in place.
 - The charts of the dashboard and the trends show amounts, an axis, and a tooltip, work with the arrow keys, and switch to a table with the same numbers.
@@ -33,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A category keeps its colour in every month of the dashboard.
+- The table of a chart scrolls on a phone instead of losing its last column.
+- The last step to the current month keeps the focus on its button.
+- A trend says that spending is positive, and its table no longer marks spending as money in.
+- A category bar of the dashboard opens the lines of the same month, and the list says which category and month it shows.
+- A refused request says "Try again" once, not twice, when the server also names a time.
 - Ctrl, Cmd, Shift, or the middle button on a link of the navigation opens a tab.
 - The fields of a split, the pickers of Review, and the last column of the transactions have a name.
 - A date in a table no longer breaks over two lines.

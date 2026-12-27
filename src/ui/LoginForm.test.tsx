@@ -41,7 +41,7 @@ void test("the sign-in form follows the locale and shows why it was refused", as
 void test("a refusal says in plain words how long to wait", async () => {
   for (const [status, code, wait, text] of [
     [429, "rate_limited", 120, "Too many attempts. Try again in 2 min."],
-    [503, "busy", 5, "The server is busy. Try again. Try again in 5 s."],
+    [503, "busy", 5, "The server is busy. Try again in 5 s."],
   ] as const) {
     const view = await renderWithLocale(form({ failure: { ...refused(status, code), retryAfter: wait } }), "en");
     assert.equal(byRole(view.host, "alert").textContent, text);

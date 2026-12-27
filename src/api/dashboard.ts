@@ -1,6 +1,7 @@
 import type { Client } from "openapi-fetch";
 
-import { categoryIds, readDashboard, type Dashboard } from "../domain/dashboard.ts";
+import { readDashboard, type Dashboard } from "../domain/dashboard.ts";
+import { readCategories, type TaxCategory } from "../domain/taxonomy.ts";
 import { dataOf, firstFailure, outcome, unreadable, type Failure } from "./outcome.ts";
 import type { paths } from "../generated/schema.ts";
 
@@ -9,10 +10,10 @@ export interface DashboardActions {
   readonly load: (month: string) => Promise<DashboardBundle | Failure>;
 }
 
-/** One month and the category ids a bar can filter by. */
+/** One month, and the categories for the colours and the links of the bars. */
 export interface DashboardBundle {
   readonly dashboard: Dashboard;
-  readonly categoryIds: Readonly<Record<string, string>>;
+  readonly categories: readonly TaxCategory[];
 }
 
 /** Engine calls for the dashboard. */
@@ -29,8 +30,6 @@ export async function loadDashboard(api: Client<paths>, month: string): Promise<
     return failed;
   }
   const dashboard = readDashboard(dataOf(report));
-  if (dashboard === null) {
-    return unreadable();
-  }
-  return { dashboard, categoryIds: categoryIds(dataOf(categories)) };
+  const catalog = readCategories(dataOf(categories));
+  return dashboard === null || catalog === null ? unreadable() : { dashboard, categories: catalog };
 }

@@ -69,6 +69,8 @@
       "total": "Total",
       "period": "Período",
       "category": "Categoria",
+      "all": "Ver todas ({{count}})",
+      "fewer": "Ver menos",
       "most": "Valor mais alto: {{label}}, {{amount}}.",
       "span": "De {{from}} a {{to}}."
     }

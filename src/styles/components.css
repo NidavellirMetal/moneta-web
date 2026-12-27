@@ -176,6 +176,93 @@
     line-height: 1.4;
   }
 
+  /* The figures of a page. Wide, one card for each. On a phone, one card with a line for each. */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .stat {
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .stat > dt {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .stat > dd {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+  }
+
+  .stat > .stat-detail {
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-normal);
+  }
+
+  @media (max-width: 639.98px) {
+    .stats {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .stat {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 var(--space-3);
+      align-items: baseline;
+      background: none;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .stat + .stat {
+      border-top: 1px solid var(--line);
+    }
+
+    .stat > dd {
+      font-size: var(--text-md);
+      text-align: end;
+    }
+
+    .stat > .stat-detail {
+      grid-column: 1 / -1;
+    }
+
+    /* The first of three figures is what the person came for. */
+    .stat:first-child:nth-last-child(n + 3) > dd {
+      font-size: var(--text-2xl);
+      line-height: 1.2;
+    }
+  }
+
+  /* One sentence, what it counts, and the page behind it */
+  .said {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .said-main {
+    font-weight: var(--weight-bold);
+  }
+
+  .said-detail {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
   /* Badge */
   .badge {
     display: inline-flex;
@@ -290,7 +377,7 @@
   }
 
   .alert > p {
-    flex: 1 1 8rem;
+    flex: 1 1 7rem;
     color: var(--text);
   }
 
@@ -920,6 +1007,13 @@
     border-radius: 0;
   }
 
+  .card > .rows:last-child {
+    margin-block-end: calc(-1 * var(--space-4));
+    border-block-end: 0;
+    border-end-start-radius: var(--radius);
+    border-end-end-radius: var(--radius);
+  }
+
   .rows > ul {
     margin: 0;
     padding: 0;
@@ -1060,6 +1154,12 @@
     min-width: 0;
     padding-inline: var(--space-2);
     font-weight: var(--weight-bold);
+  }
+
+  @media (max-width: 639.98px) {
+    main > .period > select {
+      flex-grow: 1;
+    }
   }
 
   @media (max-width: 399px) {

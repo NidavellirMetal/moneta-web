@@ -12,6 +12,9 @@
     "dim_merchant": "Comerciante",
     "key": "Chave",
     "show": "Mostrar",
+    "spending_title": "Gastos por mês",
+    "spending": "Gastos",
+    "spending_note": "De {{from}} a {{to}}. Um gasto é positivo. Uma receita fica abaixo de zero.",
     "status_reconciled": "Reconciliado",
     "status_missing": "Sem movimento",
     "status_mismatch": "Diferença de montante"

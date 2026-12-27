@@ -9,7 +9,7 @@ import type { ReportBundle } from "../domain/extra.ts";
 import { formatMinor } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
-import { byRole, nameOf } from "../test/roles.ts";
+import { allByRole, byRole, click, nameOf } from "../test/roles.ts";
 import { ReportsScreen } from "./ReportsScreen.tsx";
 
 const annual: ReportBundle = {
@@ -178,14 +178,24 @@ void test("a keyed trend draws the monthly series", async () => {
       path: "/reports/trends?from=2099-01-01&to=2099-12-31&dimension=tag&key=viagemteste",
       actions: actions(() => Promise.resolve({
         tab: "trends",
-        report: { pendingCount: 0, pendingMinor: 0, points: [{ period: "2099-04", amountMinor: -100 }] },
+        report: { pendingCount: 0, pendingMinor: 0, points: [{ period: "2099-04", amountMinor: 100 }, { period: "2099-05", amountMinor: -300 }] },
       })),
       onNavigate: () => undefined,
     }),
     "pt-PT",
   );
   await settle();
-  assert.equal(nameOf(byRole(view.host, "img")), `abril de 2099, Total: ${formatMinor(-100, "pt-PT")}`);
+  const instance = await createI18n("pt-PT");
+  const chart = byRole(view.host, "figure", instance.t("reports.spending_title"));
+  const spent = instance.t("reports.spending");
+  assert.deepEqual(allByRole(chart, "img").map(nameOf), [
+    `abril de 2099, ${spent}: ${formatMinor(100, "pt-PT")}`,
+    `maio de 2099, ${spent}: ${formatMinor(-300, "pt-PT")}`,
+  ]);
+  assert.equal(chart.textContent.includes(instance.t("reports.spending_note", { from: "abril de 2099", to: "maio de 2099" })), true);
+  await click(byRole(chart, "button", instance.t("kit.chart.table")));
+  assert.deepEqual(allByRole(chart, "row").slice(1).map((row) => row.textContent), [`abril de 2099${formatMinor(100, "pt-PT")}`, `maio de 2099${formatMinor(-300, "pt-PT")}`]);
+  sessionStorage.clear();
   const dimension = view.host.querySelector("[data-testid='reports-dimension']");
   assert.ok(dimension instanceof HTMLSelectElement);
   act(() => {
