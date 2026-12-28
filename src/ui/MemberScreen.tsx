@@ -127,16 +127,15 @@ function Periods({ page, group, onNavigate }: {
   );
 }
 
-/** What came in, what the adult spent alone and together, and what is left. The rates belong to a whole year. */
+/** What came in, what the adult spent alone and together, and what is left, and then the categories. The rates belong to a whole year. */
 function useFigures(rows: readonly MemberPeriod[], group: ReportWindow["group"]): readonly Figure<MemberPeriod>[] {
   const { t } = useTranslation();
   const locale = useLocale();
   return [
     { id: "received", label: t("report.received"), lead: true, value: (row) => row.receivedMinor },
-    ...categoryFigures(rows, locale),
     { id: "own", label: t("report.own"), value: (row) => row.ownMinor },
     { id: "share", label: t("report.share"), value: (row) => row.shareMinor },
-    { id: "expenses", label: t("member.spent"), value: (row) => row.expensesMinor },
+    { id: "expenses", label: t("member.spent"), value: (row) => -row.expensesMinor },
     { id: "difference", label: t("member.left"), look: "signed", lead: true, value: (row) => row.differenceMinor },
     { id: "invested", label: t("member.invested"), value: (row) => row.investedMinor },
     ...(group === "year" ? [
@@ -144,5 +143,6 @@ function useFigures(rows: readonly MemberPeriod[], group: ReportWindow["group"])
       { id: "free", label: t("report.discretionary"), look: "rate" as const, value: (row: MemberPeriod) => row.discretionaryRateBp },
       { id: "investment", label: t("member.investment"), look: "rate" as const, value: (row: MemberPeriod) => row.investmentRateBp },
     ] : []),
+    ...categoryFigures(rows, locale),
   ];
 }

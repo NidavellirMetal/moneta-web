@@ -104,7 +104,7 @@ function Narrow<Row extends PeriodRow>({ rows, figures, href, onNavigate }: Body
         {lead.map((figure) => <span key={figure.id} className="period-lead">{figure.label}{" "}<Value figure={figure} value={figure.value(row)} /></span>)}
       </summary>
       <dl className="period-figures">
-        {figures.map((figure) => <div key={figure.id}><dt>{figure.label}</dt><dd><Value figure={figure} value={figure.value(row)} /></dd></div>)}
+        {figures.map((figure) => <div key={figure.id} className="period-figure"><dt>{figure.label}</dt><dd><Value figure={figure} value={figure.value(row)} /></dd></div>)}
       </dl>
       <ButtonLink href={href(row)} onNavigate={onNavigate}>{t("report.lines")}</ButtonLink>
     </details>

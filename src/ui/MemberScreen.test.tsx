@@ -72,10 +72,10 @@ void test("the report has what came in, what went out by category, and what is l
   const { host, t, visited } = await open(context, "/members/a1");
   const table = byRole(byRole(host, "region", t("member.periods")), "table");
   assert.deepEqual(allByRole(table, "columnheader").map((cell) => cell.textContent), [
-    t("report.period"), t("report.received"), "Health", t("report.own"), t("report.share"), t("member.spent"), t("member.left"), t("member.invested"),
+    t("report.period"), t("report.received"), t("report.own"), t("report.share"), t("member.spent"), t("member.left"), t("member.invested"), "Health",
   ]);
   const total = allByRole(table, "row").at(-1)?.textContent ?? "";
-  assert.ok(total.includes("€100.00") && total.includes("-€30.00") && total.includes("+€70.00"));
+  assert.ok(total.includes("€100.00") && total.includes("€30.00") && total.includes("+€70.00"));
   await click(byRole(table, "link", "April 2099"));
   await click(byRole(host, "button", t("report.semester")));
   await click(byRole(host, "link", t("dash.review", { count: 1 })));

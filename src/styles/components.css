@@ -1544,18 +1544,26 @@
   }
 
   .period-figures {
+    display: block;
     margin: 0 0 var(--space-3);
   }
 
-  .period-figures > div {
+  .period-figure {
     display: flex;
     justify-content: space-between;
     gap: var(--space-3);
     padding-block: var(--space-1);
   }
 
-  .period-figures dd {
+  .period-figure > dt {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .period-figure > dd {
     margin: 0;
+    font-size: var(--text-md);
+    font-weight: var(--weight-normal);
   }
 
   .period-more > .btn {

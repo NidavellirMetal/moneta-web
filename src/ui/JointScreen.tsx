@@ -98,7 +98,7 @@ function Notes({ page, group, onNavigate }: {
   );
 }
 
-/** The joint spending first, then the part of the partner. The two rates belong to a whole year. */
+/** What the page is for comes first, and the categories last, because a wide table scrolls. The two rates belong to a whole year. */
 function useFigures(rows: readonly JointPeriod[], group: ReportWindow["group"]): readonly Figure<JointPeriod>[] {
   const { t } = useTranslation();
   const locale = useLocale();
@@ -107,7 +107,6 @@ function useFigures(rows: readonly JointPeriod[], group: ReportWindow["group"]):
   });
   const settles = rows.some((row) => row.partner !== null);
   return [
-    ...categoryFigures(rows, locale),
     { id: "total", label: t("report.total"), lead: true, value: (row) => row.totalMinor },
     ...(settles ? [
       partner("received", t("report.received"), (figures) => figures.receivedMinor),
@@ -121,5 +120,6 @@ function useFigures(rows: readonly JointPeriod[], group: ReportWindow["group"]):
       { id: "fixed", label: t("report.fixed"), look: "rate" as const, value: (row: JointPeriod) => row.fixedRateBp },
       { id: "free", label: t("report.discretionary"), look: "rate" as const, value: (row: JointPeriod) => row.discretionaryRateBp },
     ] : []),
+    ...categoryFigures(rows, locale),
   ];
 }
