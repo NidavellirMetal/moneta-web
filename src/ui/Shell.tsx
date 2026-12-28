@@ -53,7 +53,7 @@ export function Shell({
   readonly children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  useEffect(() => bindPaletteKeys(onPalette), [onPalette]);
+  useEffect(() => hidden ? undefined : bindPaletteKeys(onPalette), [hidden, onPalette]);
   useDocumentTitle(hidden ? null : titleKey(path));
   const heading = useHeadingFocus(path);
   return (

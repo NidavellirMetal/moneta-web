@@ -24,6 +24,7 @@ void test("an expired session keeps the page for the same person only", () => {
   assert.ok(expired.kind === "shell");
   assert.deepEqual([expired.expired, expired.palette], [true, false]);
   assert.equal(expire(expired), expired);
+  assert.equal(togglePalette(expired), expired);
   assert.equal(expire(login), login);
   const locked = fail(expired, refused(429, "locked"));
   assert.equal(locked.kind === "shell" ? locked.failure?.code : "", "locked");

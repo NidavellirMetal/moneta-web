@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { commandFor, keyCaps, shortcutsOn, type Shortcut } from "../../domain/shortcuts.ts";
+import { Behind } from "./behind.ts";
 import { Button } from "./Button.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { HELP_KEY } from "./look.ts";
@@ -21,7 +22,11 @@ export function Shortcuts<Command extends string>({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const behind = useContext(Behind);
   useEffect(() => {
+    if (behind) {
+      return undefined;
+    }
     const onKey = (event: KeyboardEvent) => {
       if (shortcutsOn(localStorage) && commandFor([HELP_KEY], event) !== null) {
         event.preventDefault();
@@ -32,7 +37,7 @@ export function Shortcuts<Command extends string>({
     return () => {
       document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [behind]);
   return (
     <>
       <Button variant="quiet" testId={testId} onClick={() => { setOpen(true); }}>

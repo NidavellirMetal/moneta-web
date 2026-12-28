@@ -1,9 +1,13 @@
-import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, type SyntheticEvent } from "react";
+import { useContext, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, type SyntheticEvent } from "react";
+
+import { Behind } from "./behind.ts";
 
 /**
  * A layer over the page, open while it is mounted. The browser keeps the focus
  * inside and the page behind it still. When it closes, the focus returns to the
- * control that opened it. `Dialog` and the palette are built on it.
+ * control that opened it. `Dialog` and the palette are built on it. While the
+ * page is behind the sign-in form the layer is closed and keeps its content,
+ * because an open one would make that form inert.
  */
 export function Modal({
   className,
@@ -31,7 +35,8 @@ export function Modal({
   readonly children: ReactNode;
 }) {
   const layer = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => openOver(layer.current, first.current), [first]);
+  const behind = useContext(Behind);
+  useOpen(layer, first, behind);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       // Before the browser closes it, which it does without a question.
@@ -56,23 +61,37 @@ export function Modal({
       onKeyDown={onKeyDown}
       onClick={onClick}
       onCancel={(event) => { if (isOwn(event)) { event.preventDefault(); onClose(); } }}
-      onClose={(event) => { if (isOwn(event)) { event.currentTarget.showModal(); onClose(); } }}
+      onClose={(event) => { if (isOwn(event) && !behind && !event.currentTarget.open) { event.currentTarget.showModal(); onClose(); } }}
     >
       {children}
     </dialog>
   );
 }
 
-function openOver(layer: HTMLDialogElement | null, first: HTMLElement | null): () => void {
-  const opener = document.activeElement;
-  layer?.showModal();
-  first?.focus();
-  return () => {
-    layer?.close();
-    if (opener instanceof HTMLElement && opener.isConnected) {
-      opener.focus();
+/** Open it unless the page is behind the sign-in form, and give the focus back to where it was. */
+function useOpen(layer: RefObject<HTMLDialogElement | null>, first: RefObject<HTMLElement | null>, behind: boolean): void {
+  const opener = useRef<Element | null>(null);
+  const left = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const dialog = layer.current;
+    if (behind || dialog === null) {
+      return undefined;
     }
-  };
+    opener.current ??= document.activeElement;
+    dialog.showModal();
+    (left.current ?? first.current)?.focus();
+    return () => {
+      const { activeElement } = document;
+      left.current = activeElement instanceof HTMLElement && dialog.contains(activeElement) ? activeElement : null;
+      dialog.close();
+    };
+  }, [layer, first, behind]);
+  // After the effect above, so the layer is closed when the opener gets the focus.
+  useLayoutEffect(() => () => {
+    if (opener.current instanceof HTMLElement && opener.current.isConnected) {
+      opener.current.focus();
+    }
+  }, []);
 }
 
 /** A file field inside also sends `cancel`, and that one is not ours. */

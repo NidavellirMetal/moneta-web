@@ -68,7 +68,7 @@ export function replaceUser(screen: Screen, user: SessionUser): Screen {
   return screen.kind === "shell" ? { ...screen, user, failure: null } : screen;
 }
 
-/** Open or close the palette. */
+/** Open or close the palette. It has no place over the sign-in form. */
 export function togglePalette(screen: Screen): Screen {
-  return screen.kind === "shell" ? { ...screen, palette: !screen.palette } : screen;
+  return screen.kind === "shell" && !screen.expired ? { ...screen, palette: !screen.palette } : screen;
 }
