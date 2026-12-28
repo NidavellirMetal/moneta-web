@@ -50,13 +50,15 @@ void test("a refusal keeps its code through the real client", async () => {
   assert.equal("code" in result ? result.code : "", "group_incomplete");
 });
 
-void test("a CSV export is text through the real client", async () => {
-  const actions = settingsActions(apiWith(() => Promise.resolve(new Response("a;b\n1;2\n", {
+void test("a CSV export keeps its bytes through the real client", async () => {
+  const bytes = new TextEncoder().encode("\uFEFFa;b\n1;2\n");
+  const actions = settingsActions(apiWith(() => Promise.resolve(new Response(bytes, {
     status: 200,
     headers: { "content-type": "text/csv" },
   }))));
   const result = await actions.exportCsv({ from: "2099-01-01", to: "2099-12-31", lang: "en", dialect: "rfc4180" });
-  assert.equal("text" in result ? result.text : "", "a;b\n1;2\n");
+  assert.ok("file" in result);
+  assert.deepEqual(new Uint8Array(await result.file.arrayBuffer()), bytes);
 });
 
 void test("a failed fetch shows a message and a retry that works", async () => {
