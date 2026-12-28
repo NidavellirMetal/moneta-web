@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The profiles have a tab of their own, to change or delete them.
 - The import history shows the account and the state of each file, continues an open one, and says what a revert deletes. Lines that were changed after they were registered need a second yes.
 - A file that was imported before leads to the earlier import.
+- Joint says who should transfer how much to whom, and until which day it counts. It splits the amount into what the transactions show and what was agreed outside them, and adds or removes such an adjustment.
+- Joint and Personal have a chart by category and one table with every figure of a period, such as the contribution, the share, and the difference. A year also has its rates, and the yearly table compares five years. On a phone a period opens on a tap.
+- A period of Joint and Personal opens its transactions.
 - Cash starts with the form of a new expense. It names each empty field, takes the only cash account by itself, and is ready for the next expense after a save. The page shows one month or one year, and says for each month how much has no explanation.
 - Cashback has a chart of the received and the estimated amount, says for each statement how it differs from the rate, and offers the programmes of the household by name.
 

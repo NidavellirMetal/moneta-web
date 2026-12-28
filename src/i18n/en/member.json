@@ -1,0 +1,14 @@
+{
+  "member": {
+    "list": "the adults",
+    "adults": "Adults",
+    "none": "There are no adults in the household yet.",
+    "what": "the personal report",
+    "chart": "Own spending",
+    "periods": "Figures by period",
+    "spent": "Total spent",
+    "left": "Left over",
+    "invested": "Invested",
+    "investment": "Investment rate"
+  }
+}

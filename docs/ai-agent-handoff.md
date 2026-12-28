@@ -45,6 +45,7 @@
 | MW-009-T10 | The contract is engine `v0.2.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
 | MW-009-T3 | Import is `src/ui/import/`: file, columns of a CSV, result, history, and profiles. `src/domain/csvPreview.ts` reads the start of a CSV as the engine does, and `csvGuess.ts` proposes the options. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
+| MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
 
 ## Commands
 
@@ -171,4 +172,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 1. Release the image of PR #70, and move the homelab pin and health check together.
 2. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Import rebuilt: columns, profiles, balance, and history; before that the Cash and Cashback pages, the browser suite, and the engine contract `v0.2.0`).*
+*Last updated: 2026-12-28 (Import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.2.0`).*

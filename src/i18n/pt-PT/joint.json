@@ -1,0 +1,33 @@
+{
+  "joint": {
+    "what": "a conta conjunta",
+    "settlement": "Quem deve a quem",
+    "owes": "{{from}} deve transferir {{amount}} a {{to}}",
+    "even": "Contas certas",
+    "until_today": "Desde o início até hoje.",
+    "until": "Desde o início até {{day}}.",
+    "terms": "Dos movimentos: {{lines}}. Dos acertos: {{adjusted}}. Acima de zero, é a favor de {{name}}.",
+    "adjustments": "Acertos",
+    "add": "Adicionar acerto",
+    "add_text": "Um acerto é uma dívida que não está em nenhum movimento. Se alguém já pagou, isso é uma transferência no banco e não um acerto.",
+    "add_save": "Adicionar",
+    "added": "Acerto adicionado.",
+    "who": "Quem fica a dever?",
+    "debt": "{{from}} fica a dever a {{to}}",
+    "someone": "outra pessoa",
+    "amount": "Quanto?",
+    "why": "Porquê?",
+    "day": "Desde quando?",
+    "remove": "Remover",
+    "remove_name": "Remover o acerto {{name}}",
+    "remove_text": "{{amount}} deixam de contar para quem deve a quem.",
+    "removed": "Acerto removido.",
+    "chart": "Despesas conjuntas",
+    "periods": "Contas por período",
+    "partner": "Recebido, transferências, despesas próprias, contributo, parte conjunta e diferença são de {{name}}.",
+    "transferred": "Transferências",
+    "contribution": "Contributo",
+    "no_rate": "As taxas precisam do rendimento de referência.",
+    "incomes": "Definir rendimento"
+  }
+}

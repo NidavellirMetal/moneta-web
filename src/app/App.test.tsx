@@ -115,7 +115,7 @@ void test("joint and personal routes render under the shell", async () => {
     await Promise.resolve();
   });
   assert.equal(textByTestId(members.host, "page-title"), instance.t("nav.personal"));
-  assert.equal(textByTestId(members.host, "member-a1"), "Membro Fixturea");
+  assert.equal(linkText(members.host, "/members/a1"), "Membro Fixturea");
   members.unmount();
 });
 
@@ -217,6 +217,11 @@ void test("taxonomy and settings render under the shell", async () => {
 });
 
 
+/** The text of the link to an address, whatever its query is. */
+function linkText(host: ParentNode, path: string): string {
+  return host.querySelector(`a[href^="${path}?"]`)?.textContent ?? "";
+}
+
 async function many(): Promise<void> {
   for (let step = 0; step < 5; step += 1) {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
@@ -269,7 +274,7 @@ void test("the adult list moves on to the first adult, and keeps the others in r
   await many();
   assert.equal(window.location.pathname, "/members/a1");
   assert.equal(window.history.length, entries);
-  assert.equal(textByTestId(view.host, "member-a2"), "Membro Dois");
+  assert.equal(linkText(view.host, "/members/a2"), "Membro Dois");
   assert.equal(document.title, instance.t("title.document", { page: instance.t("title.member"), app: instance.t("app.title") }));
   view.unmount();
 });
