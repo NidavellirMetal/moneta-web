@@ -144,11 +144,11 @@ void test("the other filters name what they hold, and a subcategory follows its 
       wanted.push(id);
       return Promise.resolve(id === "c2" ? { rows: [{ id: "u1", categoryId: "c2", code: "x", label: { pt: "Farmácia", en: "Pharmacy" } }] } : refused(500, "internal_error"));
     },
-  }), "/transactions?category=c2&subcategory=u1&account=acc&tag=g2&source=rule&kind=fee&min=-5000&max=0&split=yes&linked=no&by=me&q=loja&to=2099-04-02");
+  }), "/transactions?category=c2&subcategory=u1&account=acc&tag=g2&source=rule&kind=fee&min=-5000&max=0&split=yes&linked=no&by=me&import=b1&q=loja&to=2099-04-02");
   const chips = allByRole(view.host, "button").map((button) => button.textContent);
   for (const text of [
     "Período: … – 2099-04-02", "Categoria: Saúde", "Subcategoria: Farmácia", "Procurar: loja", "Conta: Conta Teste", "Etiqueta: Férias & Sol",
-    "Origem da classificação: Regra", "Tipo: Comissão", "Montante mínimo: -50,00\u00a0€", "Divisão: Com várias partes", "Ligações: Sem ligações", "Confirmado: Por si",
+    "Origem da classificação: Regra", "Tipo: Comissão", "Montante mínimo: -50,00\u00a0€", "Divisão: Com várias partes", "Ligações: Sem ligações", "Confirmado: Por si", "De uma importação",
   ]) {
     assert.ok(chips.includes(text), text);
   }

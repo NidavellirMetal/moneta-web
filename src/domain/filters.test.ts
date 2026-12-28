@@ -22,6 +22,7 @@ const FULL: LineFilter = {
   split: "yes",
   linked: "no",
   by: "me",
+  import: "b1",
 };
 
 void test("an address keeps every filter, for the list and for an open line", () => {
@@ -63,6 +64,7 @@ void test("the request names each filter as the engine does", () => {
     subcategory_ids: ["u1"],
     tag_ids: ["g1"],
     confirmed_by: "u1",
+    batch_id: "b1",
   });
 });
 

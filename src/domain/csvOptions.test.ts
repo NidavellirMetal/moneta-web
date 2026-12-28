@@ -35,7 +35,7 @@ void test("stored options are read only in the shape of the engine", () => {
   assert.equal(readOptions(null), null);
   const wrong: readonly Readonly<Record<string, unknown>>[] = [
     { delimiter: ";;" }, { encoding: "latin1" }, { skip_rows: 51 }, { skip_rows: 1.5 }, { header_row: "yes" }, { date_format: "" },
-    { decimal_separator: ";" }, { thousands_separator: "," }, { amount_sign: "signed" }, { default_currency: "euro" }, { extra: 1 },
+    { decimal_separator: ";" }, { thousands_separator: "'" }, { amount_sign: "signed" }, { default_currency: "euro" }, { extra: 1 },
     { columns: [] }, { columns: { ...options.columns, other: "x" } }, { columns: { ...options.columns, amount: 3 } }, { columns: null },
   ];
   assert.deepEqual(wrong.map((change) => readOptions({ ...options, ...change })), wrong.map(() => null));

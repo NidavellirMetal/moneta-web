@@ -49,7 +49,7 @@ void test("the history names each file, its days, its state, and what can be don
   assert.match(fourth ?? "", /later/u);
   await click(byRole(table, "link", "Continue extrato.csv"));
   await click(byRole(table, "link", "See transactions outubro.pdf"));
-  assert.deepEqual(went, ["/review?batch=b1", "/transactions?from=2026-11-01&to=2026-11-01&account=a1"]);
+  assert.deepEqual(went, ["/review?batch=b1", "/transactions?import=b2"]);
   assert.deepEqual(allByRole(table, "button").map(nameOf), ["Revert extrato.csv", "Revert outubro.pdf", "Revert novo.csv"]);
   view.unmount();
 });
@@ -93,7 +93,7 @@ void test("a line that was changed after it was registered asks a second time", 
   const second = byRole(view.host, "dialog", "Some transactions were changed");
   assert.match(second.textContent, /extrato\.csv/u);
   await click(byRole(second, "link", "See transactions"));
-  assert.deepEqual([went, forced], [["/transactions?from=2026-11-01&to=2026-11-30&account=a1"], [false]]);
+  assert.deepEqual([went, forced], [["/transactions?import=b1"], [false]]);
   await press(second, "Revert anyway");
   assert.deepEqual(forced, [false, true]);
   assert.equal(textByTestId(view.host, "import-effects"), "extrato.csv: import reverted.");

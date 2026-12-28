@@ -43,7 +43,7 @@ function thousandsOf(amounts: readonly string[], decimal: "," | "."): CsvOptions
   if (amounts.some((cell) => /\d \d/u.test(cell))) {
     return " ";
   }
-  return decimal === "," ? "." : "";
+  return decimal === "," ? "." : ",";
 }
 
 function bestDelimiter(text: string): string {
