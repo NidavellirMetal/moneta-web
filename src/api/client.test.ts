@@ -54,3 +54,17 @@ void test("a refused sign-in does not report an expired session", async () => {
   await api.POST("/api/v1/auth/login", { body: { username: "ada", password: "phrase" } });
   assert.equal(unauthorized, 0);
 });
+
+void test("a wrong current password does not end the session, and any other 401 does", async () => {
+  const bodies = [{ code: "invalid_credentials" }, { code: "unauthenticated" }, "no body"];
+  const ended: number[] = [];
+  for (const [index, body] of bodies.entries()) {
+    const api = createApi("https://moneta.test", {
+      cookie: () => "",
+      onUnauthorized: () => { ended.push(index); },
+      fetch: () => Promise.resolve(typeof body === "string" ? new Response(body, { status: 401 }) : Response.json(body, { status: 401 })),
+    });
+    await api.POST("/api/v1/auth/password", { body: { current_password: "phrase", new_password: "a longer phrase" } });
+  }
+  assert.deepEqual(ended, [1, 2]);
+});

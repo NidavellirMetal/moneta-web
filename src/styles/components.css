@@ -1672,6 +1672,20 @@
     font-size: var(--text-sm);
   }
 
+  /* The subcategories of a category, one level in */
+  .tax-under {
+    display: block;
+  }
+
+  .tax-under > summary {
+    padding-block: var(--space-1);
+    cursor: pointer;
+  }
+
+  .tax-under > .lines {
+    padding-inline-start: var(--space-4);
+  }
+
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;

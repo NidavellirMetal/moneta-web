@@ -6,19 +6,15 @@ import { labelBody, missingEnglish } from "../../domain/taxonomy.ts";
 import { labelText } from "../../domain/txnRead.ts";
 import { Button } from "../kit/Button.tsx";
 import { Card } from "../kit/Card.tsx";
-import { TextField } from "../kit/Inputs.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { SaveDialog } from "../SaveDialog.tsx";
+import { LabelFields } from "../taxonomy/LabelFields.tsx";
 import type { SetupProps } from "./props.ts";
 import { Shares } from "./Shares.tsx";
 
 const LIST = "scopes-list";
 const NEW = "scopes-new";
 const DIALOG = "scope";
-const PT = "scope-pt";
-const EN = "scope-en";
-/** The limit of the engine. */
-const LONGEST = 80;
 /** The code of a joint scope that is added here. */
 const JOINT = "joint";
 
@@ -89,12 +85,7 @@ function ScopeDialog({ scope, scopes, actions, onSaved, onClose }: {
       onSaved={onSaved}
       onClose={onClose}
     >
-      {(need) => (
-        <>
-          <TextField label={t("accounts.name_pt")} testId={PT} maxLength={LONGEST} value={label.pt} error={need(label.pt.trim() === "")} onText={(pt) => { setLabel((now) => ({ ...now, pt })); }} />
-          <TextField label={t("accounts.name_en")} help={t("accounts.english_help")} testId={EN} maxLength={LONGEST} value={label.en} onText={(en) => { setLabel((now) => ({ ...now, en })); }} />
-        </>
-      )}
+      {(need) => <LabelFields label={label} need={need} onChange={setLabel} />}
     </SaveDialog>
   );
 }

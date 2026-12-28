@@ -5,7 +5,7 @@ import { act, createElement } from "react";
 
 import { createApi } from "../api/client.ts";
 import { reviewActions } from "../api/review.ts";
-import { taxonomyActions } from "../api/taxonomy.ts";
+import { settingsActions } from "../api/settings.ts";
 import type { SessionUser } from "../domain/session.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -51,11 +51,11 @@ void test("a refusal keeps its code through the real client", async () => {
 });
 
 void test("a CSV export is text through the real client", async () => {
-  const actions = taxonomyActions(apiWith(() => Promise.resolve(new Response("a;b\n1;2\n", {
+  const actions = settingsActions(apiWith(() => Promise.resolve(new Response("a;b\n1;2\n", {
     status: 200,
     headers: { "content-type": "text/csv" },
   }))));
-  const result = await actions.loadExport({ from: "2099-01-01", to: "2099-12-31", lang: "en", dialect: "rfc4180" });
+  const result = await actions.exportCsv({ from: "2099-01-01", to: "2099-12-31", lang: "en", dialect: "rfc4180" });
   assert.equal("text" in result ? result.text : "", "a;b\n1;2\n");
 });
 

@@ -1,6 +1,6 @@
 import type { Client } from "openapi-fetch";
 
-import { isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { failureOf, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import { readShares, readTemplate, readTemplates, type SplitTemplate, type TemplatePart, type TemplateShare } from "../domain/templates.ts";
 import type { components, paths } from "../generated/schema.ts";
 
@@ -12,7 +12,7 @@ export interface TemplateActions {
   /** Without an id, a new template. */
   readonly save: (id: string | null, name: string, parts: readonly TemplatePart[]) => Promise<SplitTemplate | Failure>;
   /** A template that rules use is refused, unless `disableRules` turns them off. */
-  readonly remove: (id: string, disableRules: boolean) => Promise<{ readonly removed: true } | Failure>;
+  readonly remove: (id: string, disableRules: boolean) => Promise<Failure | null>;
   /** What the parts of one amount would be. Nothing is stored. */
   readonly preview: (amountMinor: number, source: TemplateSource) => Promise<{ readonly shares: readonly TemplateShare[] } | Failure>;
 }
@@ -54,11 +54,10 @@ async function saveTemplate(
   return parsed(sent, readTemplate);
 }
 
-async function removeTemplate(api: Client<paths>, id: string, disableRules: boolean): Promise<{ readonly removed: true } | Failure> {
-  const sent = await outcome(api.DELETE("/api/v1/split-templates/{template_id}", {
+async function removeTemplate(api: Client<paths>, id: string, disableRules: boolean): Promise<Failure | null> {
+  return failureOf(await outcome(api.DELETE("/api/v1/split-templates/{template_id}", {
     params: { path: { template_id: id }, query: { disable_rules: disableRules } },
-  }));
-  return sent.kind === "ok" ? { removed: true } : sent;
+  })));
 }
 
 async function previewTemplate(

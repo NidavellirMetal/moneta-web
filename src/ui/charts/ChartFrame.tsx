@@ -78,7 +78,7 @@ function Drawn({ id, draw, legend, onNavigate }: {
 }
 
 /** The square with the number that the segments carry, a piece of the line, or the tick. */
-function Swatch({ entry }: { readonly entry: LegendEntry }) {
+export function Swatch({ entry }: { readonly entry: LegendEntry }) {
   const look = `swatch ${slotLook(entry.slot)}`;
   if (entry.dash !== undefined) {
     return <svg className={look} viewBox="0 0 28 20" aria-hidden="true"><path className={`line dash-${String(entry.dash)}`} d="M1 10h26" /></svg>;

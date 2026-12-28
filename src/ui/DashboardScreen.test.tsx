@@ -18,7 +18,7 @@ const PATH = "/dashboard";
 const LABELS = ["Casa", "Saúde", "Lazer", "Ofertas", "Férias", "Seguros", "Várias"];
 
 const categories: readonly TaxCategory[] = LABELS.map((label, index) => ({
-  id: `c${String(index)}`, code: label.toLowerCase(), kind: "expense", budget: "", sort: index, active: true, label: { pt: label, en: `${label} en` },
+  id: `c${String(index)}`, code: label.toLowerCase(), kind: "expense", budget: "fixed", sort: index, active: true, label: { pt: label, en: `${label} en` },
 }));
 
 const board: Dashboard = {

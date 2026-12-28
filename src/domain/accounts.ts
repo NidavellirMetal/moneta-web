@@ -1,5 +1,5 @@
 import { listed, num, record, text, type Row } from "./json.ts";
-import type { LabelBody } from "./taxonomy.ts";
+import { codeFor, type LabelBody } from "./taxonomy.ts";
 import type { Bilingual } from "./txnRead.ts";
 
 export const ACCOUNT_KINDS = ["checking", "credit_card", "cash", "investment", "external"] as const;
@@ -243,16 +243,9 @@ function orNull(value: string): string | null {
   return value === "" ? null : value;
 }
 
-/** A code from a name, such as `personal_ana`. A code that is taken gets a number. */
+/** A code for a scope, such as `personal_ana`. */
 export function scopeCode(prefix: string, name: string, scopes: readonly Scope[]): string {
-  const plain = name.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase().replaceAll(/[^a-z0-9]+/gu, "_").replaceAll(/^_+|_+$/gu, "");
-  const base = [prefix, plain].filter((part) => part !== "").join("_").slice(0, 60);
-  const taken = new Set(scopes.map((scope) => scope.code));
-  let code = base;
-  for (let next = 2; taken.has(code); next += 1) {
-    code = `${base}_${String(next)}`;
-  }
-  return code;
+  return codeFor(`${prefix} ${name}`, new Set(scopes.map((scope) => scope.code)));
 }
 
 /** Basis points of a percentage with up to two decimals, or null. */

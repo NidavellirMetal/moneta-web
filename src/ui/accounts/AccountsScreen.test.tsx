@@ -150,7 +150,7 @@ void test("a scope is renamed in both languages", async (context) => {
   const { host, t, changes } = await open(context, "/accounts/shares");
   assert.match(byRole(host, "list", t("accounts.scopes")).textContent, /Personal, Membro Fixturea · no English name/u);
   await click(edit(host, "Pessoal A"));
-  await write(byRole(host, "textbox", t("accounts.name_en")), "Personal A");
+  await write(byRole(host, "textbox", t("tax.en")), "Personal A");
   await click(byRole(host, "button", t("kit.save")));
   assert.deepEqual(changes()[0], { name: "renameScope", args: ["s2", { "pt-PT": "Pessoal A", en: "Personal A" }] });
 });
@@ -160,7 +160,7 @@ void test("a household without a joint scope can add it", async (context) => {
   await click(byRole(host, "button", t("accounts.joint_new")));
   await click(byRole(host, "button", t("kit.save")));
   assert.deepEqual(changes(), []);
-  await write(byRole(host, "textbox", t("accounts.name_pt")), "Conjunta");
+  await write(byRole(host, "textbox", t("tax.pt")), "Conjunta");
   await click(byRole(host, "button", t("kit.save")));
   assert.deepEqual(changes()[0]?.args, [{ code: "joint", label: { "pt-PT": "Conjunta" }, kind: "joint", member_id: null }]);
 });
