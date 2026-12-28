@@ -138,8 +138,8 @@ void test("an amount has a sign, and a missing one has words", async () => {
 
 void test("money in and money out have a colour, and a zero or a plain amount has none", async () => {
   const toneOf = async (minor: number, plain: boolean) => {
-    const view = await renderWithLocale(<MoneyCell minor={minor} plain={plain} testId="cell" />, "pt-PT");
-    const tone = view.host.querySelector("[data-testid='cell']")?.className;
+    const view = await renderWithLocale(<MoneyCell minor={minor} plain={plain} />, "pt-PT");
+    const tone = view.host.querySelector(".money")?.className;
     view.unmount();
     return tone;
   };
