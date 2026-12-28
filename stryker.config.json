@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --import ./scripts/test-loader.mjs --test --test-isolation=none src/domain/cut.test.ts src/domain/format.test.ts src/domain/parseMinor.test.ts src/domain/split.test.ts src/domain/templates.test.ts"
+  },
+  "mutate": ["src/domain/cut.ts", "src/domain/format.ts", "src/domain/split.ts", "src/domain/templates.ts"],
+  "coverageAnalysis": "off",
+  "reporters": ["json", "clear-text"],
+  "clearTextReporter": { "logTests": false, "allowColor": false },
+  "tempDirName": "reports/stryker"
+}

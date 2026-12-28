@@ -9,6 +9,7 @@ import {
   openPercents,
   parsePercent,
   percentShares,
+  ratioShares,
   reduceSplit,
   remainder,
   sameScopes,
@@ -136,4 +137,23 @@ void test("a new part takes what is left, until the engine takes no more parts",
   const other = reduceSplit(full, { type: "parts", rows: [{ ...row, amountMinor: -1000 }] });
   assert.deepEqual(other.rows.map((item) => item.amountMinor), [-1000]);
   assert.equal(full.rows.some((item) => item.key === other.rows[0]?.key), false);
+});
+
+void test("the cent that is left goes to the part that is owed the most of it", () => {
+  assert.deepEqual(ratioShares(100, [1, 2]), [33, 67]);
+  assert.deepEqual(ratioShares(-100, [1, 2]), [-33, -67]);
+  assert.deepEqual(ratioShares(1000, [2, 3, 2]), [286, 428, 286]);
+  assert.deepEqual(percentShares(150, [33, 33, 34]), [50, 49, 51]);
+  assert.deepEqual(ratioShares(100, [1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(ratioShares(200, [1, 1, 1]), [67, 67, 66]);
+});
+
+void test("the percents of a split add up to 100, and the nearest one is rounded up", () => {
+  const percents = (total: number, amounts: readonly number[]) => reduceSplit(
+    { total, rows: amounts.map((amountMinor, index) => ({ ...row, key: `p${String(index)}`, amountMinor })), nextKey: 9, mode: "amount" },
+    { type: "mode", mode: "percent" },
+  ).rows.map((part) => part.percent);
+  assert.deepEqual(percents(-300, [-100, -200]), [33, 67]);
+  assert.deepEqual(percents(300, [100, 100, 100]), [34, 33, 33]);
+  assert.deepEqual(percents(700, [200, 300, 200]), [29, 43, 28]);
 });

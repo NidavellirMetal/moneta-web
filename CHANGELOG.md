@@ -168,6 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image runs as `101:102`, and its entrypoint is `nginx -e stderr`.
 - The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
+- A weekly run changes the money code in small ways and checks that the tests notice.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
 - **Breaking:** the client needs engine `0.3.0` or later, and is tested with `0.3.1`. The OpenAPI document is pinned to `v0.3.1`.
 - A label that a person picks in Review is saved as manual, so a later run of the rules leaves it alone.

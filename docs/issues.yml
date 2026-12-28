@@ -671,3 +671,16 @@ milestones:
               - The browser suite passes against the released engine 0.3.1
             guardrail_refs:
               - APP-HTTP-005
+          - id: MW-009-T23
+            status: done
+            title: Measure the tests of the money code with mutations each week
+            instructions:
+              files:
+                - stryker.config.json
+                - .github/workflows/weekly.yml
+                - src/domain/split.test.ts
+            verification:
+              - npm run test:mutation
+              - The score is above the floor of the pinned node profile
+            guardrail_refs:
+              - NODE-TEST-005

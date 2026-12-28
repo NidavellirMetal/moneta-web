@@ -108,7 +108,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - `package.json` has two `overrides`: `openapi-typescript` 7.13 declares a TypeScript 5 peer, and `eslint-plugin-react` 7.37.5 stops at ESLint 9. Remove each one when the package catches up. Only `react/no-danger` is on from that plugin; check that it still reports after an update.
 - TypeScript 7 is not usable yet: `typescript-eslint` requires a version below 6.1. Node 25 is not an LTS line, so the image stays on 24.
 - Secrets and SAST, and the release supply chain, run in a public job image, because this repository cannot pull the private `ci-lint` and `ci-supply-chain` packages.
-- There is no mutation gate (NODE-TEST-005). `src/domain` and `src/api` give about 7,300 mutants, and one run of their tests takes about 25 s, so the StrykerJS command runner does not finish in a hosted job.
+- The weekly mutation run (NODE-TEST-005) covers `cut.ts`, `format.ts`, `split.ts`, and `templates.ts` of `src/domain`: 941 mutants, about 15 minutes, a score above 81, and a floor of 70. All of `src/domain` and `src/api` is 7,341 mutants and does not finish in a hosted job. A new file needs its fast tests in `stryker.config.json` too.
 - There is no formatter (NODE-RUN-002); `node-quality` prints a warning.
 - The coverage floor reads every `DA` line of `coverage/lcov.info`, so a type comment that Node lists as uncovered counts too.
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
