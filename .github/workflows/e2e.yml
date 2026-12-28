@@ -24,7 +24,7 @@ jobs:
     uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
     with:
       devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
-      node_version: "24"
+      node_version: "26"
       # The version of @playwright/test in package-lock.json.
       playwright_image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       # The Secure session cookie needs TLS or localhost.

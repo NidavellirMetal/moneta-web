@@ -3,9 +3,9 @@
 ## Reporting a vulnerability
 
 Report it privately through GitHub: on the repository page, open **Security**, then
-**Report a vulnerability**, or use <https://github.com/pirlruc/moneta-web/security/advisories/new>.
+**Report a vulnerability**, or use <https://github.com/NidavellirMetal/moneta-web/security/advisories/new>.
 If GitHub does not offer the form, open an issue at
-<https://github.com/pirlruc/moneta-web/issues> that only asks for a private channel. Never
+<https://github.com/NidavellirMetal/moneta-web/issues> that only asks for a private channel. Never
 describe the problem in a public issue.
 
 Describe the affected part and how to reproduce it with invented data. Never attach a real bank file,

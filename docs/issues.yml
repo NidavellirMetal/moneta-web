@@ -1,4 +1,4 @@
-repo: pirlruc/moneta-web
+repo: NidavellirMetal/moneta-web
 
 milestones:
   - name: Phase 1 — Foundation
@@ -696,3 +696,55 @@ milestones:
               - The score is above the floor of the pinned node profile
             guardrail_refs:
               - NODE-TEST-005
+      - id: MW-010
+        status: done
+        title: Read the beneficiaries and the edited lines from the engine, and follow the new owner
+        overview:
+          problem: >-
+            The client added up one series for each member, and it could not say
+            which transactions block a revert. The repository also moved to an
+            organization whose name has capitals, which a registry refuses, so
+            the image build and the weekly scan failed.
+          goal: >-
+            Both figures come from one answer of the engine, and every workflow
+            is green under the new owner.
+        decision: >-
+          In the context of a client that is built against a pinned contract,
+          facing figures that the engine now sends itself, we decided to read
+          them and to drop the sums of the client, to achieve one source for
+          each figure, accepting that the client needs engine 0.4.0.
+        acceptance_criteria:
+          - The report by beneficiary is one request
+          - The second question of a revert names the transactions
+          - The image is scanned at the same thresholds as before
+        guardrail_refs:
+          - APP-HTTP-005
+          - DOCKER-SEC-001
+        tasks:
+          - id: MW-010-T1
+            status: done
+            title: Move the client to the contract of engine 0.4.0
+            instructions:
+              files:
+                - src/api/reports.ts
+                - src/domain/importRead.ts
+                - src/ui/import/RevertDialog.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The browser suite passes against the released engine 0.4.0
+            guardrail_refs:
+              - APP-HTTP-005
+          - id: MW-010-T2
+            status: done
+            title: Follow the owner, the license, and the registry name
+            instructions:
+              files:
+                - .github/workflows/container.yml
+                - .github/workflows/weekly.yml
+                - .github/dependabot.yml
+                - LICENSE
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The container workflow passes on the pull request
+            guardrail_refs:
+              - DOCKER-SEC-001

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+This version needs engine 0.4.0.
+
+### Added
+
+- When an import cannot be reverted because someone changed its transactions, the dialog lists them, each with a link.
+
+### Changed
+
+- **The license is proprietary.** Releases up to 0.2.1 stay under the MIT License.
+- The repository and the image belong to Nidavellir Metal: `ghcr.io/nidavellirmetal/moneta-web`. The images up to 0.2.1 stay at the old address.
+- The report by beneficiary is one request to the engine. The client added up one series for each member.
+- The client is built and tested with Node 26. i18next, react-i18next, Vite, and knip are newer.
+
 ## [0.2.1] - 2026-12-28
 
 ### Changed

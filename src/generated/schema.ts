@@ -2309,6 +2309,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/beneficiaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Beneficiary Report
+         * @description Return what was spent on each member. Pending rows stay out of the totals.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["beneficiary_report_api_v1_reports_beneficiaries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/cashback": {
         parameters: {
             query?: never;
@@ -2758,6 +2781,27 @@ export interface components {
              * @default []
              */
             parts: components["schemas"]["RunPart"][];
+        };
+        /**
+         * BeneficiaryReport
+         * @description Every member that a line of the period was for, the largest total first.
+         */
+        BeneficiaryReport: {
+            pending: components["schemas"]["PendingView"];
+            /** Beneficiaries */
+            beneficiaries: components["schemas"]["BeneficiaryTotal"][];
+        };
+        /**
+         * BeneficiaryTotal
+         * @description What was spent on one member of the household. A refund lowers it.
+         */
+        BeneficiaryTotal: {
+            /** Member Id */
+            member_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Total Minor */
+            total_minor: number;
         };
         /**
          * BudgetClass
@@ -3272,6 +3316,23 @@ export interface components {
             saved: boolean;
             /** Several Parts */
             several_parts: boolean;
+        };
+        /**
+         * EditedLineView
+         * @description A registered line that a person changed after its confirmation.
+         */
+        EditedLineView: {
+            /** Id */
+            id: string;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Description */
+            description: string;
+            /** Amount Minor */
+            amount_minor: number;
         };
         /**
          * EditedRowView
@@ -4735,6 +4796,34 @@ export interface components {
             version: number;
             /** Change Note */
             change_note?: string | null;
+        };
+        /**
+         * RevertRefused
+         * @description The `edited_after_confirm` problem of a revert, with the first fifty lines that changed.
+         *
+         *     `force` reverts all the same. Another conflict of the route has neither the count nor the lines.
+         */
+        RevertRefused: {
+            /** Type */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /**
+             * Code
+             * @description A stable word. Treat a code you do not know by its status.
+             */
+            code: string;
+            /** Errors */
+            errors?: components["schemas"]["FieldError"][];
+            /**
+             * Edited Count
+             * @default 0
+             */
+            edited_count: number;
+            /** Edited Lines */
+            edited_lines?: components["schemas"]["EditedLineView"][];
         };
         /**
          * RevertedImport
@@ -7920,6 +8009,15 @@ export interface operations {
                     "application/json": components["schemas"]["RevertedImport"];
                 };
             };
+            /** @description The import was not reverted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RevertRefused"];
+                };
+            };
             /** @description The request was refused. */
             422: {
                 headers: {
@@ -11029,6 +11127,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagReport"];
+                };
+            };
+            /** @description The request was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem, named by its `code`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    beneficiary_report_api_v1_reports_beneficiaries_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeneficiaryReport"];
                 };
             };
             /** @description The request was refused. */

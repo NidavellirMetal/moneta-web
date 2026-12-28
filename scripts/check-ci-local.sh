@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: node-quality required
-# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke image-checks publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder mutation eol-node browser
+# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build smoke image-checks publish version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder mutation eol-node browser
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -19,7 +19,7 @@ mkdir -p "${LOGS}"
 exec 9>"${CACHE}/lock"
 flock 9
 
-NODE_IMAGE=node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+NODE_IMAGE=node:26-bookworm@sha256:46b1474ea201f33d5e7e48161021d9951de265d886ec0e638ebfb430ac3e84be
 GITLEAKS_IMAGE=ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
 IMAGE=moneta-web:local
 export WEB_PORT="${WEB_PORT:-18088}"
@@ -184,13 +184,12 @@ python3 "${COMMON}/scripts/contract_lock.py" --lock vendor/moneta/contract.lock.
 git diff --exit-code -- src/generated
 
 ran node-quality docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract
-ran lint build scan smoke image-checks version-preflight browser
+ran lint build smoke image-checks version-preflight browser
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped required "an aggregate of GitHub job results"
 skipped image-guard "runs only on a Dependabot pull request"
 skipped publish "pushes and signs the image on a tag. The arm64 build and its structure test run only there"
-skipped cleanup "deletes the handoff tag from the registry"
 skipped version "a one-line output of the tag, which only a tag push has"
 skipped supply-chain "needs the code scanning upload of a tag run"
 skipped images "calls container.yml on a tag. Its jobs are run or named here"

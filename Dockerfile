@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# node:24-alpine
+# node:26-alpine
 
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -11,7 +11,7 @@ RUN npm run build
 
 # The health probe is one static program. Its failure cases run here, for each platform that
 # is built, and they use the loopback address only.
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS probe
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS probe
 
 RUN apk add --no-cache gcc=15.2.0-r9 musl-dev=1.2.6-r7 fortify-headers=3.0.2-r0
 WORKDIR /probe
@@ -26,7 +26,7 @@ RUN --network=none ./healthcheck_test ./healthcheck
 
 # The runtime root holds nginx and the libraries that it loads. The package list stays, so a
 # scanner sees every package.
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS rootfs
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS rootfs
 
 RUN mkdir -p /rootfs/etc/apk /rootfs/tmp \
     && cp -a /etc/apk/repositories /etc/apk/keys /rootfs/etc/apk/ \
@@ -62,11 +62,11 @@ FROM scratch
 
 LABEL org.opencontainers.image.title="moneta-web" \
       org.opencontainers.image.description="Web client for a personal expense ledger. It calls the engine on the same origin." \
-      org.opencontainers.image.source="https://github.com/pirlruc/moneta-web" \
-      org.opencontainers.image.url="https://github.com/pirlruc/moneta-web" \
-      org.opencontainers.image.documentation="https://github.com/pirlruc/moneta-web/blob/main/README.md" \
-      org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.version="0.2.1"
+      org.opencontainers.image.source="https://github.com/NidavellirMetal/moneta-web" \
+      org.opencontainers.image.url="https://github.com/NidavellirMetal/moneta-web" \
+      org.opencontainers.image.documentation="https://github.com/NidavellirMetal/moneta-web/blob/main/README.md" \
+      org.opencontainers.image.licenses="LicenseRef-Proprietary" \
+      org.opencontainers.image.version="0.3.0"
 
 ARG REVISION=unknown
 LABEL org.opencontainers.image.revision="${REVISION}"

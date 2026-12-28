@@ -51,6 +51,17 @@ export interface TrendReport extends Waiting {
   readonly points: readonly TrendPoint[];
 }
 
+/** What was spent on one member of the household. */
+interface PersonTotal {
+  readonly id: string;
+  readonly name: string;
+  readonly totalMinor: number;
+}
+
+export interface PeopleReport extends Waiting {
+  readonly people: readonly PersonTotal[];
+}
+
 export interface TagTotal {
   readonly name: string;
   readonly totalMinor: number;
@@ -132,6 +143,12 @@ export function yearLines(points: readonly TrendPoint[], month: string): readonl
   }));
 }
 
+/** Everyone that something was spent on, the largest first as the engine sends them. */
+export function readPeople(value: unknown): PeopleReport | null {
+  const found = report(value, "beneficiaries", readPerson);
+  return found === null ? null : { ...found.waiting, people: found.rows };
+}
+
 /** Every year with spending, oldest first. */
 export function readAnnual(value: unknown): AnnualReport | null {
   const found = report(value, "years", readYear);
@@ -182,6 +199,11 @@ function readAmount(row: Row): CategoryAmount | null {
 function readPoint(row: Row): TrendPoint | null {
   const amount = num(row.amount_minor);
   return amount === null || text(row.period) === "" ? null : { period: text(row.period), amountMinor: amount };
+}
+
+function readPerson(row: Row): PersonTotal | null {
+  const total = num(row.total_minor);
+  return total === null || text(row.member_id) === "" ? null : { id: text(row.member_id), name: text(row.display_name), totalMinor: total };
 }
 
 function readTag(row: Row): TagTotal | null {
