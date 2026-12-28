@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import type { PageKey, PageLink } from "../domain/commands.ts";
 import type { Locale } from "../domain/format.ts";
+import { AccountsScreen } from "../ui/accounts/AccountsScreen.tsx";
 import { CashbackScreen } from "../ui/CashbackScreen.tsx";
 import { CashScreen } from "../ui/CashScreen.tsx";
 import { DashboardScreen } from "../ui/DashboardScreen.tsx";
@@ -44,6 +45,8 @@ export type TitleKey =
   | "title.run"
   | "title.report_tags"
   | "title.statement"
+  | "accounts.members"
+  | "accounts.shares"
   | "reports.trends"
   | "reports.people"
   | "rule.new"
@@ -148,6 +151,11 @@ const CATEGORIES: Shared = {
   labelKey: "nav.categories",
   render: (page) => <TaxonomyScreen path={page.path} actions={page.actions.taxonomy} onNavigate={page.onNavigate} />,
 };
+const ACCOUNTS: Shared = {
+  group: "setup",
+  labelKey: "nav.accounts",
+  render: (page) => <AccountsScreen path={page.path} actions={page.actions.accounts} onNavigate={page.onNavigate} />,
+};
 const TEMPLATES: Shared = {
   group: "setup",
   labelKey: "nav.templates",
@@ -204,6 +212,9 @@ export const ROUTES: readonly Route[] = [
   { ...CATEGORIES, path: "/categories", titleKey: "nav.categories", testId: "nav-categories" },
   { ...CATEGORIES, path: "/categories/tags", titleKey: "nav.categories" },
   { ...CATEGORIES, path: "/categories/legacy", titleKey: "nav.categories" },
+  { ...ACCOUNTS, path: "/accounts", titleKey: "nav.accounts", testId: "nav-accounts" },
+  { ...ACCOUNTS, path: "/accounts/members", titleKey: "accounts.members" },
+  { ...ACCOUNTS, path: "/accounts/shares", titleKey: "accounts.shares" },
   { ...TEMPLATES, path: "/templates", titleKey: "nav.templates", testId: "nav-templates" },
   { ...TEMPLATES, path: "/templates/:id", titleKey: "title.template" },
   { ...SETTINGS, path: "/settings/profile", titleKey: "nav.settings", testId: "nav-settings" },

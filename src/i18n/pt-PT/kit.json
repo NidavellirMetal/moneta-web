@@ -79,6 +79,7 @@
       "choose": "Escolher ficheiro",
       "other": "Escolher outro",
       "remove": "Retirar {{name}}"
-    }
+    },
+    "save": "Guardar"
   }
 }
