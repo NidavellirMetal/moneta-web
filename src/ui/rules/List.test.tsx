@@ -5,7 +5,7 @@ import { act } from "react";
 
 import { refused } from "../../api/outcome.ts";
 import { createI18n } from "../../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, nameOf, press, resize, write } from "../../test/roles.ts";
 import { benchOf, ruleRow, rulesOf, runsOf, says, settle, THREE } from "../../test/rules.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
@@ -169,6 +169,32 @@ void test("the order does not change while a filter hides some rules", async () 
   assert.ok(view.said().includes(view.t("rule.locked")));
   await click(byRole(view.host, "button", view.t("rule.menu", { name: "Renda" })));
   assert.equal(allByRole(view.host, "button", view.t("rule.up")).length, 0);
+  view.unmount();
+});
+
+void test("a filtered list is not the whole order while the rules without the filter are read", async () => {
+  const sent: unknown[] = [];
+  let answer: (rules: { items: typeof THREE; version: number; complete: true }) => void = () => undefined;
+  const [bench, runs] = [benchOf(), runsOf()];
+  const actions = rulesOf(THREE, {
+    list: (query) => query.lint === "" ? new Promise((resolve) => { answer = resolve; }) : Promise.resolve({ items: THREE.slice(0, 2), version: 4, complete: true }),
+    reorder: (_version, ids) => { sent.push(ids); return Promise.resolve(null); },
+  });
+  const { ui, go } = routed("/rules?lint=conflict", (path) => <ToastProvider><RulesScreen path={path} actions={actions} bench={bench} runs={runs} onNavigate={() => undefined} /></ToastProvider>);
+  const view = await renderWithLocale(ui, "pt-PT");
+  await settle();
+  const { t } = await createI18n("pt-PT");
+  const move = () => press(byRole(view.host, "link", "Renda"), "ArrowDown", { altKey: true });
+  await go(LIST);
+  await settle();
+  await move();
+  assert.equal(allByRole(view.host, "group", t("rule.order")).length, 0);
+  await act(async () => { answer({ items: THREE, version: 4, complete: true }); await Promise.resolve(); });
+  await settle();
+  await move();
+  await click(byRole(view.host, "button", t("rule.order_save")));
+  await settle();
+  assert.deepEqual(sent, [["r2", "r1", "r3"]]);
   view.unmount();
 });
 

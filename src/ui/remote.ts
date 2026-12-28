@@ -36,7 +36,8 @@ interface Reading<T> {
  * Read through `load`. A new `load` identity means new inputs, so wrap it in
  * `useCallback`. A response for earlier inputs, or one that arrives after the
  * screen closed, is dropped (APP-PAGE-003). With `keep`, the earlier value
- * stays up while the new inputs load. A null `load` does nothing.
+ * stays up while the new inputs load, so read it with `readFor` when the page
+ * says anything about its inputs. A null `load` does nothing.
  */
 export function useLoad<T extends object>(load: Loader<T>, { keep = false } = {}): Load<T> {
   const [held, setHeld] = useState<Held<T>>({ owner: null, value: null, failure: null, revision: 0 });
@@ -79,6 +80,18 @@ export function useLoad<T extends object>(load: Loader<T>, { keep = false } = {}
     reload,
     replace,
   };
+}
+
+/** What was read, and what it was read for. A page that keeps it takes its titles, links, and limits from there. */
+export interface ReadFor<Query, T> {
+  readonly query: Query;
+  readonly page: T;
+}
+
+/** Keep the inputs beside the answer. */
+export async function readFor<Query, T extends object>(query: Query, read: Promise<T | Failure>): Promise<ReadFor<Query, T> | Failure> {
+  const page = await read;
+  return isFailure(page) ? page : { query, page };
 }
 
 function arrived<T>(before: Held<T>, load: Loader<T>, result: T | Failure, keep: boolean): Held<T> {

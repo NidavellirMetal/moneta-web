@@ -15,7 +15,7 @@ import { MonthPicker } from "../kit/MonthPicker.tsx";
 import { RowList } from "../kit/RowList.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useMedia, WIDE } from "../kit/useMedia.ts";
-import { useLoad } from "../remote.ts";
+import { readFor, useLoad } from "../remote.ts";
 import { Reloaded, Waiting } from "../Remote.tsx";
 import { Statement } from "./Statement.tsx";
 import { StatusBadge } from "./StatusBadge.tsx";
@@ -45,21 +45,21 @@ export function StatementsScreen({ path, actions, onNavigate, now = new Date() }
 function List({ query, latest, actions, onNavigate }: Shared & { readonly latest: string }) {
   const { t } = useTranslation();
   const { year, card } = query;
-  const loaded = useLoad(useCallback(() => actions.list({ year, card }), [actions, year, card]), { keep: true });
-  const page = loaded.value;
+  const loaded = useLoad(useCallback(() => readFor({ year, card }, actions.list({ year, card })), [actions, year, card]), { keep: true });
+  const shown = loaded.value;
   const what = t("statements.what");
   return (
     <>
       <div className="filter-fields">
         <MonthPicker value={year} latest={latest} href={(next) => statementsHref({ year: next, card })} testId={YEAR} onNavigate={onNavigate} />
-        <Cards cards={page?.cards ?? []} chosen={card} onChoose={(next) => { onNavigate(statementsHref({ year, card: next })); }} />
+        <Cards cards={shown?.page.cards ?? []} chosen={card} onChoose={(next) => { onNavigate(statementsHref({ year, card: next })); }} />
       </div>
-      {page === null
+      {shown === null
         ? <Waiting prefix={STATEMENTS} what={what} failure={loaded.failure} onRetry={loaded.reload} />
         : (
           <>
             <Reloaded prefix={STATEMENTS} what={what} load={loaded} />
-            <Rows page={page} query={query} onNavigate={onNavigate} />
+            <Rows page={shown.page} query={shown.query} onNavigate={onNavigate} />
           </>
         )}
     </>

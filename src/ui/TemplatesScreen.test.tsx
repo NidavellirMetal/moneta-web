@@ -83,6 +83,20 @@ void test("a new template is tried on an amount and saved", async () => {
   view.unmount();
 });
 
+void test("an amount that the engine refuses shows no parts of the amount before it", async () => {
+  const view = await open("/templates/t1", {
+    list: () => Promise.resolve({ rows: [RENT] }),
+    preview: (amount) => Promise.resolve(amount === -10_000 ? { shares: [{ ...LABELS, amountMinor: -5000 }, { ...LABELS, amountMinor: -5000 }] } : refused(422, "invalid_body")),
+  });
+  await settle(450);
+  const parts = () => allByRole(view.host, "list", view.t("txn.template_result")).length;
+  assert.equal(parts(), 1);
+  await write(byRole(view.host, "textbox", view.t("txn.template_sample")), "-0,01");
+  await settle(450);
+  assert.equal(parts(), 0);
+  view.unmount();
+});
+
 void test("each kind of part has its own field, and a set that does not add up says why", async () => {
   const view = await open("/templates/t1", { list: () => Promise.resolve({ rows: [RENT] }) });
   const save = () => descriptionOf(byRole(view.host, "button", view.t("txn.save")));

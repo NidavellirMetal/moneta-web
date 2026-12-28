@@ -9,7 +9,7 @@ import { RULE_TAB_HREF } from "../../domain/workbench.ts";
 import { Button, ButtonLink } from "../kit/Button.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
 import { useMedia } from "../kit/useMedia.ts";
-import { useLoad } from "../remote.ts";
+import { readFor, useLoad } from "../remote.ts";
 import { Alert, Reloaded, Waiting } from "../Remote.tsx";
 import { PreviewDialog } from "./PreviewDialog.tsx";
 import { ArchiveDialog, BulkBar, useSelection } from "./Bulk.tsx";
@@ -47,21 +47,21 @@ export function List(props: ListProps) {
   const { path, actions, catalog, onGroups, onNavigate } = props;
   const { t } = useTranslation();
   const href = ruleHref(ruleQuery(path));
-  const loaded = useLoad(useCallback(() => actions.list(ruleQuery(href)), [actions, href]), { keep: true });
-  const query = ruleQuery(href);
+  const loaded = useLoad(useCallback(() => readFor(ruleQuery(href), actions.list(ruleQuery(href))), [actions, href]), { keep: true });
+  const shown = loaded.value;
   return (
     <>
       <div className="actions">
         <ButtonLink variant="primary" href="/rules/new" testId={NEW} onNavigate={onNavigate}>{t("rule.new")}</ButtonLink>
         <Groups actions={actions} groups={catalog.groups} onChanged={() => { onGroups(); loaded.reload(); }} />
       </div>
-      <RuleFilters query={query} groups={catalog.groups} onChange={(next) => { onNavigate(ruleHref(next)); }} />
-      {loaded.value === null
+      <RuleFilters query={ruleQuery(href)} groups={catalog.groups} onChange={(next) => { onNavigate(ruleHref(next)); }} />
+      {shown === null
         ? <Waiting prefix={RULES} what={t("rule.what")} failure={loaded.failure} onRetry={loaded.reload} />
         : (
           <>
             <Reloaded prefix={RULES} what={t("rule.what")} load={loaded} />
-            <Rules {...props} list={loaded.value} query={query} onChanged={loaded.reload} />
+            <Rules {...props} list={shown.page} query={shown.query} onChanged={loaded.reload} />
           </>
         )}
     </>

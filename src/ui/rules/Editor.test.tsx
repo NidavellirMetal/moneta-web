@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { mock, test, type TestContext } from "node:test";
 
-import { act, useState } from "react";
+import { act } from "react";
 
 import { refused } from "../../api/outcome.ts";
 import type { EditorActions, RuleSave } from "../../api/ruleEditor.ts";
 import { holdProposal } from "../../domain/workbench.ts";
 import { createI18n } from "../../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, descriptionOf, write } from "../../test/roles.ts";
 import { editorOf, REPORT, says, settle } from "../../test/rules.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
@@ -98,25 +98,18 @@ void test("what is typed while the save runs stays, and the next save has it", a
   view.unmount();
 });
 
-/** The editor behind an address that follows it, as in the app. */
-function Routed({ actions, seen }: { readonly actions: EditorActions; readonly seen: (go: (path: string) => void) => void }) {
-  const [path, setPath] = useState("/rules/new");
-  seen(setPath);
-  return <ToastProvider><Editor path={path} actions={actions} onNavigate={setPath} /></ToastProvider>;
-}
-
 void test("a new rule keeps what is typed while it is created, and is the stored rule from then on", async () => {
   const { t } = await createI18n("pt-PT");
   const sent: { readonly name: string; readonly ruleId: string | null; readonly version: number | null }[] = [];
   const tested: unknown[] = [];
   let answer: (rule: { id: string; version: number; priority: number }) => void = () => undefined;
-  let go: (path: string) => void = () => undefined;
   const actions = stored({ id: "r9", name: "Guardada" }, {
     createRule: ({ name, ruleId, version }) => { sent.push({ name, ruleId, version }); return new Promise((resolve) => { answer = resolve; }); },
     saveRule: ({ name, ruleId, version }) => { sent.push({ name, ruleId, version }); return Promise.resolve(refused(409, "rule_version_conflict", { rule: { ...STORED, id: "r9", version: 2 } })); },
     testRule: (body) => { tested.push(body.priority); return Promise.resolve(REPORT); },
   });
-  const view = await renderWithLocale(<Routed actions={actions} seen={(next) => { go = next; }} />, "pt-PT");
+  const { ui, go } = routed("/rules/new", (path, navigate) => <ToastProvider><Editor path={path} actions={actions} onNavigate={navigate} /></ToastProvider>);
+  const view = await renderWithLocale(ui, "pt-PT");
   await settle();
   const name = () => byRole(view.host, "textbox", t("rule.name")) as HTMLInputElement;
   const push = async (label: string) => { await click(byRole(view.host, "button", label)); await settle(); };
@@ -138,10 +131,10 @@ void test("a new rule keeps what is typed while it is created, and is the stored
   assert.deepEqual(sent, [{ name: "Loja", ruleId: null, version: null }, { name: "Loja da rua", ruleId: "r9", version: 1 }]);
   await push(t("rule.discard"));
   assert.equal(name().value, "Guardada");
-  act(() => { go("/rules/new"); });
+  await go("/rules/new");
   await settle();
   assert.equal(name().value, "");
-  act(() => { go("/rules/r9"); });
+  await go("/rules/r9");
   await settle();
   assert.equal(name().value, "Guardada");
   view.unmount();

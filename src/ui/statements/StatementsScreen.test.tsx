@@ -8,7 +8,7 @@ import type { StatementActions } from "../../api/statements.ts";
 import { readStatementDetail, readStatements, type CardStatement, type StatementDetail } from "../../domain/statements.ts";
 import type { TxnRow } from "../../domain/txnRead.ts";
 import { createI18n } from "../../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, resize, write } from "../../test/roles.ts";
 import { STATEMENT, STATEMENT_DETAIL } from "../../test/statements.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
@@ -39,12 +39,12 @@ async function open(context: TestContext, path: string, load: Partial<StatementA
     lines: () => Promise.resolve({ rows: [], next: null, totals: null }),
     ...load,
   };
-  const screen = createElement(StatementsScreen, { path, now: new Date(2099, 3, 2), actions, onNavigate: (to: string) => { visited.push(to); } });
-  const view = await renderWithLocale(createElement(ToastProvider, null, screen), "en");
+  const { ui, go } = routed(path, (at) => createElement(StatementsScreen, { path: at, now: new Date(2099, 3, 2), actions, onNavigate: (to: string) => { visited.push(to); } }));
+  const view = await renderWithLocale(createElement(ToastProvider, null, ui), "en");
   context.after(() => { act(() => { view.unmount(); }); });
   await act(async () => { await Promise.resolve(); });
   const { t } = await createI18n("en");
-  return { host: view.host, t, visited };
+  return { host: view.host, t, visited, go };
 }
 
 void test("each statement says what is still open, and opens", async (context) => {
@@ -83,6 +83,16 @@ void test("two cards are a choice, and each row names its own", async (context) 
   await resize(360);
   assert.equal(allByRole(host, "table").length, 0);
   assert.ok(byRole(host, "list", t("statements.of_year", { year: "2098" })).textContent.includes("Cartão Teste"));
+});
+
+void test("the statements of a year keep its name and its links while another year loads", async (context) => {
+  await resize(1024);
+  const { host, t, go } = await open(context, "/statements?year=2099", {
+    list: ({ year }) => year === "2099" ? Promise.resolve({ rows: [row()], cards: CARDS }) : new Promise(() => undefined),
+  });
+  await go("/statements?year=2098");
+  const table = byRole(byRole(host, "region", t("statements.of_year", { year: "2099" })), "table");
+  assert.equal(byRole(table, "link").getAttribute("href"), "/statements/s1?year=2099");
 });
 
 void test("a year without statements leads to the import, and a failed list can be tried again", async (context) => {
