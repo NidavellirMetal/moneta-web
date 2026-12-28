@@ -137,6 +137,25 @@ void test("an income that was removed can be put back", async (context) => {
   assert.match(textByTestId(none.host, "incomes"), /no reference income yet/u);
 });
 
+void test("each change of the incomes starts from the list that was saved last", async (context) => {
+  // The list is not read again in time.
+  let reads = 0;
+  const { host, t, log } = await open(context, "/settings/inputs", {
+    incomes: () => { reads += 1; return reads === 1 ? Promise.resolve([NEXT, OLD]) : new Promise(() => undefined); },
+  });
+  const remove = (name: string) => click(byRole(host, "button", t("set.remove_name", { name })));
+  await click(byRole(host, "button", t("set.edit_name", { name: OLD.label })));
+  await write(byRole(host, "textbox", t("set.income_months")), "13");
+  await click(byRole(host, "button", t("kit.save")));
+  await remove("Rendimento B");
+  assert.deepEqual(log.at(-1), [{ ...OLD, months: 13 }]);
+  await click(byRole(host, "button", t("set.undo")));
+  assert.deepEqual(log.at(-1), [NEXT, { ...OLD, months: 13 }]);
+  await remove("Rendimento A");
+  await remove("Rendimento B");
+  assert.deepEqual(log.slice(-2), [[NEXT], []]);
+});
+
 void test("the export asks for the days and names the file after them", async (context) => {
   const kept = { create: URL.createObjectURL.bind(URL), revoke: URL.revokeObjectURL.bind(URL) };
   const names: string[] = [];

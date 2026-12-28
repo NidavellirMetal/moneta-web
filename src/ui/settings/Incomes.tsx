@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SettingsActions } from "../../api/settings.ts";
 import { isoDate } from "../../domain/extra.ts";
 import { formatDay, formatMinor, parseMinor, type Locale } from "../../domain/format.ts";
-import { parseMonths, withIncome, type Income } from "../../domain/settings.ts";
+import { newestFirst, parseMonths, withIncome, type Income } from "../../domain/settings.ts";
 import { Badge } from "../kit/Badge.tsx";
 import { Button } from "../kit/Button.tsx";
 import { Card } from "../kit/Card.tsx";
@@ -38,6 +38,8 @@ export function Incomes({ actions, now }: { readonly actions: SettingsActions; r
   const loaded = useLoad(useCallback(() => actions.incomes(), [actions]));
   const what = t("set.incomes_what");
   const rows = loaded.value;
+  /** The next change starts from this list, so it does not wait for another read. */
+  const saved = (list: readonly Income[]) => { loaded.replace(newestFirst(list)); };
   return (
     <Card
       title={t("set.incomes")}
@@ -50,23 +52,24 @@ export function Incomes({ actions, now }: { readonly actions: SettingsActions; r
         : (
           <>
             <Reloaded prefix={PREFIX} what={what} load={loaded} />
-            <Rows rows={rows} today={isoDate(now)} actions={actions} onEdit={(income) => { setOpen({ income }); }} onChanged={loaded.reload} />
+            <Rows rows={rows} today={isoDate(now)} actions={actions} onEdit={(income) => { setOpen({ income }); }} onSaved={saved} />
           </>
         )}
       {open === null || rows === null ? null : (
-        <IncomeDialog income={open.income} rows={rows} today={isoDate(now)} actions={actions} onSaved={loaded.reload} onClose={() => { setOpen(null); }} />
+        <IncomeDialog income={open.income} rows={rows} today={isoDate(now)} actions={actions} onSaved={saved} onClose={() => { setOpen(null); }} />
       )}
     </Card>
   );
 }
 
 /** Removing one is done at once, and the message can put it back. */
-function Rows({ rows, today, actions, onEdit, onChanged }: {
+function Rows({ rows, today, actions, onEdit, onSaved }: {
   readonly rows: readonly Income[];
   readonly today: string;
   readonly actions: SettingsActions;
   readonly onEdit: (income: Income) => void;
-  readonly onChanged: () => void;
+  /** The list that the engine keeps now. */
+  readonly onSaved: (list: readonly Income[]) => void;
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
@@ -76,7 +79,7 @@ function Rows({ rows, today, actions, onEdit, onChanged }: {
   if (rows.length === 0) {
     return <p>{t("set.incomes_none")}</p>;
   }
-  const keep = (list: readonly Income[], done: () => void) => { removing.run(() => actions.saveIncomes(list), () => { onChanged(); done(); }); };
+  const keep = (list: readonly Income[], done: () => void) => { removing.run(() => actions.saveIncomes(list), () => { onSaved(list); done(); }); };
   const remove = (row: Income) => {
     keep(withIncome(rows, row.from, null), () => {
       toast({ text: t("set.income_removed"), action: { label: t("set.undo"), onAct: () => { keep(rows, () => undefined); } } });
@@ -142,7 +145,7 @@ function IncomeDialog({ income, rows, today, actions, onSaved, onClose }: {
   readonly rows: readonly Income[];
   readonly today: string;
   readonly actions: SettingsActions;
-  readonly onSaved: () => void;
+  readonly onSaved: (list: readonly Income[]) => void;
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -151,6 +154,7 @@ function IncomeDialog({ income, rows, today, actions, onSaved, onClose }: {
   const [typed, setTyped] = useState(before);
   const set = (patch: Partial<Typed>) => { setTyped((now) => ({ ...now, ...patch })); };
   const read = readIncome(typed, locale, rows.filter((row) => row !== income));
+  const listWith = (next: Income) => withIncome(rows, income?.from ?? "", next);
   return (
     <SaveDialog
       title={income === null ? t("set.income_new") : t("set.edit_name", { name: income.label })}
@@ -158,8 +162,8 @@ function IncomeDialog({ income, rows, today, actions, onSaved, onClose }: {
       dirty={JSON.stringify(typed) !== JSON.stringify(before)}
       body={read.income}
       done={t("set.income_saved")}
-      onSave={(next) => actions.saveIncomes(withIncome(rows, income?.from ?? "", next))}
-      onSaved={onSaved}
+      onSave={(next) => actions.saveIncomes(listWith(next))}
+      onSaved={(next) => { onSaved(listWith(next)); }}
       onClose={onClose}
     >
       {(need) => (
