@@ -57,6 +57,18 @@ jobs:
       issues: write
     uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
 
+  # Red after the review date of a deviation, also in a week without a pull request.
+  review-dates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/check-review-dates.sh
+
   # The money and the splitting of a line. All of src/domain and src/api takes about 12 hours.
   mutation:
     permissions:
