@@ -16,7 +16,7 @@ import {
   type ReviewPart,
 } from "../domain/review.ts";
 import { readCatalog, type TxnDetail } from "../domain/txnRead.ts";
-import { readHistory } from "../domain/importRead.ts";
+import { readImports } from "../domain/importRead.ts";
 import { readScopeKinds, readTxnIds } from "../domain/reviewCard.ts";
 import { loadDetail, loadSubcategories, prefillRule, type LedgerActions } from "./ledger.ts";
 import { createRule, type RuleSave, type SavedRule } from "./ruleEditor.ts";
@@ -117,7 +117,7 @@ async function accountsOf(api: Client<paths>): Promise<ReadonlyMap<string, strin
     if (sent.kind !== "ok") {
       return sent;
     }
-    for (const row of readHistory(sent.data)) {
+    for (const row of readImports(sent.data)) {
       found.set(row.id, row.accountName);
     }
     used.add(cursor ?? "");

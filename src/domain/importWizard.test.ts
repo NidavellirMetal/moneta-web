@@ -3,116 +3,65 @@ import { test } from "node:test";
 
 import * as fc from "fast-check";
 
-import { catalogFrom, readBatch, readProfileId } from "./importRead.ts";
-import {
-  canUpload,
-  fileKind,
-  initialWizard,
-  isHistoryPath,
-  MAX_UPLOAD_BYTES,
-  needsMapping,
-  noticeKey,
-  mappingName,
-  profileCode,
-  reduceWizard,
-  rejectFile,
-  reviewHref,
-  type BatchSummary,
-  type WizardState,
-} from "./importWizard.ts";
+import { earlierImport, readImport, readProfile, readUploaded, revertCounts, type Profile } from "./importRead.ts";
+import { fileKind, fileSize, importHref, importTab, linesHref, MAX_UPLOAD_BYTES, presetProfile, profilesFor, rejectFiles } from "./importWizard.ts";
 
-const batch: BatchSummary = {
-  id: "b1",
-  pending: 2,
-  skipped: 1,
-  possibleDuplicates: 0,
-  fileName: "mov.csv",
+const options = {
+  delimiter: ";",
+  encoding: "utf-8",
+  skip_rows: 0,
+  header_row: true,
+  columns: { booking_date: "Data", value_date: "Data", description: "Texto", amount: "Valor" },
+  date_format: "%d-%m-%Y",
+  decimal_separator: ",",
+  thousands_separator: ".",
+  amount_sign: "as_is",
+  default_currency: "EUR",
 };
 
-function ready(): WizardState {
-  return reduceWizard(reduceWizard(initialWizard(), { type: "pick", name: "mov.csv", size: 12 }), {
-    type: "account",
-    id: "acc",
-  });
+function profile(id: string, accountId: string | null, stored: unknown = options): Profile {
+  const read = readProfile({ id, code: id, name: id, parser: "generic_csv", options: stored, account_id: accountId });
+  assert.ok(read !== null);
+  return read;
 }
 
-void test("a file is accepted only for the four statement kinds under the cap", async () => {
-  assert.equal(fileKind("MOV.CSV"), "csv");
-  assert.equal(fileKind("note.pdf"), "pdf");
-  assert.equal(fileKind("book.xls"), "xls");
-  assert.equal(fileKind("book.xlsx"), "xlsx");
-  assert.equal(fileKind("notes.txt"), null);
-  assert.equal(fileKind("noext"), null);
-  assert.equal(rejectFile("mov.csv", 12), null);
-  assert.equal(rejectFile("notes.txt", 12), "kind");
-  assert.equal(rejectFile("mov.csv", MAX_UPLOAD_BYTES + 1), "too_large");
-  assert.equal(rejectFile("mov.csv", -1), "too_large");
-  await fc.assert(fc.property(fc.string(), (name) => {
-    const kind = fileKind(name);
-    const kinds: readonly string[] = ["pdf", "csv", "xls", "xlsx"];
-    return kind === null || kinds.includes(kind);
-  }));
+void test("one file of a known kind is accepted, up to 10 MB", async () => {
+  assert.deepEqual(["MOV.CSV", "note.pdf", "book.xls", "book.xlsx", "notes.txt", "noext"].map(fileKind), ["csv", "pdf", "xls", "xlsx", null, null]);
+  const csv = { name: "mov.csv", size: 12 };
+  assert.deepEqual([[csv], [], [csv, csv], [{ name: "a.txt", size: 1 }], [{ ...csv, size: MAX_UPLOAD_BYTES + 1 }]].map(rejectFiles), [null, "one", "one", "kind", "too_large"]);
+  await fc.assert(fc.property(fc.string(), (name) => fileKind(name) === null || /\.(pdf|csv|xlsx?)$/iu.test(name) || /^(pdf|csv|xlsx?)$/iu.test(name)));
 });
 
-void test("the wizard collects a mapping only for a csv without a profile", () => {
-  const csv = ready();
-  assert.equal(needsMapping(csv, 0), true);
-  assert.equal(canUpload(csv, 0), false);
-  assert.equal(canUpload(csv, 1), true);
-  const mapped = reduceWizard(csv, { type: "map" });
-  assert.equal(mapped.step, "mapping");
-  const saved = reduceWizard(mapped, { type: "profileSaved", id: "p1" });
-  assert.equal(saved.step, "select");
-  assert.equal(canUpload(saved, 0), true);
-  const pdf = reduceWizard(initialWizard(), { type: "pick", name: "card.pdf", size: 4 });
-  assert.equal(needsMapping(pdf, 0), false);
-  const refused = reduceWizard(initialWizard(), { type: "pick", name: "x.bin", size: 4 });
-  assert.equal(refused.error, "kind");
-  assert.equal(noticeKey(refused.error), "import.kind");
-  assert.equal(noticeKey("too_large"), "import.too_large");
-  assert.equal(noticeKey("not_found"), null);
-  assert.equal(noticeKey(null), null);
+void test("a size is short, and never zero", () => {
+  assert.deepEqual([0, 1025, 86_000, 1_600_000].map((bytes) => fileSize(bytes, "pt-PT")), ["1 KB", "2 KB", "84 KB", "1,5 MB"]);
 });
 
-void test("a staged batch opens review and a reset clears the form", () => {
-  const staged = reduceWizard(ready(), { type: "staged", batch });
-  assert.equal(staged.step, "staged");
-  assert.equal(staged.batch?.pending, 2);
-  assert.equal(reviewHref("b1"), "/review?batch=b1");
-  const failed = reduceWizard(staged, { type: "fail", code: "already_imported" });
-  assert.equal(failed.error, "already_imported");
-  assert.deepEqual(reduceWizard(failed, { type: "reset" }), initialWizard());
-  const chosen = reduceWizard(ready(), { type: "profile", id: "p9" });
-  assert.equal(chosen.profileId, "p9");
-  assert.equal(isHistoryPath("/import/history"), true);
-  assert.equal(isHistoryPath("/import"), false);
-  assert.equal(profileCode("ABCDEF12-zz"), "pabcdef12");
-  assert.equal(profileCode("---"), "p00000000");
-  assert.equal(mappingName(null, "acc"), "pacc00000");
-  assert.equal(mappingName("", "acc"), "pacc00000");
-  assert.equal(mappingName("mov.csv", "acc"), "mov.csv");
+void test("the profiles are the ones of the account, and the only one of its own is chosen", () => {
+  const [own, other, shared, old] = [profile("own", "a"), profile("other", "b"), profile("shared", null), profile("old", "a", { date: "Data" })];
+  assert.deepEqual(profilesFor([own, other, shared, old], "a"), [own, shared, old]);
+  assert.equal(old.options, null);
+  assert.equal(presetProfile([own, other, shared, old], "a"), "own");
+  assert.equal(presetProfile([own, profile("two", "a")], "a"), "");
+  assert.equal(presetProfile([shared, old], "a"), "");
 });
 
-void test("list payloads keep only rows that have an id", () => {
-  const catalog = catalogFrom(
-    { items: [{ id: "a", name: "Conta" }, { name: "skip" }, "nope"] },
-    { items: [{ id: "p", name: "CSV" }] },
-    { items: [{ id: "b", file_name: "mov.csv", account_name: "Conta", status: "open", pending: 1, lines: 1, created_at: "2024-01-02" }] },
-  );
-  assert.equal(catalog.accounts.length, 1);
-  const profile = catalog.profiles[0];
-  const row = catalog.history[0];
-  assert.ok(profile !== undefined);
-  assert.ok(row !== undefined);
-  assert.equal(profile.name, "CSV");
-  assert.equal(row.fileName, "mov.csv");
-  assert.equal(row.pending, 1);
-  assert.deepEqual(catalogFrom(null, [], { items: "no" }), { accounts: [], profiles: [], history: [] });
-  assert.equal(readBatch({ id: "b", pending: 3, skipped: 1.5, possible_duplicates: 0 }, "mov.csv")?.pending, 3);
-  assert.equal(readBatch({ id: "b", pending: 3, skipped: 1.5, possible_duplicates: 0 }, "mov.csv")?.skipped, 0);
-  assert.equal(readBatch({ pending: 1 }, "mov.csv"), null);
-  assert.equal(readBatch(null, "mov.csv"), null);
-  assert.equal(readProfileId({ id: "p" }), "p");
-  assert.equal(readProfileId({ id: "" }), null);
-  assert.equal(readProfileId([]), null);
+void test("the addresses of an import", () => {
+  assert.deepEqual(["/import", "/import/history?x=1", "/import/other"].map(importTab), ["file", "history", "file"]);
+  assert.equal(linesHref({ accountId: "a", from: "2026-11-01", to: "" }), "/transactions?from=2026-11-01&account=a");
+  assert.deepEqual([importHref({ id: "b 1", pending: 1 }), importHref({ id: "b1", pending: 0 })], ["/review?batch=b%201", "/import/history"]);
+});
+
+void test("a refusal names the earlier import, and an odd body names none", () => {
+  assert.equal(earlierImport({ errors: [{ pointer: "/batch_id", code: "already_imported", message: "b1" }] }), "b1");
+  assert.deepEqual([null, {}, { errors: [null, { code: "other", message: "b1" }] }, { errors: [{ code: "already_imported" }] }].map(earlierImport), [null, null, null, null]);
+});
+
+void test("an answer without its parts gives empty ones", () => {
+  assert.equal(readImport({ id: "" }), null);
+  assert.equal(readUploaded(null), null);
+  assert.equal(readProfile([]), null);
+  const row = readImport({ id: "b1", balance: { mismatch_count: 0 } });
+  assert.deepEqual([row?.balance, row?.bands, row?.from, row?.refreshing], [{ count: 0, rows: [] }, { high: 0, medium: 0, low: 0 }, "", false]);
+  assert.equal(readImport({ id: "b1" })?.balance, null);
+  assert.deepEqual(revertCounts({ unlinked_count: -1 }), { unlinked: 0, reopened: 0 });
 });

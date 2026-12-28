@@ -6,7 +6,7 @@ import { CashbackScreen } from "../ui/CashbackScreen.tsx";
 import { CashScreen } from "../ui/CashScreen.tsx";
 import { DashboardScreen } from "../ui/DashboardScreen.tsx";
 import { HistoryScreen } from "../ui/HistoryScreen.tsx";
-import { ImportScreen } from "../ui/ImportScreen.tsx";
+import { ImportScreen } from "../ui/import/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/ReportsScreen.tsx";

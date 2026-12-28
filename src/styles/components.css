@@ -1681,3 +1681,132 @@
     gap: var(--space-1);
   }
 }
+
+@layer components {
+  /* A place for one file */
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4);
+    border: 2px dashed var(--control);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+
+  .drop-over {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    border-style: solid;
+  }
+
+  /* The input lies over its label, so the whole button is the input for a finger and for the focus. */
+  .drop-pick {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .drop-pick > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .drop-pick > input::file-selector-button {
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  .drop-pick:has(:focus-visible) > .btn {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .drop-pick:has(:disabled) > .btn {
+    opacity: 0.6;
+  }
+
+  .drop-file {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+  }
+
+  .drop-file > p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Import */
+  .import-steps {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+    width: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    .import-steps {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+    }
+  }
+
+  .import-form,
+  .import-choices {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .import-form > .btn {
+    align-self: flex-start;
+  }
+
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .stage > progress {
+    width: 12rem;
+    max-width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .import-received {
+    width: 100%;
+  }
+
+  .import-next,
+  .import-bands,
+  .import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .import-next {
+    justify-content: flex-end;
+  }
+
+  .import-facts {
+    display: block;
+    margin-block-end: var(--space-2);
+  }
+}
