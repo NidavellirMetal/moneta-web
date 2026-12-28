@@ -31,13 +31,16 @@ export function useOrder(list: RuleList, able: boolean, actions: Pick<RulesActio
   const toast = useToast();
   const [draft, setDraft] = useState<readonly string[] | null>(null);
   const [said, setSaid] = useState("");
-  /** The order that was saved last. The list still has the old one until it is read again. */
-  const [saved, setSaved] = useState<readonly string[] | null>(null);
+  /** The order that was saved last, and the version of the list then. That list has the old order until it is read again. */
+  const [saved, setSaved] = useState<{ readonly order: readonly string[] | null; readonly version: number } | null>(null);
   const saving = useAction();
   const held = useRef<Element | null>(null);
   const stored = byPriority(list.items);
   const ids = stored.map((rule) => rule.id);
-  const wanted = draft === null || !able ? ids : mergeOrder(draft, stored);
+  const isSaved = saved !== null && draft === saved.order;
+  // A list with another version was read after the save, so the engine knows better.
+  const over = isSaved && list.version !== saved.version;
+  const wanted = draft === null || !able || over ? ids : mergeOrder(draft, stored);
   useLayoutEffect(() => {
     const control = held.current;
     held.current = null;
@@ -62,7 +65,7 @@ export function useOrder(list: RuleList, able: boolean, actions: Pick<RulesActio
   };
   return {
     rows: ordered(stored, wanted),
-    changed: draft !== saved && !sameOrder(ids, wanted),
+    changed: !isSaved && !sameOrder(ids, wanted),
     said,
     saving,
     move,
@@ -80,7 +83,7 @@ export function useOrder(list: RuleList, able: boolean, actions: Pick<RulesActio
       saving.run(
         async () => (await actions.reorder(list.version, wanted)) ?? { saved: true },
         () => {
-          setSaved(draft);
+          setSaved({ order: draft, version: list.version });
           setSaid("");
           toast({ text: t("rule.order_saved") });
           onSaved();

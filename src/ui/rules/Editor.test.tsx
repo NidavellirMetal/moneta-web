@@ -74,6 +74,30 @@ void test("a rule that is only renamed keeps every label, and an empty descripti
   view.unmount();
 });
 
+void test("what is typed while the save runs stays, and the next save has it", async () => {
+  const saved: RuleSave[] = [];
+  const waiting: ((rule: { id: string; version: number }) => void)[] = [];
+  const view = await open(stored({}, { saveRule: (body) => { saved.push(body); return new Promise((resolve) => { waiting.push(resolve); }); } }));
+  const name = byRole(view.host, "textbox", view.t("rule.name")) as HTMLInputElement;
+  const note = byRole(view.host, "textbox", view.t("rule.note")) as HTMLInputElement;
+  const answer = async (version: number) => {
+    await act(async () => { waiting.shift()?.({ id: "r1", version }); await Promise.resolve(); });
+    await settle();
+  };
+  await write(note, "Primeira");
+  await view.push(view.t("rule.save"));
+  await write(name, "Farmácia da rua");
+  await write(note, "Segunda");
+  await answer(4);
+  assert.deepEqual([name.value, note.value], ["Farmácia da rua", "Segunda"]);
+  await view.push(view.t("rule.save"));
+  await write(name, "Farmácia da praça");
+  await answer(5);
+  assert.deepEqual([name.value, note.value], ["Farmácia da praça", ""], "the note that was sent goes");
+  assert.deepEqual(saved.map((body) => [body.name, body.note, body.version]), [["Farmácia", "Primeira", 3], ["Farmácia da rua", "Segunda", 4]]);
+  view.unmount();
+});
+
 void test("a new rule says what is still missing, one thing at a time", async () => {
   const saved: RuleSave[] = [];
   const view = await open(editorOf({ createRule: (body) => { saved.push(body); return Promise.resolve({ id: "r9", version: 1 }); } }), "/rules/new");

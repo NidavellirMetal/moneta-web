@@ -131,6 +131,34 @@ void test("an order that is not saved survives another change, and an old one st
   view.unmount();
 });
 
+void test("a list that is read after a save shows the order of the engine, and the next move starts from it", async () => {
+  const [renda, farmacia, viagens] = THREE;
+  assert.ok(renda !== undefined && farmacia !== undefined && viagens !== undefined);
+  const placed = (rows: readonly (typeof renda)[]) => rows.map((rule, index) => ({ ...rule, priority: (index + 1) * 10 }));
+  const saved: unknown[] = [];
+  const lists = [THREE, placed([farmacia, renda, viagens]), placed([viagens, renda, farmacia])];
+  let reads = 0;
+  const view = await open(rulesOf(THREE, {
+    list: () => { reads += 1; return Promise.resolve({ items: lists[reads - 1] ?? [], version: 3 + reads, complete: true }); },
+    reorder: (version, ids) => { saved.push([version, ids]); return Promise.resolve(null); },
+  }));
+  await view.act("Renda", "down");
+  await click(byRole(view.host, "button", view.t("rule.order_save")));
+  await settle();
+  assert.deepEqual([reads, view.order()], [2, ["Farmácia", "Renda", "Viagens"]]);
+  // Somebody else gave the rules another order before this page reads them again.
+  await click(byRole(view.host, "switch", view.t("rule.enabled_of", { name: "Viagens" })));
+  await settle();
+  assert.deepEqual([reads, view.order()], [3, ["Viagens", "Renda", "Farmácia"]]);
+  assert.equal(allByRole(view.host, "group", view.t("rule.order")).length, 0);
+  await press(byRole(view.host, "link", "Farmácia"), "ArrowUp", { altKey: true });
+  assert.deepEqual(view.order(), ["Viagens", "Farmácia", "Renda"]);
+  await click(byRole(view.host, "button", view.t("rule.order_save")));
+  await settle();
+  assert.deepEqual(saved, [[4, ["r2", "r1", "r3"]], [6, ["r3", "r2", "r1"]]]);
+  view.unmount();
+});
+
 void test("the order does not change while a filter hides some rules", async () => {
   const view = await open(rulesOf(), "/rules?lint=conflict&group=g1&state=on&origin=manual");
   assert.equal(allByRole(view.host, "columnheader", view.t("rule.place")).length, 0);

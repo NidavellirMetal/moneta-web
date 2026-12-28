@@ -94,7 +94,8 @@ function Form({ initial, catalog, actions, onNavigate, onReload }: {
       () => draft.ruleId === null ? actions.createRule(body) : actions.saveRule(body),
       (saved) => {
         toast({ text: t("rule.saved") });
-        setDraft({ ...draft, note: "", ruleId: saved.id, version: saved.version });
+        // The person can go on typing while the save runs. Only the note that was sent goes.
+        setDraft((now) => ({ ...now, note: now.note === draft.note ? "" : now.note, ruleId: saved.id, version: saved.version }));
         onNavigate(`/rules/${saved.id}`);
       },
       (failure) => { setConflict(currentRule(failure)); },
