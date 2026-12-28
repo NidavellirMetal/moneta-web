@@ -28,7 +28,7 @@ const nodeInAssert = ["CallExpression.arguments[callee.property.name=/^querySele
   }));
 
 export default tseslint.config(
-  { ignores: ["dist/**", "dist-gallery/**", "coverage/**", "src/generated/**", "scripts/**", "eslint.config.js"] },
+  { ignores: ["dist/**", "dist-gallery/**", "coverage/**", "playwright-report/**", "test-results/**", "src/generated/**", "scripts/**", "eslint.config.js"] },
   ...tseslint.configs.strictTypeChecked,
   {
     languageOptions: {
