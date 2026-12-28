@@ -103,7 +103,7 @@ export function Upload({ catalog, actions, onProfiles, onNavigate }: UploadProps
         onConfigure={() => { setStep("columns"); }}
         onSend={() => { send(choice.profileId); }}
       >
-        <Refusal failure={refusal} csv={isCsv(file)} actions={actions} onRetry={() => { send(choice.profileId); }} onNavigate={onNavigate} />
+        <Refusal failure={refusal} csv={isCsv(file) && step === "file"} actions={actions} onRetry={() => { send(choice.profileId); }} onNavigate={onNavigate} />
       </FileStep>
       <Card title={t("import.after")}>
         <p>{t("import.after_text")}</p>
@@ -285,6 +285,7 @@ function StageText() {
 /** Why the file was refused. The engine names the import that already has the file. */
 function Refusal({ failure, csv, actions, onRetry, onNavigate }: {
   readonly failure: Failure | null;
+  /** The columns can be set up from here. */
   readonly csv: boolean;
   readonly actions: ImportActions;
   readonly onRetry: () => void;

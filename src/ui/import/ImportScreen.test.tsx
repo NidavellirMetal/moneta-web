@@ -279,7 +279,7 @@ void test("the tabs lead to the history, which a phone shows as a list", async (
   await resize(320);
   const phone = await shown({}, "/import/history");
   assert.ok(phone.host.querySelector("table") === null);
-  assert.match(byRole(phone.host, "group", "History").textContent, /extrato\.csv.*To confirm.*Conta Casa.*250 lines/u);
+  assert.match(byRole(phone.host, "group", "History").textContent, /extrato\.csv.*13 to confirm.*Conta Casa.*250 lines/u);
   phone.unmount();
   await resize(1024);
 });

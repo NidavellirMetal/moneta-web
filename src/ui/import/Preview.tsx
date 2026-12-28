@@ -74,5 +74,5 @@ function AsRead<Value>({ cell, show, bad }: { readonly cell: Read<Value>; readon
     return null;
   }
   const shown = show(cell.value);
-  return shown === cell.raw ? shown : <span className="cell-read">{cell.raw} → {shown}</span>;
+  return shown === cell.raw ? shown : <span className="cell-two cell-read"><span>{cell.raw}</span> <span>→ {shown}</span></span>;
 }

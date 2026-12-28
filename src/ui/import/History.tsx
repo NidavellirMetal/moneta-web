@@ -102,10 +102,10 @@ function Imports({ rows, added, onRevert, onNavigate }: ImportsProps) {
         focusRow={added}
         face={(row) => ({
           title: row.fileName,
-          end: <Status status={row.status} />,
+          end: <Status row={row} />,
           detail: (
             <>
-              <span className="import-facts">{[row.accountName, formatInstant(row.createdAt, locale), periodOf(row, locale), t("import.lines", { count: row.lines })].filter((part) => part !== "").join(" · ")}</span>
+              <span className="import-facts">{[placeOf(row, locale), formatInstant(row.createdAt, locale), t("import.lines", { count: row.lines })].join(" · ")}</span>
               {actions(row)}
             </>
           ),
@@ -115,15 +115,17 @@ function Imports({ rows, added, onRevert, onNavigate }: ImportsProps) {
   }
   const columns: readonly Column<ImportRow>[] = [
     { id: "date", header: t("import.sent_on"), cell: (row) => formatInstant(row.createdAt, locale) },
-    { id: "file", header: t("import.file"), main: true, wide: true, cell: (row) => row.fileName },
-    { id: "account", header: t("import.account"), cell: (row) => row.accountName, spare: true },
-    { id: "period", header: t("import.days"), cell: (row) => periodOf(row, locale), spare: true },
+    { id: "file", header: t("import.file"), main: true, wide: true, cell: (row) => <span className="cell-two"><span>{row.fileName}</span><span>{placeOf(row, locale)}</span></span> },
     { id: "lines", header: t("import.lines_header"), align: "end", cell: (row) => row.lines },
-    { id: "pending", header: t("import.pending_header"), align: "end", cell: (row) => row.pending },
-    { id: "status", header: t("import.status"), cell: (row) => <Status status={row.status} /> },
+    { id: "status", header: t("import.status"), cell: (row) => <Status row={row} /> },
     { id: "actions", header: t("import.actions"), cell: actions },
   ];
   return <DataTable testId={HISTORY} caption={t("import.history")} columns={columns} rows={rows} rowId={(row) => row.id} focusRow={added} />;
+}
+
+/** The account and the days of an import. */
+function placeOf(row: ImportRow, locale: Locale): string {
+  return [row.accountName, periodOf(row, locale)].filter((part) => part !== "").join(" · ");
 }
 
 function periodOf({ from, to }: ImportRow, locale: Locale): string {
@@ -132,10 +134,10 @@ function periodOf({ from, to }: ImportRow, locale: Locale): string {
 
 const TONES: Readonly<Record<string, BadgeTone>> = { open: "info", done: "ok", failed: "danger" };
 
-function Status({ status }: { readonly status: string }) {
+function Status({ row: { status, pending } }: { readonly row: ImportRow }) {
   const { t } = useTranslation();
   const texts: Readonly<Record<string, () => string>> = {
-    open: () => t("import.status_open"),
+    open: () => pending > 0 ? t("import.status_waiting", { number: pending }) : t("import.status_open"),
     done: () => t("import.status_done"),
     reverted: () => t("import.status_reverted"),
     failed: () => t("import.status_failed"),

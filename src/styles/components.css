@@ -1780,6 +1780,11 @@
     grid-column: 1 / -1;
   }
 
+  .import-profiles {
+    display: grid;
+    gap: var(--space-4);
+  }
+
   .import-fields {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
@@ -1833,8 +1838,26 @@
     font-weight: var(--weight-bold);
   }
 
-  .cell-read {
-    white-space: normal;
+  .cell-two {
+    display: grid;
+    white-space: nowrap;
+  }
+
+  .cell-two:not(.cell-read) > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cell-two:not(.cell-read) > :last-child,
+  .cell-read > :first-child {
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-normal);
+  }
+
+  td > .import-actions {
+    flex-wrap: nowrap;
+    gap: 0;
   }
 
   @media (min-width: 640px) {

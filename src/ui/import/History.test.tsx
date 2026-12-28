@@ -41,10 +41,10 @@ void test("the history names each file, its days, its state, and what can be don
     }),
   }, went);
   const table = byRole(view.host, "table");
-  assert.equal(allByRole(table, "columnheader").length, 8);
+  assert.equal(allByRole(table, "columnheader").length, 5);
   const [, first, second, third, fourth] = allByRole(table, "row").map((row) => row.textContent);
-  assert.match(first ?? "", /extrato\.csv.*Nov 1, 2026 – Nov 30, 2026.*250.*13.*To confirm/u);
-  assert.match(second ?? "", /outubro\.pdf.*Conta CasaNov 1, 2026250/u);
+  assert.match(first ?? "", /extrato\.csv.*Nov 1, 2026 – Nov 30, 2026.*250.*13 to confirm/u);
+  assert.match(second ?? "", /outubro\.pdf.*Conta Casa · Nov 1, 2026250/u);
   assert.match(third ?? "", /engano\.csv.*Reverted$/u);
   assert.match(fourth ?? "", /later/u);
   await click(byRole(table, "link", "Continue extrato.csv"));

@@ -62,7 +62,7 @@ export function Profiles({ catalog, actions, onProfiles }: {
     );
   }
   return (
-    <div ref={place} tabIndex={-1} className="import-received" role="group" aria-label={t("import.profiles")}>
+    <div ref={place} tabIndex={-1} className="import-received import-profiles" role="group" aria-label={t("import.profiles")}>
       {catalog.profiles.length === 0 ? <EmptyState testId={EMPTY} text={t("import.no_profiles")} /> : (
         <>
           <p>{t("import.profiles_text")}</p>
@@ -102,8 +102,10 @@ function ProfileList({ catalog, onEdit, onRemove }: {
               {profile.parser === CSV_PARSER && profile.options === null ? <> <Badge tone="warn">{t("import.old")}</Badge></> : null}
             </span>
           </span>
-          {profile.parser === CSV_PARSER ? <Button variant="quiet" aria-label={t("import.edit_named", { name: profile.name })} onClick={() => { onEdit(profile); }}>{t("import.edit")}</Button> : null}
-          <Button variant="quiet" aria-label={t("import.remove_named", { name: profile.name })} onClick={() => { onRemove(profile); }}>{t("import.remove")}</Button>
+          <span className="import-actions">
+            {profile.parser === CSV_PARSER ? <Button variant="quiet" aria-label={t("import.edit_named", { name: profile.name })} onClick={() => { onEdit(profile); }}>{t("import.edit")}</Button> : null}
+            <Button variant="quiet" aria-label={t("import.remove_named", { name: profile.name })} onClick={() => { onRemove(profile); }}>{t("import.remove")}</Button>
+          </span>
         </li>
       ))}
     </ul>
