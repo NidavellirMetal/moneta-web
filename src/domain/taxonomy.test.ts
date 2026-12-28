@@ -3,33 +3,57 @@ import { test } from "node:test";
 
 import {
   budgetsFor,
-  categoryKind,
-  exportDialect,
-  exportHref,
-  exportQuery,
+  codeFor,
+  inOrder,
   labelBody,
   missingEnglish,
+  nextSort,
+  parseSort,
   readApplied,
   readCategories,
   readLegacy,
+  readSubcategoryPage,
   readTags,
   ruleNames,
-  settingsTab,
   tagKind,
+  TAXONOMY_TABS,
+  taxonomyHref,
   taxonomyTab,
+  type TaxCategory,
 } from "./taxonomy.ts";
 
-void test("taxonomy and settings paths pick a tab", () => {
-  assert.equal(taxonomyTab("/categories/tags"), "tags");
-  assert.equal(taxonomyTab("/categories/legacy"), "legacy");
+void test("each part of the page has its own address", () => {
+  assert.deepEqual(TAXONOMY_TABS.map((tab) => taxonomyTab(`${taxonomyHref(tab)}?x=1`)), TAXONOMY_TABS);
   assert.equal(taxonomyTab("/categories"), "categories");
-  assert.equal(settingsTab("/settings/inputs"), "export");
-  assert.equal(settingsTab("/settings/profile"), "language");
+});
+
+void test("a category has a place in the order, and a new one comes last", () => {
+  const at = (code: string, sort: number): TaxCategory => ({ id: code, code, kind: "expense", budget: "fixed", sort, active: true, label: { pt: code, en: "" } });
+  const rows = [at("b", 20), at("c", 10), at("a", 20)];
+  assert.deepEqual(inOrder(rows).map(({ code }) => code), ["c", "a", "b"]);
+  assert.deepEqual([nextSort([]), nextSort(rows), nextSort([at("a", 10_000)])], [10, 30, 10_000]);
+  assert.deepEqual([" 5 ", "0", "10000", "10001", "-1", "1.5", "", "x"].map(parseSort), [5, 0, 10_000, null, null, null, null, null]);
+});
+
+void test("a code starts with a letter, and a taken one gets a number", () => {
+  const taken = new Set(["saude", "saude_2"]);
+  assert.deepEqual(["Saúde", "2 rodas", "Água & Luz", "!"].map((name) => codeFor(name, taken)), ["saude_3", "c_2_rodas", "agua_luz", "c_"]);
+});
+
+void test("a page of subcategories names the next one", () => {
+  const row = { id: "s1", category_id: "c1", code: "farmacia", label: { "pt-PT": "Farmácia", en: "Pharmacy" } };
+  assert.deepEqual(readSubcategoryPage({ items: [row, { id: "s2" }, { ...row, id: "s3", active: false }], next_cursor: "n" }), {
+    rows: [
+      { id: "s1", categoryId: "c1", code: "farmacia", active: true, label: { pt: "Farmácia", en: "Pharmacy" } },
+      { id: "s3", categoryId: "c1", code: "farmacia", active: false, label: { pt: "Farmácia", en: "Pharmacy" } },
+    ],
+    next: "n",
+  });
+  assert.equal(readSubcategoryPage({ items: [] })?.next, null);
+  assert.equal(readSubcategoryPage({}), null);
 });
 
 void test("kinds and budgets stay inside the engine sets", () => {
-  assert.equal(categoryKind("income"), "income");
-  assert.equal(categoryKind("nope"), "expense");
   assert.equal(tagKind("person"), "person");
   assert.equal(tagKind("nope"), "other");
   assert.deepEqual(budgetsFor("expense"), ["fixed", "discretionary"]);
@@ -44,18 +68,6 @@ void test("a label omits blank English and a blank Portuguese is refused", () =>
   assert.deepEqual(labelBody("Várias", "Other"), { "pt-PT": "Várias", en: "Other" });
 });
 
-void test("the export query follows the span and the dialect", () => {
-  const now = new Date(2099, 0, 2);
-  const query = exportQuery("/settings/inputs?from=2099-01-01&to=2099-06-30", now, "en", "excel-pt");
-  assert.deepEqual(query, { from: "2099-01-01", to: "2099-06-30", lang: "en", dialect: "excel-pt" });
-  assert.equal(exportDialect("/settings/inputs?dialect=excel-pt"), "excel-pt");
-  assert.equal(exportDialect("/settings"), "rfc4180");
-  assert.equal(
-    exportHref({ from: "2099-01-01", to: "2099-12-31", group: "month" }, "rfc4180"),
-    "/settings/inputs?from=2099-01-01&to=2099-12-31&dialect=rfc4180",
-  );
-});
-
 void test("a category page keeps a complete row", () => {
   const categories = readCategories({
     items: [
@@ -63,7 +75,8 @@ void test("a category page keeps a complete row", () => {
       { id: "cat-1", code: "varias", kind: "expense", budget_class: "discretionary", sort: 1, active: true, label: { "pt-PT": "Várias" } },
       { code: "casa" },
       { id: "cat-2", code: "casa", sort: 1.5 },
-      { id: "cat-3", code: "casa", sort: 2, label: "no" },
+      { id: "cat-3", code: "casa", sort: 2, kind: "income", label: "no" },
+      { id: "cat-4", code: "casa", sort: 2, kind: "loan" },
     ],
   });
   assert.ok(categories !== null);
@@ -72,6 +85,7 @@ void test("a category page keeps a complete row", () => {
   assert.equal(first.label.en, "");
   assert.equal(first.active, true);
   assert.equal(categories.length, 2);
+  assert.equal(categories[1]?.budget, "none");
   assert.equal(readCategories({}), null);
   assert.equal(readCategories(null), null);
   assert.equal(readCategories([]), null);

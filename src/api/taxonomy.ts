@@ -4,193 +4,187 @@ import {
   readApplied,
   readCategories,
   readLegacy,
+  readSubcategoryPage,
   readTags,
-  type ExportQuery,
+  type BudgetClass,
+  type CategoryKind,
   type LabelBody,
   type LegacyMap,
+  type TagKind,
   type TaxCategory,
+  type TaxSubcategory,
   type TaxTag,
 } from "../domain/taxonomy.ts";
-import { failureOf, outcome, parsed, type Failure } from "./outcome.ts";
+import { readTotals } from "../domain/txnRead.ts";
+import { failureOf, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import type { paths } from "../generated/schema.ts";
 
-export interface CategorySave {
+interface CategorySave {
   readonly id: string;
   readonly label: LabelBody;
-  readonly budget: "fixed" | "discretionary" | "none";
-  readonly sort: number;
-  readonly active: boolean;
-  readonly disableRules: boolean;
-}
-
-export interface CategoryCreate {
-  readonly code: string;
-  readonly label: LabelBody;
-  readonly kind: "expense" | "income" | "transfer" | "investment" | "settlement" | "withdrawal";
-  readonly budget: "fixed" | "discretionary" | "none";
+  readonly budget: BudgetClass;
   readonly sort: number;
 }
 
-export interface SubcategoryCreate {
-  readonly categoryId: string;
+interface CategoryCreate extends Omit<CategorySave, "id"> {
   readonly code: string;
-  readonly label: LabelBody;
+  readonly kind: CategoryKind;
 }
 
-export interface TagSave {
-  readonly id: string;
+export interface TagBody {
   readonly name: string;
-  readonly kind: "trip" | "event" | "project" | "person" | "other";
+  readonly kind: TagKind;
 }
 
-export interface LegacySave {
+interface LegacySave {
   readonly id: string;
+  /** Empty for none. */
   readonly subcategoryId: string;
   readonly tagIds: readonly string[];
 }
 
-export interface LegacyCreate {
+interface LegacyCreate {
   readonly legacyCategory: string;
   readonly legacyLabel: string;
 }
 
-/** Reads and edits for Categorias. None of these register a ledger line. */
-export interface TaxonomyActions {
-  readonly loadCategories: () => Promise<{ readonly items: readonly TaxCategory[] } | Failure>;
-  readonly saveCategory: (body: CategorySave) => Promise<Failure | null>;
-  readonly createCategory: (body: CategoryCreate) => Promise<Failure | null>;
-  readonly createSubcategory: (body: SubcategoryCreate) => Promise<{ readonly code: string } | Failure>;
-  readonly loadTags: () => Promise<{ readonly items: readonly TaxTag[] } | Failure>;
-  readonly saveTag: (body: TagSave) => Promise<Failure | null>;
-  readonly createTag: (body: TagSave) => Promise<Failure | null>;
-  readonly loadLegacy: () => Promise<{ readonly items: readonly LegacyMap[] } | Failure>;
-  readonly saveLegacy: (body: LegacySave) => Promise<Failure | null>;
-  readonly createLegacy: (body: LegacyCreate) => Promise<Failure | null>;
-  readonly applyLegacy: () => Promise<{ readonly applied: number } | Failure>;
-  readonly loadExport: (query: ExportQuery) => Promise<{ readonly text: string } | Failure>;
+/** The categories with everything under them. */
+export interface TaxonomyTree {
+  readonly categories: readonly TaxCategory[];
+  readonly subcategories: readonly TaxSubcategory[];
 }
 
-/** Engine calls for Categorias and the CSV export. */
+export interface LegacyPage extends TaxonomyTree {
+  readonly rows: readonly LegacyMap[];
+  readonly tags: readonly TaxTag[];
+}
+
+/** Reads and edits of the categories page. None of these register a ledger line. */
+export interface TaxonomyActions {
+  readonly tree: () => Promise<TaxonomyTree | Failure>;
+  readonly createCategory: (body: CategoryCreate) => Promise<Failure | null>;
+  readonly saveCategory: (body: CategorySave) => Promise<Failure | null>;
+  /** Archive a category or bring it back. `disableRules` also turns off the rules that name it. */
+  readonly keepCategory: (id: string, active: boolean, disableRules: boolean) => Promise<Failure | null>;
+  readonly createSubcategory: (categoryId: string, code: string, label: LabelBody) => Promise<Failure | null>;
+  readonly saveSubcategory: (id: string, code: string, label: LabelBody) => Promise<Failure | null>;
+  readonly keepSubcategory: (row: TaxSubcategory, active: boolean, disableRules: boolean) => Promise<Failure | null>;
+  /** Move everything of one subcategory to another of the same category, and delete the first. */
+  readonly merge: (id: string, intoId: string) => Promise<Failure | null>;
+  /** How many registered lines have a part in the subcategory. */
+  readonly countLines: (subcategoryId: string) => Promise<{ readonly count: number } | Failure>;
+  readonly tags: () => Promise<{ readonly items: readonly TaxTag[] } | Failure>;
+  readonly createTag: (body: TagBody) => Promise<Failure | null>;
+  readonly saveTag: (id: string, body: TagBody) => Promise<Failure | null>;
+  readonly legacy: () => Promise<LegacyPage | Failure>;
+  readonly createLegacy: (body: LegacyCreate) => Promise<Failure | null>;
+  readonly saveLegacy: (body: LegacySave) => Promise<Failure | null>;
+  readonly applyLegacy: () => Promise<{ readonly applied: number } | Failure>;
+}
+
+const ALL = { params: { query: { limit: 200 } } };
+
 export function taxonomyActions(api: Client<paths>): TaxonomyActions {
   return {
-    loadCategories: () => loadCategories(api),
-    saveCategory: (body) => saveCategory(api, body),
-    createCategory: (body) => createCategory(api, body),
-    createSubcategory: (body) => createSubcategory(api, body),
-    loadTags: () => loadTags(api),
-    saveTag: (body) => saveTag(api, body),
-    createTag: (body) => createTag(api, body),
-    loadLegacy: () => loadLegacy(api),
-    saveLegacy: (body) => saveLegacy(api, body),
-    createLegacy: (body) => createLegacy(api, body),
-    applyLegacy: () => applyLegacy(api),
-    loadExport: (query) => loadExport(api, query),
+    ...categoryActions(api),
+    ...subcategoryActions(api),
+    tags: () => loadTags(api),
+    createTag: async (body) => failureOf(await outcome(api.POST("/api/v1/tags", { body }))),
+    saveTag: async (id, body) => failureOf(await outcome(api.PATCH("/api/v1/tags/{tag_id}", { params: { path: { tag_id: id } }, body }))),
+    legacy: () => loadLegacy(api),
+    createLegacy: async ({ legacyCategory, legacyLabel }) => failureOf(await outcome(api.POST("/api/v1/legacy-label-map", {
+      body: { legacy_category: legacyCategory, legacy_label: legacyLabel, tag_ids: [] },
+    }))),
+    saveLegacy: async ({ id, subcategoryId, tagIds }) => failureOf(await outcome(api.PATCH("/api/v1/legacy-label-map/{mapping_id}", {
+      params: { path: { mapping_id: id } },
+      body: { subcategory_id: subcategoryId === "" ? null : subcategoryId, tag_ids: [...tagIds] },
+    }))),
+    applyLegacy: async () => parsed(await outcome(api.POST("/api/v1/legacy-label-map:apply")), (data) => {
+      const applied = readApplied(data);
+      return applied === null ? null : { applied };
+    }),
   };
 }
 
-/** One page of categories. */
-export async function loadCategories(api: Client<paths>): Promise<{ readonly items: readonly TaxCategory[] } | Failure> {
-  const page = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
-  return parsed(page, itemsOf(readCategories));
-}
-
-/** Edit one category. `disableRules` retires rules that still name it. */
-export async function saveCategory(api: Client<paths>, body: CategorySave): Promise<Failure | null> {
-  return failureOf(await outcome(api.PATCH("/api/v1/categories/{category_id}", {
-    params: { path: { category_id: body.id }, query: { disable_rules: body.disableRules } },
-    body: { label: body.label, budget_class: body.budget, sort: body.sort, active: body.active },
-  })));
-}
-
-/** Add a category. */
-export async function createCategory(api: Client<paths>, body: CategoryCreate): Promise<Failure | null> {
-  return failureOf(await outcome(api.POST("/api/v1/categories", {
-    body: { code: body.code, label: body.label, kind: body.kind, budget_class: body.budget, sort: body.sort },
-  })));
-}
-
-/** Add a subcategory. The engine has no list, so the caller keeps the returned code. */
-export async function createSubcategory(
-  api: Client<paths>,
-  body: SubcategoryCreate,
-): Promise<{ readonly code: string } | Failure> {
-  const sent = await outcome(api.POST("/api/v1/categories/{category_id}/subcategories", {
-    params: { path: { category_id: body.categoryId } },
-    body: { code: body.code, label: body.label },
-  }));
-  return parsed(sent, (data) => {
-    const code = codeOf(data);
-    return code === "" ? null : { code };
-  });
-}
-
-/** One page of tags. */
-export async function loadTags(api: Client<paths>): Promise<{ readonly items: readonly TaxTag[] } | Failure> {
-  const page = await outcome(api.GET("/api/v1/tags", { params: { query: { limit: 200 } } }));
-  return parsed(page, itemsOf(readTags));
-}
-
-/** Replace a tag. */
-export async function saveTag(api: Client<paths>, body: TagSave): Promise<Failure | null> {
-  return failureOf(await outcome(api.PATCH("/api/v1/tags/{tag_id}", {
-    params: { path: { tag_id: body.id } },
-    body: { name: body.name, kind: body.kind },
-  })));
-}
-
-/** Add a tag. The id is ignored. */
-export async function createTag(api: Client<paths>, body: TagSave): Promise<Failure | null> {
-  return failureOf(await outcome(api.POST("/api/v1/tags", { body: { name: body.name, kind: body.kind } })));
-}
-
-/** One page of legacy mappings. */
-export async function loadLegacy(api: Client<paths>): Promise<{ readonly items: readonly LegacyMap[] } | Failure> {
-  const page = await outcome(api.GET("/api/v1/legacy-label-map", { params: { query: { limit: 200 } } }));
-  return parsed(page, itemsOf(readLegacy));
-}
-
-/** Point a mapping at a subcategory and tags. */
-export async function saveLegacy(api: Client<paths>, body: LegacySave): Promise<Failure | null> {
-  return failureOf(await outcome(api.PATCH("/api/v1/legacy-label-map/{mapping_id}", {
-    params: { path: { mapping_id: body.id } },
-    body: { subcategory_id: body.subcategoryId === "" ? null : body.subcategoryId, tag_ids: [...body.tagIds] },
-  })));
-}
-
-/** Add a mapping that is not applied yet. */
-export async function createLegacy(api: Client<paths>, body: LegacyCreate): Promise<Failure | null> {
-  return failureOf(await outcome(api.POST("/api/v1/legacy-label-map", {
-    body: { legacy_category: body.legacyCategory, legacy_label: body.legacyLabel, tag_ids: [] },
-  })));
-}
-
-/** Mark mapped rows as applied. This does not register a line. */
-export async function applyLegacy(api: Client<paths>): Promise<{ readonly applied: number } | Failure> {
-  return parsed(await outcome(api.POST("/api/v1/legacy-label-map:apply")), (data) => {
-    const applied = readApplied(data);
-    return applied === null ? null : { applied };
-  });
-}
-
-/** Download confirmed allocations as CSV. The body is read as text. */
-export async function loadExport(
-  api: Client<paths>,
-  query: ExportQuery,
-): Promise<{ readonly text: string } | Failure> {
-  const sent = await outcome(api.GET("/api/v1/exports/transactions.csv", { params: { query }, parseAs: "text" }));
-  return sent.kind === "ok" ? { text: typeof sent.data === "string" ? sent.data : "" } : sent;
-}
-
-function itemsOf<T>(read: (value: unknown) => readonly T[] | null) {
-  return (value: unknown): { readonly items: readonly T[] } | null => {
-    const items = read(value);
-    return items === null ? null : { items };
+function categoryActions(api: Client<paths>): Pick<TaxonomyActions, "tree" | "createCategory" | "saveCategory" | "keepCategory"> {
+  return {
+    tree: () => loadTree(api),
+    createCategory: async ({ code, label, kind, budget, sort }) => failureOf(await outcome(api.POST("/api/v1/categories", {
+      body: { code, label, kind, budget_class: budget, sort },
+    }))),
+    saveCategory: async ({ id, label, budget, sort }) => failureOf(await outcome(api.PATCH("/api/v1/categories/{category_id}", {
+      params: { path: { category_id: id } },
+      body: { label, budget_class: budget, sort },
+    }))),
+    keepCategory: async (id, active, disableRules) => failureOf(await outcome(api.PATCH("/api/v1/categories/{category_id}", {
+      params: { path: { category_id: id }, query: { disable_rules: disableRules } },
+      body: { active },
+    }))),
   };
 }
 
-function codeOf(value: unknown): string {
-  if (typeof value !== "object" || value === null || !("code" in value)) {
-    return "";
+type SubcategoryActions = Pick<TaxonomyActions, "createSubcategory" | "saveSubcategory" | "keepSubcategory" | "merge" | "countLines">;
+
+/** The engine takes the code and the names with every change of a subcategory. */
+function subcategoryActions(api: Client<paths>): SubcategoryActions {
+  return {
+    createSubcategory: async (categoryId, code, label) => failureOf(await outcome(api.POST("/api/v1/categories/{category_id}/subcategories", {
+      params: { path: { category_id: categoryId } },
+      body: { code, label },
+    }))),
+    saveSubcategory: async (id, code, label) => failureOf(await outcome(api.PATCH("/api/v1/subcategories/{subcategory_id}", {
+      params: { path: { subcategory_id: id } },
+      body: { code, label },
+    }))),
+    keepSubcategory: async ({ id, code, label }, active, disableRules) => failureOf(await outcome(api.PATCH("/api/v1/subcategories/{subcategory_id}", {
+      params: { path: { subcategory_id: id }, query: { disable_rules: disableRules } },
+      body: { code, label: label.en === "" ? { "pt-PT": label.pt } : { "pt-PT": label.pt, en: label.en }, active },
+    }))),
+    merge: async (id, intoId) => failureOf(await outcome(api.POST("/api/v1/subcategories/{subcategory_id}:merge", {
+      params: { path: { subcategory_id: id } },
+      body: { into_id: intoId },
+    }))),
+    countLines: async (subcategoryId) => parsed(await outcome(api.GET("/api/v1/transactions", {
+      params: { query: { limit: 1, subcategory_ids: [subcategoryId] } },
+    })), readTotals),
+  };
+}
+
+/** The engine lists the subcategories of one category at a time. A household has a dozen categories. */
+async function loadTree(api: Client<paths>): Promise<TaxonomyTree | Failure> {
+  const categories = parsed(await outcome(api.GET("/api/v1/categories", ALL)), readCategories);
+  if (isFailure(categories)) {
+    return categories;
   }
-  return typeof value.code === "string" ? value.code : "";
+  const lists = await Promise.all(categories.map(({ id }) => loadUnder(api, id)));
+  const failed = lists.find((list) => isFailure(list));
+  return failed ?? { categories, subcategories: lists.flatMap((list) => isFailure(list) ? [] : list) };
+}
+
+async function loadUnder(api: Client<paths>, id: string, cursor: string | null = null, before: readonly TaxSubcategory[] = []): Promise<readonly TaxSubcategory[] | Failure> {
+  const page = parsed(await outcome(api.GET("/api/v1/categories/{category_id}/subcategories", {
+    params: { path: { category_id: id }, query: { limit: 200, ...(cursor === null ? {} : { cursor }) } },
+  })), readSubcategoryPage);
+  if (isFailure(page)) {
+    return page;
+  }
+  const rows = [...before, ...page.rows];
+  return page.next === null || page.next === cursor ? rows : loadUnder(api, id, page.next, rows);
+}
+
+async function loadTags(api: Client<paths>): Promise<{ readonly items: readonly TaxTag[] } | Failure> {
+  const items = parsed(await outcome(api.GET("/api/v1/tags", ALL)), readTags);
+  return isFailure(items) ? items : { items };
+}
+
+async function loadLegacy(api: Client<paths>): Promise<LegacyPage | Failure> {
+  const [sent, tree, tags] = await Promise.all([outcome(api.GET("/api/v1/legacy-label-map", ALL)), loadTree(api), loadTags(api)]);
+  const rows = parsed(sent, readLegacy);
+  if (isFailure(rows)) {
+    return rows;
+  }
+  if (isFailure(tree)) {
+    return tree;
+  }
+  return isFailure(tags) ? tags : { ...tree, rows, tags: tags.items };
 }

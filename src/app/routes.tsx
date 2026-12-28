@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import type { PageKey, PageLink } from "../domain/commands.ts";
 import type { Locale } from "../domain/format.ts";
+import { AccountsScreen } from "../ui/accounts/AccountsScreen.tsx";
 import { CashbackScreen } from "../ui/CashbackScreen.tsx";
 import { CashScreen } from "../ui/CashScreen.tsx";
 import { DashboardScreen } from "../ui/DashboardScreen.tsx";
@@ -15,11 +16,13 @@ import { History } from "../ui/rules/History.tsx";
 import { RulesScreen } from "../ui/rules/RulesScreen.tsx";
 import { RunScreen } from "../ui/rules/RunScreen.tsx";
 import { StatementsScreen } from "../ui/statements/StatementsScreen.tsx";
-import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
+import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx";
+import { TaxonomyScreen } from "../ui/taxonomy/TaxonomyScreen.tsx";
 import { TemplatesScreen } from "../ui/TemplatesScreen.tsx";
 import { TxnScreen } from "../ui/txn/TxnScreen.tsx";
 import { replace } from "./location.ts";
 import type { PageActions } from "./pageActions.ts";
+import { expireSession } from "./session.ts";
 
 /** The navigation headings, in order. */
 export const GROUPS = [
@@ -43,6 +46,12 @@ export type TitleKey =
   | "title.run"
   | "title.report_tags"
   | "title.statement"
+  | "tax.tags"
+  | "tax.legacy"
+  | "set.inputs"
+  | "set.classifier"
+  | "accounts.members"
+  | "accounts.shares"
   | "reports.trends"
   | "reports.people"
   | "rule.new"
@@ -144,6 +153,11 @@ const CATEGORIES: Shared = {
   labelKey: "nav.categories",
   render: (page) => <TaxonomyScreen path={page.path} actions={page.actions.taxonomy} onNavigate={page.onNavigate} />,
 };
+const ACCOUNTS: Shared = {
+  group: "setup",
+  labelKey: "nav.accounts",
+  render: (page) => <AccountsScreen path={page.path} actions={page.actions.accounts} onNavigate={page.onNavigate} />,
+};
 const TEMPLATES: Shared = {
   group: "setup",
   labelKey: "nav.templates",
@@ -152,7 +166,7 @@ const TEMPLATES: Shared = {
 const SETTINGS: Shared = {
   group: "setup",
   labelKey: "nav.settings",
-  render: (page) => <SettingsScreen path={page.path} actions={page.actions.taxonomy} onNavigate={page.onNavigate} onLocale={page.onLocale} />,
+  render: (page) => <SettingsScreen path={page.path} actions={page.actions.settings} onNavigate={page.onNavigate} onLocale={page.onLocale} onEnded={expireSession} />,
 };
 
 /**
@@ -199,12 +213,16 @@ export const ROUTES: readonly Route[] = [
   },
   { ...EDITOR, path: "/rules/:id", titleKey: "title.rule" },
   { ...CATEGORIES, path: "/categories", titleKey: "nav.categories", testId: "nav-categories" },
-  { ...CATEGORIES, path: "/categories/tags", titleKey: "nav.categories" },
-  { ...CATEGORIES, path: "/categories/legacy", titleKey: "nav.categories" },
+  { ...CATEGORIES, path: "/categories/tags", titleKey: "tax.tags" },
+  { ...CATEGORIES, path: "/categories/legacy", titleKey: "tax.legacy" },
+  { ...ACCOUNTS, path: "/accounts", titleKey: "nav.accounts", testId: "nav-accounts" },
+  { ...ACCOUNTS, path: "/accounts/members", titleKey: "accounts.members" },
+  { ...ACCOUNTS, path: "/accounts/shares", titleKey: "accounts.shares" },
   { ...TEMPLATES, path: "/templates", titleKey: "nav.templates", testId: "nav-templates" },
   { ...TEMPLATES, path: "/templates/:id", titleKey: "title.template" },
   { ...SETTINGS, path: "/settings/profile", titleKey: "nav.settings", testId: "nav-settings" },
-  { ...SETTINGS, path: "/settings/inputs", titleKey: "nav.settings" },
+  { ...SETTINGS, path: "/settings/inputs", titleKey: "set.inputs" },
+  { ...SETTINGS, path: "/settings/classifier", titleKey: "set.classifier" },
 ];
 
 /** The pages the navigation and the command palette list. */

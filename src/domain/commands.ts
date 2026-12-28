@@ -12,6 +12,7 @@ export type PageKey =
   | "nav.statements"
   | "nav.rules"
   | "nav.categories"
+  | "nav.accounts"
   | "nav.templates"
   | "nav.settings";
 

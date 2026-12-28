@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { isFailure } from "../../api/outcome.ts";
-import type { BenchActions } from "../../api/workbench.ts";
+import { isFailure, type Failure } from "../api/outcome.ts";
+import type { JobState } from "../domain/job.ts";
 
 /** How often the engine is asked, and how many times before the person has to ask. */
 const EVERY_MS = 2000;
@@ -10,8 +10,12 @@ const TURNS = 30;
 /** `late` is a job that still runs after a minute, and `dead` one that the engine gave up on. */
 export type JobPhase = "idle" | "waiting" | "late" | "done" | "dead";
 
+interface JobReader {
+  readonly job: (id: string) => Promise<{ readonly state: JobState } | Failure>;
+}
+
 /** Follow one job of the engine at a time, or begin with `first`. `onDone` runs once, when it is done. */
-export function useJob(actions: Pick<BenchActions, "job">, onDone: () => void, first: string | null = null): {
+export function useJob(actions: JobReader, onDone: () => void, first: string | null = null): {
   readonly phase: JobPhase;
   readonly follow: (id: string) => void;
   /** Ask for another minute. */

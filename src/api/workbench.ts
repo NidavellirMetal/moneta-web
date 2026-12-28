@@ -1,6 +1,7 @@
 import type { Client } from "openapi-fetch";
 
 import { failureOf, outcome, parsed, type Failure } from "./outcome.ts";
+import { jobState, type JobState } from "../domain/job.ts";
 import {
   readAlias,
   readAliases,
@@ -21,8 +22,6 @@ import type { components, paths } from "../generated/schema.ts";
 
 type AliasDraft = components["schemas"]["AliasDraft"];
 type Conflict = "skip" | "replace" | "rename";
-
-type JobState = "waiting" | "done" | "dead";
 
 export interface BenchActions {
   readonly suggestions: () => Promise<{ readonly items: readonly Suggestion[]; readonly complete: boolean } | Failure>;
@@ -117,14 +116,7 @@ async function dismissSuggestion(api: Client<paths>, id: string, snooze: boolean
 
 async function loadJob(api: Client<paths>, id: string): Promise<{ readonly state: JobState } | Failure> {
   const sent = await outcome(api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: id } } }));
-  return sent.kind === "ok" ? { state: stateOf(sent.data.status) } : sent;
-}
-
-function stateOf(status: string): JobState {
-  if (status === "done") {
-    return "done";
-  }
-  return status === "dead" ? "dead" : "waiting";
+  return sent.kind === "ok" ? { state: jobState(sent.data.status) } : sent;
 }
 
 async function lintNow(api: Client<paths>): Promise<{ readonly jobId: string } | Failure> {

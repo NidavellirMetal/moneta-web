@@ -55,7 +55,8 @@
     "group_household": "Household",
     "group_analysis": "Analysis",
     "group_setup": "Setup",
-    "templates": "Split templates"
+    "templates": "Split templates",
+    "accounts": "Accounts and members"
   },
   "title": {
     "transaction": "Transaction",

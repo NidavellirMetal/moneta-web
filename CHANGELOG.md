@@ -82,6 +82,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The history of a rule says who changed what, with each version as a sentence.
 - A merchant pattern can be changed and removed. The form explains a value it cannot take.
 - An import of rules names each rule, template, and pattern, and what happens to it, before it is applied.
+- Accounts and members is a new page. It adds and closes accounts, says which one has no default scope and refuses imports, keeps the members, and sets what each adult pays of the joint scope and from which day.
+- Categories shows each category with its subcategories and its chart colour, and edits one at a time in a form that makes the code from the name. A merge says how many transactions move, and an archive names the rules it turns off.
+- The old names of the workbook are mapped by choosing a subcategory and tags by name.
+- Settings changes the password, keeps the reference incomes with an undo, and shows how often the classifier is right. It can learn again from there.
 
 ### Fixed
 
@@ -103,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page that is still loading shows grey shapes in the size of the content, and a fast answer shows none.
 - A second click on the confirm button of the summary no longer sends the same lines twice.
 - A closed window gives the focus back to the button that opened it.
+- An amount typed in Portuguese as `1.234,50` is read. It was refused in every form.
 - A dark system no longer flashes a light page at the start.
 - The average of a category is a line over its bar, so it also shows when it is lower than the month.
 - No page scrolls sideways at 320 pixels.

@@ -91,7 +91,7 @@ export function templates(over: Partial<TemplateActions> = {}): TemplateActions 
   return {
     list: () => Promise.resolve({ rows: [] }),
     save: (id, name, parts) => Promise.resolve({ id: id ?? "new", name, parts }),
-    remove: () => Promise.resolve({ removed: true }),
+    remove: () => Promise.resolve(null),
     preview: () => Promise.resolve({ shares: [] }),
     ...over,
   };

@@ -5,8 +5,8 @@ import { dashSeries } from "./dashSeries.ts";
 import { readDashboard } from "./dashboard.ts";
 import type { TaxCategory } from "./taxonomy.ts";
 
-const category = (code: string, sort: number, kind = "expense"): TaxCategory => ({
-  id: `id-${code}`, code, kind, budget: "", sort, active: true, label: { pt: `${code} pt`, en: `${code} en` },
+const category = (code: string, sort: number, kind: TaxCategory["kind"] = "expense"): TaxCategory => ({
+  id: `id-${code}`, code, kind, budget: "none", sort, active: true, label: { pt: `${code} pt`, en: `${code} en` },
 });
 
 void test("the expense categories follow their own order, and one that is gone comes last", () => {

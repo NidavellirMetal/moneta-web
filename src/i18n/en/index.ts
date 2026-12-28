@@ -1,3 +1,4 @@
+import accounts from "./accounts.json" with { type: "json" };
 import common from "./common.json" with { type: "json" };
 import cash from "./cash.json" with { type: "json" };
 import cashback from "./cashback.json" with { type: "json" };
@@ -20,6 +21,7 @@ import workbench from "./workbench.json" with { type: "json" };
 /** One file for each page. The check in `audit.ts` keeps their sections apart. */
 export const pages = {
   ...common,
+  ...accounts,
   ...cash,
   ...cashback,
   ...categories,

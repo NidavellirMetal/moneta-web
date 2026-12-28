@@ -184,14 +184,14 @@ void test("taxonomy and settings render under the shell", async () => {
     await Promise.resolve();
   });
   assert.equal(textByTestId(taxonomy.host, "page-title"), instance.t("nav.categories"));
-  assert.equal(textByTestId(taxonomy.host, "tax-empty"), instance.t("tax.empty"));
+  assert.equal(textByTestId(taxonomy.host, "tax-empty"), instance.t("tax.none"));
   taxonomy.unmount();
   const settings = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/settings/profile", theme: "light" }),
     "pt-PT",
   );
   assert.equal(textByTestId(settings.host, "page-title"), instance.t("nav.settings"));
-  assert.equal(textByTestId(settings.host, "set-locale-pt"), instance.t("locale.pt"));
+  assert.equal(textByTestId(settings.host, "set-locale-pt-PT"), instance.t("locale.pt"));
   settings.unmount();
   const rules = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/rules", theme: "light" }),

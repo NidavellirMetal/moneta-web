@@ -15,9 +15,9 @@ import { Notice } from "../kit/Notice.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useAction, useLoad, type Load } from "../remote.ts";
 import { Alert, Reloaded, Waiting } from "../Remote.tsx";
+import { useJob, type JobPhase } from "../useJob.ts";
 import { lintName } from "./Filters.tsx";
 import type { Findings } from "./look.ts";
-import { useJob, type JobPhase } from "./useJob.ts";
 
 const PREFIX = "findings";
 const RUN = "findings-run";

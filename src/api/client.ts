@@ -5,6 +5,7 @@ import type { paths } from "../generated/schema.ts";
 /** The engine drops the `__Host-` prefix when it runs without TLS. */
 const CSRF_COOKIES = ["__Host-moneta_csrf", "moneta_csrf"];
 const LOGIN_PATH = "/api/v1/auth/login";
+const PASSWORD_PATH = "/api/v1/auth/password";
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export interface ApiDeps {
@@ -56,7 +57,7 @@ export function csrfHeader(method: string, schemaPath: string, cookieHeader: str
 
 /**
  * Typed client. Cookies stay same-origin. A 401 calls `onUnauthorized`,
- * except on login, where it means the password was wrong.
+ * except where it means that a password was wrong.
  */
 export function createApi(baseUrl: string, deps: ApiDeps): Client<paths> {
   const client = createClient<paths>({
@@ -72,12 +73,21 @@ export function createApi(baseUrl: string, deps: ApiDeps): Client<paths> {
       }
       return request;
     },
-    onResponse({ response, schemaPath }) {
-      if (response.status === 401 && schemaPath !== LOGIN_PATH) {
+    async onResponse({ response, schemaPath }) {
+      if (response.status === 401 && !(await isWrongPassword(schemaPath, response))) {
         deps.onUnauthorized();
       }
       return response;
     },
   });
   return client;
+}
+
+/** On login every 401 is a wrong password. A password change also answers 401 when the session ended. */
+async function isWrongPassword(schemaPath: string, response: Response): Promise<boolean> {
+  if (schemaPath !== PASSWORD_PATH) {
+    return schemaPath === LOGIN_PATH;
+  }
+  const body: unknown = await response.clone().json().catch(() => null);
+  return typeof body === "object" && body !== null && "code" in body && body.code === "invalid_credentials";
 }

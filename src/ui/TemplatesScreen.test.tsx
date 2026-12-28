@@ -131,7 +131,7 @@ void test("a template that rules use is removed only when the person turns them 
     remove: (_id, disable) => {
       asked.push(disable);
       rows = disable ? [] : rows;
-      return Promise.resolve(disable ? { removed: true } : refused(409, "referenced_by_rules", { rules: [{ name: "Regra teste" }] }));
+      return Promise.resolve(disable ? null : refused(409, "referenced_by_rules", { rules: [{ name: "Regra teste" }] }));
     },
   });
   assert.ok(view.host.textContent.includes("2 partes: Conjunta · Saúde, Ana · Saúde"));

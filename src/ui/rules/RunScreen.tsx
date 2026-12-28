@@ -14,11 +14,11 @@ import { Notice } from "../kit/Notice.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useLoad } from "../remote.ts";
 import { Reloaded, Waiting } from "../Remote.tsx";
+import { useJob } from "../useJob.ts";
 import { useSubcategories } from "../useSubcategories.ts";
 import { RunApply } from "./RunApply.tsx";
 import { RunDiff } from "./RunDiff.tsx";
 import { canApply, statusLook } from "./runStatus.ts";
-import { useJob } from "./useJob.ts";
 
 const RUN = "run";
 const BACK = "run-back";

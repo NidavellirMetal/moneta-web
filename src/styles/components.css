@@ -1797,6 +1797,7 @@
   }
 
   .lines.card {
+    gap: 0;
     padding: var(--space-2) var(--space-4);
   }
 
@@ -1818,6 +1819,13 @@
     min-width: 0;
   }
 
+  /* The buttons of a line stay together when it wraps */
+  .lines-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
   .lines-more {
     display: flex;
     flex: 1 1 100%;
@@ -1825,6 +1833,20 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
     font-size: var(--text-sm);
+  }
+
+  /* The subcategories of a category, one level in */
+  .tax-under {
+    display: block;
+  }
+
+  .tax-under > summary {
+    padding-block: var(--space-1);
+    cursor: pointer;
+  }
+
+  .tax-under > .lines {
+    padding-inline-start: var(--space-4);
   }
 
   .facts {
