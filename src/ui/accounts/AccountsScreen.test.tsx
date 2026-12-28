@@ -187,7 +187,7 @@ void test("the history marks the shares in force, and the form says when it repl
   const [later, present] = [...host.querySelectorAll("[data-testid='shares-history'] li")].map((line) => line.textContent);
   assert.doesNotMatch(later ?? "", /In force/u);
   assert.match(present ?? "", /Membro Fixturea 50 % · .* 50 %.*In force/u);
-  assert.match(host.textContent, new RegExp(t("accounts.share_replaces"), "u"));
+  assert.ok(host.textContent.includes(t("accounts.share_replaces")));
   assert.deepEqual([...host.querySelectorAll<HTMLInputElement>("[data-testid='shares-percent']")].map((field) => field.value), ["70", "0"]);
   await write(byRole(host, "textbox", t("accounts.percent_of", { name: BRUNO.name })), "x");
   await write(byRole(host, "textbox", t("accounts.share_from")), "");
