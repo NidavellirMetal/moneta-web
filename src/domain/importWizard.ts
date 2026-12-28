@@ -1,3 +1,4 @@
+import { CSV_PARSER } from "./csvOptions.ts";
 import { EVERY_LINE, listHref } from "./filters.ts";
 import type { ImportRow, Profile } from "./importRead.ts";
 
@@ -11,11 +12,11 @@ export const ACCEPTED = ".pdf,.csv,.xls,.xlsx";
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 /** The parts of the page. */
-export const IMPORT_TABS = ["file", "history"] as const;
+export const IMPORT_TABS = ["file", "history", "profiles"] as const;
 
 export type ImportTab = (typeof IMPORT_TABS)[number];
 
-export const IMPORT_HREF: Readonly<Record<ImportTab, string>> = { file: "/import", history: "/import/history" };
+export const IMPORT_HREF: Readonly<Record<ImportTab, string>> = { file: "/import", history: "/import/history", profiles: "/import/profiles" };
 
 /** The part of the page that an address opens. */
 export function importTab(path: string): ImportTab {
@@ -53,13 +54,20 @@ export function fileSize(bytes: number, locale: string): string {
 
 /** The profiles that can read a file of this account. */
 export function profilesFor(profiles: readonly Profile[], accountId: string): readonly Profile[] {
-  return profiles.filter((profile) => profile.accountId === null || profile.accountId === accountId);
+  return profiles.filter((profile) => profile.parser === CSV_PARSER && (profile.accountId === null || profile.accountId === accountId));
 }
 
 /** The profile to choose first: the only one that belongs to the account. */
 export function presetProfile(profiles: readonly Profile[], accountId: string): string {
   const [own, more] = profiles.filter((profile) => profile.accountId === accountId && profile.options !== null);
   return own === undefined || more !== undefined ? "" : own.id;
+}
+
+/** The profiles with one of them saved: replaced, or added at the end. */
+export function withProfile(profiles: readonly Profile[], saved: Profile): readonly Profile[] {
+  return profiles.some((profile) => profile.id === saved.id)
+    ? profiles.map((profile) => profile.id === saved.id ? saved : profile)
+    : [...profiles, saved];
 }
 
 /** Review opens the inbox for this import. Nothing is registered here. */

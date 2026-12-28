@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ImportActions } from "../../api/imports.ts";
 import type { Failure } from "../../api/outcome.ts";
 import { preventThen } from "../../app/actions.ts";
 import { formatInstant } from "../../domain/format.ts";
-import { earlierImport, type ImportCatalog, type Uploaded } from "../../domain/importRead.ts";
-import { ACCEPTED, fileKind, fileSize, importHref, presetProfile, profilesFor, rejectFiles, type FileProblem } from "../../domain/importWizard.ts";
+import { earlierImport, type ImportCatalog, type Profile, type Uploaded } from "../../domain/importRead.ts";
+import { ACCEPTED, fileKind, fileSize, importHref, presetProfile, profilesFor, rejectFiles, withProfile, type FileProblem } from "../../domain/importWizard.ts";
 import { errorText } from "../../i18n/messages.ts";
 import { Button, ButtonLink } from "../kit/Button.tsx";
 import { Card } from "../kit/Card.tsx";
@@ -16,6 +16,7 @@ import { Notice } from "../kit/Notice.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { useAction, useLoad } from "../remote.ts";
 import { Alert } from "../Remote.tsx";
+import { Columns } from "./Columns.tsx";
 import { Received } from "./Received.tsx";
 
 const FORM = "import-form";
@@ -24,6 +25,8 @@ const ACCOUNT = "import-account";
 const PROFILE = "import-profile";
 const SEND = "import-upload";
 const FAILURE = "import-failure";
+const HINT = "import-configure-hint";
+const CONFIGURE = "import-map";
 const RETRY = "import-retry";
 const EARLIER = "import-earlier";
 const STAGE = "import-stage";
@@ -31,6 +34,8 @@ const REPEATED = "already_imported";
 
 /** Refusals that pass with time. The person decides when to send the file again. */
 const PASSING = new Set(["busy", "parser_unavailable"]);
+/** The columns of a CSV are not the ones that were expected. */
+const UNREAD = new Set(["header_missing", "layout_unrecognized", "unsupported_type", "profile_mismatch", "bad_date", "bad_amount"]);
 /** Sending is quick at home. After this long, the engine is reading the file. */
 const SENT_MS = 1000;
 
@@ -46,27 +51,83 @@ interface Choice {
 interface UploadProps {
   readonly catalog: ImportCatalog;
   readonly actions: ImportActions;
+  readonly onProfiles: (profiles: readonly Profile[]) => void;
   readonly onNavigate: (path: string) => void;
 }
 
 /** One file, its account, and what the engine found in it. */
-export function Upload(props: UploadProps) {
-  const [choice, setChoice] = useState<Choice>(() => startOf(props.catalog));
+export function Upload({ catalog, actions, onProfiles, onNavigate }: UploadProps) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = useState<Choice>(() => startOf(catalog));
+  const [step, setStep] = useState<"file" | "columns">("file");
+  const [refusal, setRefusal] = useState<Failure | null>(null);
   const [received, setReceived] = useState<(Uploaded & { readonly fileName: string }) | null>(null);
+  const sending = useAction();
+  const { file, accountId } = choice;
+  const send = (profileId: string) => {
+    if (file !== null) {
+      setRefusal(null);
+      sending.run(
+        () => actions.upload(accountId, file, isCsv(file) && profileId !== "" ? profileId : null),
+        (uploaded) => { setReceived({ ...uploaded, fileName: file.name }); },
+        setRefusal,
+      );
+    }
+  };
+  const choose = (next: Choice) => {
+    setRefusal(null);
+    setChoice(next);
+  };
   if (received !== null) {
     return (
       <Received
         uploaded={received}
-        actions={props.actions}
+        actions={actions}
         onAgain={() => {
-          setChoice({ ...choice, file: null });
+          choose({ ...choice, file: null });
           setReceived(null);
         }}
-        onNavigate={props.onNavigate}
+        onNavigate={onNavigate}
       />
     );
   }
-  return <FileStep {...props} choice={choice} onChoice={setChoice} onReceived={(uploaded, fileName) => { setReceived({ ...uploaded, fileName }); }} />;
+  const profile = catalog.profiles.find((item) => item.id === choice.profileId) ?? null;
+  return (
+    <div className="import-steps">
+      <FileStep
+        catalog={catalog}
+        choice={choice}
+        busy={sending.busy}
+        open={step === "file"}
+        onChoice={choose}
+        onConfigure={() => { setStep("columns"); }}
+        onSend={() => { send(choice.profileId); }}
+      >
+        <Refusal failure={refusal} csv={isCsv(file)} actions={actions} onRetry={() => { send(choice.profileId); }} onNavigate={onNavigate} />
+      </FileStep>
+      <Card title={t("import.after")}>
+        <p>{t("import.after_text")}</p>
+      </Card>
+      {step === "columns" ? (
+        <Columns
+          file={file}
+          accountId={accountId}
+          profile={profile}
+          catalog={catalog}
+          actions={actions}
+          title={t("import.step_columns")}
+          save={t("import.save_and_send")}
+          onCancel={() => { setStep("file"); }}
+          onSaved={(saved) => {
+            onProfiles(withProfile(catalog.profiles, saved));
+            choose({ ...choice, profileId: saved.id });
+            setStep("file");
+            send(saved.id);
+          }}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 function startOf({ accounts, profiles }: ImportCatalog): Choice {
@@ -75,75 +136,103 @@ function startOf({ accounts, profiles }: ImportCatalog): Choice {
   return { file: null, problem: null, accountId, profileId: presetProfile(profiles, accountId) };
 }
 
-function FileStep({ catalog, actions, choice, onChoice, onReceived, onNavigate }: UploadProps & {
+function isCsv(file: File | null): boolean {
+  return file !== null && fileKind(file.name) === "csv";
+}
+
+/** The first step. It stays on the page, and locked, while the columns are chosen. */
+function FileStep({ catalog, choice, busy, open, onChoice, onConfigure, onSend, children }: {
+  readonly catalog: ImportCatalog;
   readonly choice: Choice;
+  readonly busy: boolean;
+  /** False while the columns are chosen. */
+  readonly open: boolean;
   readonly onChoice: (choice: Choice) => void;
-  readonly onReceived: (uploaded: Uploaded, fileName: string) => void;
+  readonly onConfigure: () => void;
+  readonly onSend: () => void;
+  /** Why the last file was refused. */
+  readonly children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { file, accountId, profileId } = choice;
-  const csv = file !== null && fileKind(file.name) === "csv";
-  const sending = useAction([file?.name, file?.size, file?.lastModified, accountId, profileId].join("\n"));
-  const missing = useMissing(choice, catalog);
-  const send = () => {
-    if (file !== null && missing === null) {
-      sending.run(() => actions.upload(accountId, file, csv && profileId !== "" ? profileId : null), (uploaded) => { onReceived(uploaded, file.name); });
-    }
-  };
+  const { missing, old } = useMissing(choice, catalog);
+  const csv = isCsv(choice.file);
+  const configure = useRef<HTMLButtonElement>(null);
+  useFocusBack(configure, open);
   return (
-    <div className="import-steps">
-      <Card title={t("import.step_file")}>
-        <form className="import-form" data-testid={FORM} onSubmit={preventThen(send)}>
-          <fieldset className="import-choices" disabled={sending.busy}>
-            <legend className="sr-only">{t("import.step_file")}</legend>
-            <ChosenFile choice={choice} onChoice={onChoice} />
-            <Field label={t("import.account")}>
-              {(control) => (
-                <select
-                  {...control}
-                  data-testid={ACCOUNT}
-                  value={accountId}
-                  onChange={(event) => { onChoice({ ...choice, accountId: event.target.value, profileId: presetProfile(catalog.profiles, event.target.value) }); }}
-                >
-                  <option value="">{t("import.choose")}</option>
-                  {catalog.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                </select>
-              )}
-            </Field>
-            {csv ? (
-              <Field label={t("import.profile")} help={t("import.profile_help")}>
-                {(control) => (
-                  <select {...control} data-testid={PROFILE} value={profileId} onChange={(event) => { onChoice({ ...choice, profileId: event.target.value }); }}>
-                    <option value="">{t("import.automatic")}</option>
-                    {profilesFor(catalog.profiles, accountId).map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-                  </select>
-                )}
-              </Field>
-            ) : null}
-          </fieldset>
-          <Stage busy={sending.busy} />
-          <Refusal failure={sending.failure} actions={actions} onRetry={send} onNavigate={onNavigate} />
-          <Button type="submit" variant="primary" testId={SEND} busy={sending.busy} blocked={missing}>{t("import.upload")}</Button>
-        </form>
-      </Card>
-      <Card title={t("import.after")}>
-        <p>{t("import.after_text")}</p>
-      </Card>
-    </div>
+    <Card title={t("import.step_file")}>
+      <form className="import-form" data-testid={FORM} onSubmit={preventThen(() => { if (missing === null && old === null) { onSend(); } })}>
+        <fieldset className="import-choices" disabled={busy || !open}>
+          <legend className="sr-only">{t("import.step_file")}</legend>
+          <ChosenFile choice={choice} onChoice={onChoice} />
+          <Field label={t("import.account")}>
+            {(control) => (
+              <select
+                {...control}
+                data-testid={ACCOUNT}
+                value={choice.accountId}
+                onChange={(event) => { onChoice({ ...choice, accountId: event.target.value, profileId: presetProfile(catalog.profiles, event.target.value) }); }}
+              >
+                <option value="">{t("import.choose")}</option>
+                {catalog.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+              </select>
+            )}
+          </Field>
+          {csv ? <ProfileField catalog={catalog} choice={choice} onChoice={onChoice} /> : null}
+        </fieldset>
+        <Stage busy={busy} />
+        {children}
+        {open ? (
+          <div className="import-send">
+            <Button type="submit" variant="primary" testId={SEND} busy={busy} blocked={missing ?? old}>{t("import.upload")}</Button>
+            {csv ? <Button ref={configure} testId={CONFIGURE} busy={busy} blocked={missing} onClick={onConfigure}>{t("import.configure")}</Button> : null}
+          </div>
+        ) : null}
+      </form>
+    </Card>
   );
 }
 
-/** What stops the upload, or null. */
-function useMissing({ file, accountId }: Choice, { accounts }: ImportCatalog): string | null {
+/** The button that opened the columns has the focus again when they close. */
+function useFocusBack(button: RefObject<HTMLButtonElement | null>, open: boolean): void {
+  const before = useRef(open);
+  useEffect(() => {
+    if (open && !before.current) {
+      button.current?.focus();
+    }
+    before.current = open;
+  }, [button, open]);
+}
+
+/** Only a CSV has a profile. The engine knows the other files. */
+function ProfileField({ catalog, choice, onChoice }: { readonly catalog: ImportCatalog; readonly choice: Choice; readonly onChoice: (choice: Choice) => void }) {
   const { t } = useTranslation();
-  if (file === null) {
-    return t("import.file_first");
-  }
+  return (
+    <Field label={t("import.profile")} help={t("import.profile_help")}>
+      {(control) => (
+        <select {...control} data-testid={PROFILE} value={choice.profileId} onChange={(event) => { onChoice({ ...choice, profileId: event.target.value }); }}>
+          <option value="">{t("import.automatic")}</option>
+          {profilesFor(catalog.profiles, choice.accountId).map((profile) => (
+            <option key={profile.id} value={profile.id}>{profile.options === null ? t("import.old_option", { name: profile.name }) : profile.name}</option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+/** What stops the upload. An `old` profile stops it too, but its columns can be set up. */
+function useMissing({ file, accountId, profileId }: Choice, { accounts, profiles }: ImportCatalog): { readonly missing: string | null; readonly old: string | null } {
+  const { t } = useTranslation();
   const account = accounts.find((item) => item.id === accountId);
-  if (account === undefined) {
-    return t("import.account_first");
+  const usable = !isCsv(file) || profileId === "" || profiles.some((profile) => profile.id === profileId && profile.options !== null);
+  const old = usable ? null : t("import.old_profile");
+  if (file === null) {
+    return { missing: t("import.file_first"), old };
   }
-  return account.scoped ? null : t("import.no_scope", { name: account.name });
+  if (account === undefined) {
+    return { missing: t("import.account_first"), old };
+  }
+  return { missing: account.scoped ? null : t("import.no_scope", { name: account.name }), old };
 }
 
 function ChosenFile({ choice, onChoice }: { readonly choice: Choice; readonly onChoice: (choice: Choice) => void }) {
@@ -194,18 +283,22 @@ function StageText() {
 }
 
 /** Why the file was refused. The engine names the import that already has the file. */
-function Refusal({ failure, actions, onRetry, onNavigate }: {
+function Refusal({ failure, csv, actions, onRetry, onNavigate }: {
   readonly failure: Failure | null;
+  readonly csv: boolean;
   readonly actions: ImportActions;
   readonly onRetry: () => void;
   readonly onNavigate: (path: string) => void;
 }) {
-  const earlier = failure?.code === REPEATED ? earlierImport(failure.body) : null;
+  const { t } = useTranslation();
+  const code = failure === null ? "" : failure.code;
+  const earlier = code === REPEATED ? earlierImport(failure?.body) : null;
   const plain = earlier === null ? failure : null;
-  const retry = plain !== null && PASSING.has(plain.code) ? { onRetry, retryTestId: RETRY } : {};
+  const retry = PASSING.has(code) ? { onRetry, retryTestId: RETRY } : {};
   return (
     <>
       <Alert testId={FAILURE} failure={plain} {...retry} />
+      <Notice tone="info" testId={HINT}>{csv && UNREAD.has(code) ? t("import.configure_hint") : null}</Notice>
       <Earlier id={earlier} actions={actions} onNavigate={onNavigate} />
     </>
   );

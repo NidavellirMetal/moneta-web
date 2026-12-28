@@ -4,7 +4,7 @@ import { test } from "node:test";
 import * as fc from "fast-check";
 
 import { earlierImport, readImport, readProfile, readUploaded, revertCounts, type Profile } from "./importRead.ts";
-import { fileKind, fileSize, importHref, importTab, linesHref, MAX_UPLOAD_BYTES, presetProfile, profilesFor, rejectFiles } from "./importWizard.ts";
+import { fileKind, fileSize, importHref, importTab, linesHref, MAX_UPLOAD_BYTES, presetProfile, profilesFor, rejectFiles, withProfile } from "./importWizard.ts";
 
 const options = {
   delimiter: ";",
@@ -38,7 +38,9 @@ void test("a size is short, and never zero", () => {
 
 void test("the profiles are the ones of the account, and the only one of its own is chosen", () => {
   const [own, other, shared, old] = [profile("own", "a"), profile("other", "b"), profile("shared", null), profile("old", "a", { date: "Data" })];
-  assert.deepEqual(profilesFor([own, other, shared, old], "a"), [own, shared, old]);
+  assert.deepEqual(profilesFor([own, other, shared, old, { ...own, parser: "bank_pdf" }], "a"), [own, shared, old]);
+  assert.deepEqual(withProfile([own, other], { ...own, name: "Novo" }).map((item) => item.name), ["Novo", "other"]);
+  assert.deepEqual(withProfile([own], shared), [own, shared]);
   assert.equal(old.options, null);
   assert.equal(presetProfile([own, other, shared, old], "a"), "own");
   assert.equal(presetProfile([own, profile("two", "a")], "a"), "");
@@ -46,7 +48,7 @@ void test("the profiles are the ones of the account, and the only one of its own
 });
 
 void test("the addresses of an import", () => {
-  assert.deepEqual(["/import", "/import/history?x=1", "/import/other"].map(importTab), ["file", "history", "file"]);
+  assert.deepEqual(["/import", "/import/history?x=1", "/import/profiles", "/import/other"].map(importTab), ["file", "history", "profiles", "file"]);
   assert.equal(linesHref({ accountId: "a", from: "2026-11-01", to: "" }), "/transactions?from=2026-11-01&account=a");
   assert.deepEqual([importHref({ id: "b 1", pending: 1 }), importHref({ id: "b1", pending: 0 })], ["/review?batch=b%201", "/import/history"]);
 });
