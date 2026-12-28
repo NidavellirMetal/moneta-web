@@ -10,10 +10,10 @@ export interface Guess {
   readonly percent: number;
 }
 
-/** A label of the model is `category|subcategory`, without the bar when it has none. */
+/** A label of the model is `category|subcategory`. The engine writes `*` when the model learned no subcategory. */
 export function guessOf(rank: { readonly code: string; readonly percent: number }): Guess {
   const [categoryCode = "", subcategoryCode = ""] = rank.code.split("|");
-  return { categoryCode, subcategoryCode: subcategoryCode === "" ? null : subcategoryCode, percent: rank.percent };
+  return { categoryCode, subcategoryCode: ["", "*"].includes(subcategoryCode) ? null : subcategoryCode, percent: rank.percent };
 }
 
 /** `Lazer › Cinema`. A code stands in for a name that is not read yet. */
