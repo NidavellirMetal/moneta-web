@@ -11,6 +11,7 @@ import { FilterBar, SearchField } from "../kit/FilterBar.tsx";
 import type { Chip } from "../kit/look.ts";
 import { useLocale } from "../kit/useLocale.ts";
 import { sourceLabel } from "../review/labels.ts";
+import { PickField } from "../PickField.tsx";
 import { choiceName, isKind, KIND_IDS, KINDS } from "./labels.ts";
 import { useSubcategories } from "../useSubcategories.ts";
 
@@ -50,23 +51,23 @@ export function LineFilters({ filter, catalog, actions, today, onChange }: {
       fields={(value, set) => (
         <>
           <PeriodFields filter={value} today={today} onChange={set} />
-          <Pick label={t("txn.scope")} value={value.scope} options={labels(catalog.scopes)} onPick={(scope) => { set({ ...value, scope }); }} />
-          <Pick label={t("txn.category")} value={value.category} options={labels(catalog.categories)} onPick={(category) => { set({ ...value, category, subcategory: "" }); }} />
+          <PickField label={t("txn.scope")} value={value.scope} options={labels(catalog.scopes)} onPick={(scope) => { set({ ...value, scope }); }} />
+          <PickField label={t("txn.category")} value={value.category} options={labels(catalog.categories)} onPick={(category) => { set({ ...value, category, subcategory: "" }); }} />
           <SearchField label={t("txn.search")} testId={SEARCH} value={value.q} onSearch={(text) => { set({ ...value, q: text.trim() }); }} />
         </>
       )}
       more={(value, set) => (
         <>
-          <Pick label={t("txn.subcategory")} value={value.subcategory} options={labels(subcategories.filter((row) => row.categoryId === value.category))} onPick={(subcategory) => { set({ ...value, subcategory }); }} />
-          <Pick label={t("txn.account")} value={value.account} options={catalog.accounts} onPick={(account) => { set({ ...value, account }); }} />
-          <Pick label={t("txn.tag")} value={value.tag} options={catalog.tags} onPick={(tag) => { set({ ...value, tag }); }} />
-          <Pick label={t("txn.kind")} value={value.kind} options={KIND_IDS.map((id) => ({ id, name: t(KINDS[id]) }))} onPick={(kind) => { set({ ...value, kind }); }} />
-          <Pick label={t("txn.source")} value={value.source} options={PART_SOURCES.map((id) => ({ id, name: sourceLabel(t, id) }))} onPick={(source) => { set({ ...value, source }); }} />
+          <PickField label={t("txn.subcategory")} value={value.subcategory} options={labels(subcategories.filter((row) => row.categoryId === value.category))} onPick={(subcategory) => { set({ ...value, subcategory }); }} />
+          <PickField label={t("txn.account")} value={value.account} options={catalog.accounts} onPick={(account) => { set({ ...value, account }); }} />
+          <PickField label={t("txn.tag")} value={value.tag} options={catalog.tags} onPick={(tag) => { set({ ...value, tag }); }} />
+          <PickField label={t("txn.kind")} value={value.kind} options={KIND_IDS.map((id) => ({ id, name: t(KINDS[id]) }))} onPick={(kind) => { set({ ...value, kind }); }} />
+          <PickField label={t("txn.source")} value={value.source} options={PART_SOURCES.map((id) => ({ id, name: sourceLabel(t, id) }))} onPick={(source) => { set({ ...value, source }); }} />
           <Amount label={t("txn.min")} value={value.min} onAmount={(min) => { set({ ...value, min }); }} />
           <Amount label={t("txn.max")} value={value.max} onAmount={(max) => { set({ ...value, max }); }} />
-          <Pick label={t("txn.split")} value={value.split} options={yesNo(t("txn.split_yes"), t("txn.split_no"))} onPick={(split) => { set({ ...value, split }); }} />
-          <Pick label={t("txn.linked")} value={value.linked} options={yesNo(t("txn.linked_yes"), t("txn.linked_no"))} onPick={(linked) => { set({ ...value, linked }); }} />
-          <Pick label={t("txn.confirmed")} value={value.by} options={[{ id: ME, name: t("txn.by_me") }]} onPick={(by) => { set({ ...value, by }); }} />
+          <PickField label={t("txn.split")} value={value.split} options={yesNo(t("txn.split_yes"), t("txn.split_no"))} onPick={(split) => { set({ ...value, split }); }} />
+          <PickField label={t("txn.linked")} value={value.linked} options={yesNo(t("txn.linked_yes"), t("txn.linked_no"))} onPick={(linked) => { set({ ...value, linked }); }} />
+          <PickField label={t("txn.confirmed")} value={value.by} options={[{ id: ME, name: t("txn.by_me") }]} onPick={(by) => { set({ ...value, by }); }} />
         </>
       )}
     />
@@ -75,27 +76,6 @@ export function LineFilters({ filter, catalog, actions, today, onChange }: {
 
 function yesNo(yes: string, no: string): readonly Option[] {
   return [{ id: "yes", name: yes }, { id: "no", name: no }];
-}
-
-/** One filter with a short list of values. A value of the address that is not in the list is shown as it is. */
-function Pick({ label, value, options, onPick }: {
-  readonly label: string;
-  readonly value: string;
-  readonly options: readonly Option[];
-  readonly onPick: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Field label={label}>
-      {(control) => (
-        <select {...control} value={value} onChange={(event) => { onPick(event.currentTarget.value); }}>
-          <option value="">{t("txn.any")}</option>
-          {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-          {value === "" || options.some((option) => option.id === value) ? null : <option value={value}>{value}</option>}
-        </select>
-      )}
-    </Field>
-  );
 }
 
 const PERIOD_TEXT = {
