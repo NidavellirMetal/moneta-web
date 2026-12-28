@@ -1,10 +1,13 @@
 import type { Client } from "openapi-fetch";
 
 import {
+  accountsInOrder,
+  membersInOrder,
   readAccounts,
   readMembers,
   readScopes,
   readShares,
+  scopesInOrder,
   type Account,
   type AccountCreate,
   type AccountPatch,
@@ -74,5 +77,5 @@ async function loadSetup(api: Client<paths>): Promise<HouseholdSetup | Failure> 
   if (isFailure(members)) {
     return members;
   }
-  return isFailure(scopes) ? scopes : { accounts, members, scopes };
+  return isFailure(scopes) ? scopes : { accounts: accountsInOrder(accounts), members: membersInOrder(members), scopes: scopesInOrder(scopes) };
 }

@@ -62,7 +62,7 @@
     "joint_new": "Create joint scope",
     "joint_added": "Joint scope created.",
     "scope_saved": "Scope saved.",
-    "share_of": "Shares of {{scope}}",
+    "share_of": "Shares: {{scope}}",
     "share_text": "What each adult pays. It counts from the chosen day until the next shares.",
     "shares_what": "the shares",
     "share_nobody": "No active adult takes part in the settlement. Mark one under Members.",

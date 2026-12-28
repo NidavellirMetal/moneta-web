@@ -4,9 +4,11 @@ import { test } from "node:test";
 import {
   accountCreate,
   accountDraft,
+  accountsInOrder,
   accountPatch,
   accountsHref,
   accountTab,
+  membersInOrder,
   parsePercent,
   percentText,
   readAccounts,
@@ -15,6 +17,7 @@ import {
   readShares,
   refusesFiles,
   scopeCode,
+  scopesInOrder,
   sharers,
   shareSetOn,
   shareSum,
@@ -105,4 +108,13 @@ void test("the form has the adults of the settlement, and whoever the newest sha
   const gone: Member = { ...ADULT, id: "m3", active: false };
   assert.deepEqual(sharers([ADULT, child, gone], []).map(({ id }) => id), ["m1"]);
   assert.deepEqual(sharers([ADULT, child, gone], [{ from: "2099-01-01", parts: [{ memberId: "m3", bp: 1, from: "2099-01-01" }] }]).map(({ id }) => id), ["m1", "m3"]);
+});
+
+void test("the lists follow the names, with the adults and the joint scope first", () => {
+  const account = (name: string): Account => ({ id: name, name, kind: "cash", institution: "", currency: "EUR", scopeId: "", last4: "", closedOn: "", merchantKey: "" });
+  const member = (name: string, kind: "adult" | "child"): Member => ({ id: name, name, kind, settles: false, active: true });
+  const scope = (pt: string, joint: boolean): Scope => ({ id: pt, code: pt, label: { pt, en: "" }, joint, memberId: "" });
+  assert.deepEqual(accountsInOrder(["Zinco", "Água", "Barro"].map(account)).map((row) => row.name), ["Água", "Barro", "Zinco"]);
+  assert.deepEqual(membersInOrder([member("Ana", "child"), member("Rui", "adult"), member("Eva", "adult")]).map((row) => row.name), ["Eva", "Rui", "Ana"]);
+  assert.deepEqual(scopesInOrder([scope("Ana", false), scope("Casa", true)]).map((row) => row.code), ["Casa", "Ana"]);
 });

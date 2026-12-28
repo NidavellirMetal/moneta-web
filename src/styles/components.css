@@ -1642,6 +1642,7 @@
   }
 
   .lines.card {
+    gap: 0;
     padding: var(--space-2) var(--space-4);
   }
 
@@ -1661,6 +1662,13 @@
     display: grid;
     flex: 1 1 10rem;
     min-width: 0;
+  }
+
+  /* The buttons of a line stay together when it wraps */
+  .lines-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
   }
 
   .lines-more {

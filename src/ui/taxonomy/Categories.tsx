@@ -111,13 +111,15 @@ function Category({ category, rows, slot, onOpen, onRestore }: RowProps & {
         archived={!category.active}
         english={!missingEnglish(category.label)}
       />
-      <Button aria-label={t("tax.edit_name", { name })} onClick={() => { onOpen({ kind: "category", category }); }}>{t("tax.edit")}</Button>
-      <Keep
-        name={name}
-        active={category.active}
-        onArchive={() => { onOpen({ kind: "archive", category, row: null }); }}
-        onRestore={() => { onRestore(category, null); }}
-      />
+      <span className="lines-acts">
+        <Button aria-label={t("tax.edit_name", { name })} onClick={() => { onOpen({ kind: "category", category }); }}>{t("tax.edit")}</Button>
+        <Keep
+          name={name}
+          active={category.active}
+          onArchive={() => { onOpen({ kind: "archive", category, row: null }); }}
+          onRestore={() => { onRestore(category, null); }}
+        />
+      </span>
       <details className="lines-more tax-under">
         <summary>{t("tax.subcategories", { count: rows.length })}</summary>
         <ul className="lines" aria-label={t("tax.subcategories_of", { name })}>
@@ -135,14 +137,16 @@ function Subcategory({ category, row, alone, onOpen, onRestore }: RowProps & { r
   return (
     <li>
       <Name name={name} code={row.code} facts={[]} archived={!row.active} english={!missingEnglish(row.label)} />
-      <Button variant="quiet" aria-label={t("tax.edit_name", { name })} onClick={() => { onOpen({ kind: "subcategory", category, row }); }}>{t("tax.edit")}</Button>
-      {alone ? null : <Button variant="quiet" aria-label={t("tax.merge_name", { name })} onClick={() => { onOpen({ kind: "merge", row }); }}>{t("tax.merge")}</Button>}
-      <Keep
-        name={name}
-        active={row.active}
-        onArchive={() => { onOpen({ kind: "archive", category, row }); }}
-        onRestore={() => { onRestore(category, row); }}
-      />
+      <span className="lines-acts">
+        <Button variant="quiet" aria-label={t("tax.edit_name", { name })} onClick={() => { onOpen({ kind: "subcategory", category, row }); }}>{t("tax.edit")}</Button>
+        {alone ? null : <Button variant="quiet" aria-label={t("tax.merge_name", { name })} onClick={() => { onOpen({ kind: "merge", row }); }}>{t("tax.merge")}</Button>}
+        <Keep
+          name={name}
+          active={row.active}
+          onArchive={() => { onOpen({ kind: "archive", category, row }); }}
+          onRestore={() => { onRestore(category, row); }}
+        />
+      </span>
     </li>
   );
 }

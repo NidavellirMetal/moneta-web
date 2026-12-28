@@ -248,4 +248,80 @@ test.describe("signed in", () => {
     await expect(debit.getByRole("link")).toHaveText(paid);
     await expect(page.getByTestId("statement-facts")).not.toContainText("Falta o débito");
   });
+
+  test("an account gets its default scope, and a share is kept only when it adds up to 100", async ({ page }) => {
+    await page.goto("/accounts");
+    await settled(page);
+    await page.getByTestId("accounts-new").click();
+    await page.getByTestId("account-name").fill("Conta de teste");
+    await accessible(page);
+    await page.getByTestId("account-save").click();
+    await expect(page.getByTestId("accounts-blocked")).toContainText("Conta de teste");
+    await page.getByRole("button", { name: "Editar Conta de teste" }).click();
+    await page.getByTestId("account-scope").selectOption({ index: 1 });
+    await page.getByTestId("account-save").click();
+    await expect(page.getByTestId("accounts-blocked")).toBeHidden();
+
+    await page.getByTestId("accounts-tabs").getByRole("link", { name: "Âmbitos e partilha" }).click();
+    const history = page.getByTestId("shares-history").getByRole("listitem");
+    const before = await history.count();
+    await page.getByTestId("shares-day").fill("2030-01-01");
+    await page.getByTestId("shares-percent").first().fill("60");
+    await page.getByTestId("shares-save").click();
+    await expect(page.getByTestId("shares-sum")).toContainText("Tem de somar 100");
+    await expect(history).toHaveCount(before);
+    await page.getByTestId("shares-percent").last().fill("40");
+    await page.getByTestId("shares-save").click();
+    await expect(history).toHaveCount(before + 1);
+    await accessible(page);
+  });
+
+  test("a subcategory is added and merged into another", async ({ page }) => {
+    await page.goto("/categories");
+    await settled(page);
+    const category = page.getByTestId("tax-list").locator("> li").first();
+    await category.locator("summary").click();
+    for (const name of ["Subteste A", "Subteste B"]) {
+      await category.getByRole("button", { name: /^Nova subcategoria/ }).click();
+      await page.getByTestId("label-pt").fill(name);
+      await page.getByTestId("subcategory-save").click();
+      await expect(page.getByRole("button", { name: `Editar ${name}` })).toBeVisible();
+    }
+    await accessible(page);
+    await page.getByRole("button", { name: "Juntar Subteste A a outra" }).click();
+    await page.getByTestId("tax-merge-into").selectOption({ label: "Subteste B" });
+    await expect(page.getByTestId("tax-merge-count")).toContainText("0 movimentos passam de «Subteste A»");
+    await accessible(page);
+    await page.getByTestId("tax-merging").getByRole("button", { name: "Juntar", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Editar Subteste A" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Editar Subteste B" })).toBeVisible();
+  });
+
+  test("a reference income is added, removed, and put back", async ({ page }) => {
+    await page.goto("/settings/inputs");
+    await settled(page);
+    await page.getByTestId("incomes-new").click();
+    await page.getByTestId("income-label").fill("Rendimento de teste");
+    await page.getByTestId("income-amount").fill("1.234,50");
+    await page.getByTestId("income-day").fill("2001-02-03");
+    await accessible(page);
+    await page.getByTestId("income-save").click();
+    const line = page.getByTestId("incomes-list").getByText("Rendimento de teste");
+    await expect(line).toBeVisible();
+    await page.getByRole("button", { name: "Remover Rendimento de teste" }).click();
+    await expect(line).toHaveCount(0);
+    await page.getByRole("button", { name: "Anular" }).click();
+    await expect(line).toBeVisible();
+  });
+
+  test("a new password that is typed two ways is not sent", async ({ page }) => {
+    await page.goto("/settings/profile");
+    await settled(page);
+    await page.getByTestId("password-current").fill("não é esta");
+    await page.getByTestId("password-new").fill("uma frase inventada");
+    await page.getByTestId("password-again").fill("uma frase diferente");
+    await page.getByTestId("password-save").click();
+    await expect(page.getByTestId("password-again")).toBeFocused();
+    await accessible(page);
+  });
 });

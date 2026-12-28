@@ -13,6 +13,8 @@ import { Alert, Reloaded, Waiting } from "../Remote.tsx";
 import { useJob, type JobPhase } from "../useJob.ts";
 
 const PREFIX = "classifier";
+/** The version is a digest, and its start is enough to tell two apart. */
+const VERSION = 12;
 const NONE = "classifier-none";
 const FIGURES = "classifier-figures";
 const RETRAIN = "classifier-retrain";
@@ -73,7 +75,7 @@ function Figures({ active }: { readonly active: Classifier }) {
           {measured.map(({ key, share }) => <div key={key} className="stat"><dt>{t(SHARE_KEY[key])}</dt><dd>{formatRate(share, locale)}</dd></div>)}
         </dl>
       )}
-      <p className="muted">{t("set.version", { version: active.version })}</p>
+      <p className="muted">{t("set.version", { version: active.version.slice(0, VERSION) })}</p>
     </>
   );
 }

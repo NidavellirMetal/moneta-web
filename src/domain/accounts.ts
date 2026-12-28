@@ -12,6 +12,19 @@ type AccountTab = (typeof ACCOUNT_TABS)[number];
 
 const HREF = { accounts: "/accounts", members: "/accounts/members", shares: "/accounts/shares" } as const;
 
+/** The order on the page. The engine sorts each of them by a random id. */
+const byName = (a: string, b: string) => a.localeCompare(b, "pt-PT");
+
+export const accountsInOrder = (accounts: readonly Account[]): readonly Account[] => [...accounts].sort((a, b) => byName(a.name, b.name));
+
+/** The adults first. */
+export const membersInOrder = (members: readonly Member[]): readonly Member[] =>
+  [...members].sort((a, b) => Number(a.kind === "child") - Number(b.kind === "child") || byName(a.name, b.name));
+
+/** The joint one first. */
+export const scopesInOrder = (scopes: readonly Scope[]): readonly Scope[] =>
+  [...scopes].sort((a, b) => Number(b.joint) - Number(a.joint) || byName(a.label.pt, b.label.pt));
+
 /** The whole of a joint scope, in basis points. */
 export const WHOLE = 10_000;
 

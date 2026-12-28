@@ -72,6 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reports has four tabs. The annual history has a chart by category and a table, and each year opens its transactions. A trend is chosen by name and can lay three years on top of each other. Tags and beneficiaries list what was spent on each in a year.
 - Card statements lists the statements of a year for each card and says what is still open: the debit, its amount, lines that wait, or lines that are missing. A statement shows what it prints, the bank debit, and its lines.
 - The bank debit of a statement can be chosen, changed, and removed.
+- Accounts and members is a new page. It adds and closes accounts, says which one has no default scope and refuses imports, keeps the members, and sets what each adult pays of the joint scope and from which day.
+- Categories shows each category with its subcategories and its chart colour, and edits one at a time in a form that makes the code from the name. A merge says how many transactions move, and an archive names the rules it turns off.
+- The old names of the workbook are mapped by choosing a subcategory and tags by name.
+- Settings changes the password, keeps the reference incomes with an undo, and shows how often the classifier is right. It can learn again from there.
 
 ### Fixed
 
