@@ -1507,6 +1507,61 @@
     font-size: var(--text-sm);
   }
 
+  /* The one sentence that a card is for. */
+  .lead {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+
+  .dialog-fields {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* A period of a report on a phone: two figures in sight, and the rest inside. */
+  .period-more + .period-more {
+    border-top: 1px solid var(--line);
+  }
+
+  .period-more > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+    width: auto;
+    padding-block: var(--space-3);
+    color: inherit;
+  }
+
+  .period-name {
+    flex: 1 1 100%;
+    font-weight: var(--weight-bold);
+  }
+
+  .period-lead {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .period-figures {
+    margin: 0 0 var(--space-3);
+  }
+
+  .period-figures > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+  }
+
+  .period-figures dd {
+    margin: 0;
+  }
+
+  .period-more > .btn {
+    margin-bottom: var(--space-3);
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

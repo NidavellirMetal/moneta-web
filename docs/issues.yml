@@ -501,3 +501,21 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - WEB-A11Y-001
+          - id: MW-009-T13
+            status: done
+            title: Rebuild the joint and the personal pages, and add adjustments
+            instructions:
+              files:
+                - src/ui/JointScreen.tsx
+                - src/ui/MemberScreen.tsx
+                - src/ui/household
+                - src/domain/household.ts
+                - src/api/household.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - An adjustment asks who owes, and changes the transfer by its amount
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+              - APP-PAGE-001

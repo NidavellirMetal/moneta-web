@@ -4,7 +4,9 @@ import cashback from "./cashback.json" with { type: "json" };
 import categories from "./categories.json" with { type: "json" };
 import dashboard from "./dashboard.json" with { type: "json" };
 import importPage from "./import.json" with { type: "json" };
+import joint from "./joint.json" with { type: "json" };
 import kit from "./kit.json" with { type: "json" };
+import member from "./member.json" with { type: "json" };
 import report from "./report.json" with { type: "json" };
 import reports from "./reports.json" with { type: "json" };
 import review from "./review.json" with { type: "json" };
@@ -22,7 +24,9 @@ export const pages = {
   ...categories,
   ...dashboard,
   ...importPage,
+  ...joint,
   ...kit,
+  ...member,
   ...report,
   ...reports,
   ...review,

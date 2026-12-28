@@ -1,91 +1,125 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { HouseholdActions } from "../api/household.ts";
-import { jointHref, reportWindow, type JointPeriod, type JointReport, type ReportWindow } from "../domain/household.ts";
-import { formatMinor, type Locale } from "../domain/format.ts";
-import { labelText } from "../domain/txnRead.ts";
-import { ReportChrome } from "./ReportChrome.tsx";
+import type { HouseholdActions, JointPage } from "../api/household.ts";
+import { isoDate } from "../domain/extra.ts";
+import { householdWindow, jointHref, reportWindow, type JointPeriod, type PartnerFigures, type ReportWindow } from "../domain/household.ts";
+import { categoryFigures } from "./household/figures.ts";
+import { PeriodBar } from "./household/PeriodBar.tsx";
+import { PeriodChart } from "./household/PeriodChart.tsx";
+import { PeriodTable, type Figure } from "./household/PeriodTable.tsx";
+import { SettlementCard } from "./household/SettlementCard.tsx";
+import { ButtonLink } from "./kit/Button.tsx";
+import { EmptyState } from "./kit/EmptyState.tsx";
+import { useLocale } from "./kit/useLocale.ts";
+import { PendingNotice } from "./PendingNotice.tsx";
 import { useLoad } from "./remote.ts";
 import { Reloaded, Waiting } from "./Remote.tsx";
 
 const JOINT = "joint";
+const EMPTY = "joint-empty";
+const PERIODS = "joint-periods";
+const CHART = "joint-chart";
+const INPUTS = "/settings/inputs";
 
-/** Joint totals for a year. Nothing here registers an imported line. */
-export function JointScreen({
-  path,
-  actions,
-  onNavigate,
-  now = new Date(),
-}: {
+/** Who owes whom, and what the household spent together. Nothing here registers an imported line. */
+export function JointScreen({ path, actions, onNavigate, now = new Date() }: {
   readonly path: string;
   readonly actions: HouseholdActions;
   readonly onNavigate: (path: string) => void;
   readonly now?: Date;
 }) {
-  const { from, to, group } = reportWindow(path, now);
-  const span: ReportWindow = { from, to, group };
+  const { t } = useTranslation();
+  const today = isoDate(now);
+  const asked = reportWindow(path, now);
+  const window = householdWindow(asked.to.slice(0, 4), asked.group);
+  const { from, to, group } = window;
   const read = useCallback(() => actions.loadJoint({ from, to, group }), [actions, from, to, group]);
-  const loaded = useLoad(read);
-  if (loaded.value === null) {
-    return <Waiting prefix={JOINT} failure={loaded.failure} onRetry={loaded.reload} />;
-  }
+  const loaded = useLoad(read, { keep: true });
+  const what = t("joint.what");
   return (
     <>
-      <Reloaded prefix={JOINT} load={loaded} />
-      <JointView report={loaded.value} span={span} onNavigate={onNavigate} />
+      <PeriodBar prefix={JOINT} window={window} latest={today.slice(0, 4)} href={jointHref} onNavigate={onNavigate} />
+      <PendingNotice prefix={JOINT} report={loaded.value?.report ?? null} onNavigate={onNavigate} />
+      {loaded.value === null
+        ? <Waiting prefix={JOINT} what={what} failure={loaded.failure} onRetry={loaded.reload} />
+        : (
+          <>
+            <Reloaded prefix={JOINT} what={what} load={loaded} />
+            <SettlementCard page={loaded.value} actions={actions} last={to} today={today} onChanged={loaded.reload} />
+            <Periods page={loaded.value} group={group} onNavigate={onNavigate} />
+          </>
+        )}
     </>
   );
 }
 
-function JointView({
-  report,
-  span,
-  onNavigate,
-}: {
-  readonly report: JointReport;
-  readonly span: ReportWindow;
+function Periods({ page, group, onNavigate }: {
+  readonly page: JointPage;
+  readonly group: ReportWindow["group"];
   readonly onNavigate: (path: string) => void;
 }) {
-  const { i18n } = useTranslation();
-  const locale: Locale = i18n.language === "en" ? "en" : "pt-PT";
-  return (
-    <ReportChrome
-      prefix={JOINT}
-      window={span}
-      pendingCount={report.pendingCount}
-      pendingMinor={report.pendingMinor}
-      href={jointHref}
-      onNavigate={onNavigate}
-    >
-      <JointPeriods periods={report.periods} locale={locale} />
-    </ReportChrome>
-  );
-}
-
-function JointPeriods({ periods, locale }: { readonly periods: readonly JointPeriod[]; readonly locale: Locale }) {
-  if (periods.length === 0) {
-    return <JointEmpty />;
+  const { t } = useTranslation();
+  const { report } = page;
+  const figures = useFigures(report.periods, group);
+  if (report.periods.length === 0) {
+    return <EmptyState testId={EMPTY} text={t("report.none")} />;
   }
-  return periods.map((period) => <JointPeriodView key={period.period} period={period} locale={locale} />);
-}
-
-function JointEmpty() {
-  const { t } = useTranslation();
-  return <p data-testid="joint-empty">{t("report.none")}</p>;
-}
-
-function JointPeriodView({ period, locale }: { readonly period: JointPeriod; readonly locale: Locale }) {
-  const { t } = useTranslation();
   return (
-    <section data-testid={`joint-period-${period.period}`}>
-      <h2>{period.period}</h2>
-      {period.categories.map((category) => (
-        <p key={category.code} data-testid={`joint-cat-${period.period}-${category.code}`}>
-          {`${labelText(category.label, locale)} ${formatMinor(category.amountMinor, locale)}`}
-        </p>
-      ))}
-      <p data-testid={`joint-total-${period.period}`}>{`${t("report.total")} ${formatMinor(period.totalMinor, locale)}`}</p>
-    </section>
+    <>
+      <PeriodChart id={CHART} title={t("joint.chart")} rows={report.periods} places={page} onNavigate={onNavigate} />
+      <PeriodTable
+        title={t("joint.periods")}
+        note={<Notes page={page} group={group} onNavigate={onNavigate} />}
+        testId={PERIODS}
+        rows={report.periods}
+        figures={figures}
+        scopeId={page.scopeId}
+        onNavigate={onNavigate}
+      />
+    </>
   );
+}
+
+/** Whose the partner columns are, and why a year has no rate. */
+function Notes({ page, group, onNavigate }: {
+  readonly page: JointPage;
+  readonly group: ReportWindow["group"];
+  readonly onNavigate: (path: string) => void;
+}): ReactNode {
+  const { t } = useTranslation();
+  const { settlement, periods } = page.report;
+  const unrated = group === "year" && periods.every((row) => row.fixedRateBp === null);
+  return (
+    <>
+      {settlement === null ? null : <p className="muted">{t("joint.partner", { name: settlement.partner.name })}</p>}
+      {unrated ? <p className="muted">{t("joint.no_rate")}{" "}<ButtonLink variant="quiet" href={INPUTS} onNavigate={onNavigate}>{t("joint.incomes")}</ButtonLink></p> : null}
+    </>
+  );
+}
+
+/** The joint spending first, then the part of the partner. The two rates belong to a whole year. */
+function useFigures(rows: readonly JointPeriod[], group: ReportWindow["group"]): readonly Figure<JointPeriod>[] {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const partner = (id: string, label: string, read: (figures: PartnerFigures) => number, look?: "signed"): Figure<JointPeriod> => ({
+    id, label, look, lead: id === "difference", value: (row) => row.partner === null ? null : read(row.partner),
+  });
+  const settles = rows.some((row) => row.partner !== null);
+  return [
+    ...categoryFigures(rows, locale),
+    { id: "total", label: t("report.total"), lead: true, value: (row) => row.totalMinor },
+    ...(settles ? [
+      partner("received", t("report.received"), (figures) => figures.receivedMinor),
+      partner("transferred", t("joint.transferred"), (figures) => figures.transferredMinor, "signed"),
+      partner("expenses", t("report.own"), (figures) => figures.expensesMinor),
+      partner("contribution", t("joint.contribution"), (figures) => figures.contributionMinor),
+      partner("share", t("report.share"), (figures) => figures.shareMinor),
+      partner("difference", t("report.difference"), (figures) => figures.differenceMinor, "signed"),
+    ] : []),
+    ...(group === "year" ? [
+      { id: "fixed", label: t("report.fixed"), look: "rate" as const, value: (row: JointPeriod) => row.fixedRateBp },
+      { id: "free", label: t("report.discretionary"), look: "rate" as const, value: (row: JointPeriod) => row.discretionaryRateBp },
+    ] : []),
+  ];
 }

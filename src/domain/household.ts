@@ -1,9 +1,10 @@
+import { periodDays } from "./period.ts";
 import type { Bilingual } from "./txnRead.ts";
 
 /** How a joint or member report is grouped. */
 export const REPORT_GROUPS = ["month", "semester", "year"] as const;
 
-type ReportGroup = (typeof REPORT_GROUPS)[number];
+export type ReportGroup = (typeof REPORT_GROUPS)[number];
 
 /** The dates and grouping a report reads. The UI always asks for corrected mode. */
 export interface ReportWindow {
@@ -12,43 +13,95 @@ export interface ReportWindow {
   readonly group: ReportGroup;
 }
 
-/** One joint period: category totals only. */
-export interface JointPeriod {
-  readonly period: string;
-  readonly totalMinor: number;
-  readonly categories: readonly JointCategory[];
-}
-
-/** One joint category total. */
-interface JointCategory {
+/** What a category took. Above zero is money spent. */
+export interface CategoryAmount {
   readonly code: string;
   readonly label: Bilingual;
   readonly amountMinor: number;
 }
 
+/**
+ * The part of the partner, the adult who transfers. The contribution is the
+ * first three added up, and the difference is the contribution less the share.
+ */
+export interface PartnerFigures {
+  readonly receivedMinor: number;
+  readonly transferredMinor: number;
+  /** Below zero. */
+  readonly expensesMinor: number;
+  readonly contributionMinor: number;
+  readonly shareMinor: number;
+  readonly differenceMinor: number;
+}
+
+/** One joint period. A rate is null in a period shorter than a year. */
+export interface JointPeriod {
+  readonly period: string;
+  readonly totalMinor: number;
+  readonly categories: readonly CategoryAmount[];
+  /** Null when no two adults settle. */
+  readonly partner: PartnerFigures | null;
+  readonly fixedRateBp: number | null;
+  readonly discretionaryRateBp: number | null;
+}
+
+interface Party {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** What the partner owes the payer at the end of the period, since the first line. Below zero, the payer owes. */
+export interface Settlement {
+  readonly payer: Party;
+  readonly partner: Party;
+  readonly transferMinor: number;
+}
+
 /** The joint document. Pending rows stay out of the totals. */
 export interface JointReport {
-  readonly mode: string;
-  readonly group: ReportGroup;
   readonly pendingCount: number;
   readonly pendingMinor: number;
   readonly periods: readonly JointPeriod[];
+  /** Null when no two adults settle. */
+  readonly settlement: Settlement | null;
 }
 
-/** One adult's period. Own categories and rates are not in this document. */
+/** An amount that `payerId` owes `payeeId` outside the ledger. The engine calls it a payer, but it is a debt. */
+export interface Adjustment {
+  readonly id: string;
+  readonly date: string;
+  readonly label: string;
+  readonly amountMinor: number;
+  readonly payerId: string;
+  readonly payeeId: string;
+}
+
+/** What a new adjustment sends. */
+export interface AdjustmentBody {
+  readonly entry_date: string;
+  readonly label: string;
+  readonly amount_minor: number;
+  readonly payer_member_id: string;
+  readonly payee_member_id: string;
+}
+
+/** One adult's period. A rate is null in a period shorter than a year. */
 export interface MemberPeriod {
   readonly period: string;
   readonly receivedMinor: number;
+  readonly investedMinor: number;
+  readonly categories: readonly CategoryAmount[];
   readonly ownMinor: number;
   readonly shareMinor: number;
   readonly expensesMinor: number;
   readonly differenceMinor: number;
+  readonly fixedRateBp: number | null;
+  readonly discretionaryRateBp: number | null;
+  readonly investmentRateBp: number | null;
 }
 
 /** One adult's report. */
 export interface MemberReport {
-  readonly mode: string;
-  readonly group: ReportGroup;
   readonly pendingCount: number;
   readonly pendingMinor: number;
   readonly periods: readonly MemberPeriod[];
@@ -104,36 +157,26 @@ export function memberHref(id: string, window: ReportWindow): string {
 
 /** Read a joint body. A missing grouping is refused. */
 export function readJoint(value: unknown): JointReport | null {
-  const body = record(value);
-  const group = body === null ? null : strictGroup(text(body.group));
-  if (body === null || group === null || text(body.mode).length === 0) {
-    return null;
-  }
-  const pending = record(body.pending) ?? {};
-  return {
-    mode: text(body.mode),
-    group,
-    pendingCount: num(pending.count),
-    pendingMinor: num(pending.total_minor),
-    periods: jointPeriods(body.periods),
-  };
+  const body = reportBody(value);
+  return body === null ? null : { ...pendingOf(body), periods: rowsOf(body.periods, jointPeriod), settlement: settlementOf(body.settlement) };
 }
 
 /** Read one adult's body. A missing grouping is refused. */
 export function readMember(value: unknown): MemberReport | null {
+  const body = reportBody(value);
+  return body === null ? null : { ...pendingOf(body), periods: rowsOf(body.periods, memberPeriod) };
+}
+
+/** One page of adjustments. A body without `items` is refused. */
+export function readAdjustments(value: unknown): readonly Adjustment[] | null {
   const body = record(value);
-  const group = body === null ? null : strictGroup(text(body.group));
-  if (body === null || group === null || text(body.mode).length === 0) {
-    return null;
-  }
-  const pending = record(body.pending) ?? {};
-  return {
-    mode: text(body.mode),
-    group,
-    pendingCount: num(pending.count),
-    pendingMinor: num(pending.total_minor),
-    periods: memberPeriods(body.periods),
-  };
+  return body === null || !Array.isArray(body.items) ? null : rowsOf(body.items, adjustmentOf);
+}
+
+/** The scope with this owner, or the joint one without an owner. The report counts the lines of it. */
+export function readScopeId(value: unknown, memberId: string | null): string {
+  const found = rowsOf(record(value)?.items, (row) => row).find((row) => memberId === null ? row.kind === "joint" : row.member_id === memberId);
+  return text(found?.id);
 }
 
 /** Active adults from a member page. A body without `items` is refused. */
@@ -157,6 +200,43 @@ function yearWindow(year: number, group: ReportGroup): ReportWindow {
   return { from: `${text}-01-01`, to: `${text}-12-31`, group };
 }
 
+/** How many years the yearly table compares. The engine takes ten at most. */
+const YEARS = 5;
+
+/** What a household page shows: the months or the semesters of one year, or the five years that end with it. */
+export function householdWindow(year: string, group: ReportGroup): ReportWindow {
+  const window = yearWindow(Number(year), group);
+  return group === "year" ? { ...window, from: yearWindow(Math.max(1, Number(year) - YEARS + 1), group).from } : window;
+}
+
+/** The days of a period of a report: `2099`, `2099-H1`, or `2099-04`. */
+export function spanOf(period: string): { readonly from: string; readonly to: string } {
+  const half = halfOf(period);
+  if (half === null) {
+    return periodDays(period);
+  }
+  return half.half === 1 ? { from: `${half.year}-01-01`, to: `${half.year}-06-30` } : { from: `${half.year}-07-01`, to: `${half.year}-12-31` };
+}
+
+/** The year and the number of a semester. Null for another period. */
+export function halfOf(period: string): { readonly year: string; readonly half: 1 | 2 } | null {
+  const match = /^(\d{4})-H([12])$/.exec(period);
+  return match === null ? null : { year: match[1] ?? "", half: match[2] === "1" ? 1 : 2 };
+}
+
+/**
+ * How much of the transfer comes from the adjustments: what the partner owes
+ * the payer, less the reverse. The engine counts them through the last day.
+ */
+export function adjustedMinor(rows: readonly Adjustment[], { payer, partner }: Settlement, last: string): number {
+  return rows.filter((row) => row.date <= last).reduce((sum, row) => {
+    if (row.payerId === partner.id && row.payeeId === payer.id) {
+      return sum + row.amountMinor;
+    }
+    return row.payerId === payer.id && row.payeeId === partner.id ? sum - row.amountMinor : sum;
+  }, 0);
+}
+
 function windowQuery(window: ReportWindow): string {
   const params = new URLSearchParams();
   params.set("from", window.from);
@@ -176,57 +256,94 @@ function strictGroup(value: string | null): ReportGroup | null {
   return null;
 }
 
-function jointPeriods(value: unknown): readonly JointPeriod[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const found: JointPeriod[] = [];
-  for (const item of value) {
-    const row = record(item);
-    if (row !== null && text(row.period).length > 0) {
-      found.push({
-        period: text(row.period),
-        totalMinor: num(row.total_minor),
-        categories: jointCategories(row.categories),
-      });
-    }
-  }
-  return found;
+/** A report without its mode or its grouping is not a report. */
+function reportBody(value: unknown): Record<string, unknown> | null {
+  const body = record(value);
+  return body === null || strictGroup(text(body.group)) === null || text(body.mode) === "" ? null : body;
 }
 
-function jointCategories(value: unknown): readonly JointCategory[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const found: JointCategory[] = [];
-  for (const item of value) {
-    const row = record(item);
-    if (row !== null && text(row.code).length > 0) {
-      found.push({ code: text(row.code), label: labelOf(row.label), amountMinor: num(row.amount_minor) });
-    }
-  }
-  return found;
+function pendingOf(body: Record<string, unknown>): { readonly pendingCount: number; readonly pendingMinor: number } {
+  const pending = record(body.pending);
+  return { pendingCount: num(pending?.count), pendingMinor: num(pending?.total_minor) };
 }
 
-function memberPeriods(value: unknown): readonly MemberPeriod[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const found: MemberPeriod[] = [];
-  for (const item of value) {
+/** The rows of a list that `read` takes. */
+function rowsOf<T>(value: unknown, read: (row: Record<string, unknown>) => T | null): readonly T[] {
+  return (Array.isArray(value) ? value : []).flatMap((item: unknown) => {
     const row = record(item);
-    if (row !== null && text(row.period).length > 0) {
-      found.push({
-        period: text(row.period),
-        receivedMinor: num(row.received_minor),
-        ownMinor: num(row.own_minor),
-        shareMinor: num(row.share_minor),
-        expensesMinor: num(row.expenses_minor),
-        differenceMinor: num(row.difference_minor),
-      });
-    }
-  }
-  return found;
+    const found = row === null ? null : read(row);
+    return found === null ? [] : [found];
+  });
+}
+
+function jointPeriod(row: Record<string, unknown>): JointPeriod | null {
+  return text(row.period) === "" ? null : {
+    period: text(row.period),
+    totalMinor: num(row.total_minor),
+    categories: rowsOf(row.categories, categoryAmount),
+    partner: partnerFigures(record(row.partner)),
+    fixedRateBp: rate(row.fixed_rate_bp),
+    discretionaryRateBp: rate(row.discretionary_rate_bp),
+  };
+}
+
+function categoryAmount(row: Record<string, unknown>): CategoryAmount | null {
+  return text(row.code) === "" ? null : { code: text(row.code), label: labelOf(row.label), amountMinor: num(row.amount_minor) };
+}
+
+function partnerFigures(row: Record<string, unknown> | null): PartnerFigures | null {
+  return row === null ? null : {
+    receivedMinor: num(row.received_minor),
+    transferredMinor: num(row.transferred_minor),
+    expensesMinor: num(row.expenses_minor),
+    contributionMinor: num(row.contribution_minor),
+    shareMinor: num(row.share_minor),
+    differenceMinor: num(row.difference_minor),
+  };
+}
+
+function settlementOf(value: unknown): Settlement | null {
+  const body = record(value);
+  const payer = partyOf(body?.payer);
+  const partner = partyOf(body?.partner);
+  return payer === null || partner === null ? null : { payer, partner, transferMinor: num(body?.transfer_minor) };
+}
+
+function partyOf(value: unknown): Party | null {
+  const body = record(value);
+  return body === null || text(body.member_id) === "" ? null : { id: text(body.member_id), name: text(body.display_name) };
+}
+
+function adjustmentOf(row: Record<string, unknown>): Adjustment | null {
+  return text(row.id) === "" ? null : {
+    id: text(row.id),
+    date: text(row.entry_date),
+    label: text(row.label),
+    amountMinor: num(row.amount_minor),
+    payerId: text(row.payer_member_id),
+    payeeId: text(row.payee_member_id),
+  };
+}
+
+function memberPeriod(row: Record<string, unknown>): MemberPeriod | null {
+  return text(row.period) === "" ? null : {
+    period: text(row.period),
+    receivedMinor: num(row.received_minor),
+    investedMinor: num(row.invested_minor),
+    categories: rowsOf(row.categories, categoryAmount),
+    ownMinor: num(row.own_minor),
+    shareMinor: num(row.share_minor),
+    expensesMinor: num(row.expenses_minor),
+    differenceMinor: num(row.difference_minor),
+    fixedRateBp: rate(row.fixed_rate_bp),
+    discretionaryRateBp: rate(row.discretionary_rate_bp),
+    investmentRateBp: rate(row.investment_rate_bp),
+  };
+}
+
+/** A rate that is missing is not a rate of zero. */
+function rate(value: unknown): number | null {
+  return typeof value === "number" ? num(value) : null;
 }
 
 function labelOf(value: unknown): Bilingual {
