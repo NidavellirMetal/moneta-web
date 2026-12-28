@@ -133,6 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import of rules cannot be applied twice.
 - The history explains why an old version cannot come back when another rule has its name or its place.
 - A preview without a change says that there is nothing to apply.
+- The open tab of a page can be read in high contrast mode. Its text had the colour of its background.
 - The count on a tab is read as a number. A screen reader said that the lines were waiting to be confirmed.
 
 ### Changed

@@ -275,6 +275,9 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("rules-order")).toHaveCount(0);
     await page.reload();
     await expect(rows.nth(before - 2)).toContainText(name);
+    await page.emulateMedia({ forcedColors: "active" });
+    await accessible(page);
+    await page.emulateMedia({ forcedColors: "none" });
 
     await page.getByRole("button", { name: `Ações de ${name}` }).click();
     await page.getByRole("button", { name: "Aplicar a movimentos" }).click();

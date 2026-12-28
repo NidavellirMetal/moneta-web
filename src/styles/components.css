@@ -1334,6 +1334,7 @@
 
   @media (forced-colors: active) {
     .btn[aria-pressed="true"],
+    .tabs > a[aria-current],
     .palette [role="option"][aria-selected="true"] {
       forced-color-adjust: none;
       background: Highlight;
