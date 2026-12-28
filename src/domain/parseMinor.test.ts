@@ -25,6 +25,15 @@ void test("grouped integers and explicit cents stay exact", () => {
   assert.deepEqual(parseMinor("1\u202f234,00", "pt-PT"), { ok: true, minor: 123400 });
 });
 
+void test("a point groups the thousands only next to a decimal comma", () => {
+  assert.deepEqual(parseMinor("1.234,50", "pt-PT"), { ok: true, minor: 123450 });
+  assert.deepEqual(parseMinor("-1.234.567,8 €", "pt-PT"), { ok: true, minor: -123456780 });
+  for (const unclear of ["1.234", "1.234.50", "1.23,50", "1 234.567,00", "1234.567,00"]) {
+    assert.deepEqual(parseMinor(unclear, "pt-PT"), { ok: false }, unclear);
+  }
+  assert.deepEqual(parseMinor("1.234,50", "en"), { ok: false });
+});
+
 void test("a field error stays a result", () => {
   assert.deepEqual(parseMinor("", "pt-PT"), { ok: false });
   assert.deepEqual(parseMinor("1,234", "pt-PT"), { ok: false });

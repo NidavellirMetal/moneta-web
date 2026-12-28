@@ -97,6 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page that is still loading shows grey shapes in the size of the content, and a fast answer shows none.
 - A second click on the confirm button of the summary no longer sends the same lines twice.
 - A closed window gives the focus back to the button that opened it.
+- An amount typed in Portuguese as `1.234,50` is read. It was refused in every form.
 - A dark system no longer flashes a light page at the start.
 - The average of a category is a line over its bar, so it also shows when it is lower than the month.
 - No page scrolls sideways at 320 pixels.

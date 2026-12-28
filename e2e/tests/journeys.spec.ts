@@ -254,6 +254,8 @@ test.describe("signed in", () => {
     await settled(page);
     await page.getByTestId("accounts-new").click();
     await page.getByTestId("account-name").fill("Conta de teste");
+    await page.getByTestId("account-bank").fill("Banco Teste");
+    await page.getByTestId("account-scope").selectOption("");
     await accessible(page);
     await page.getByTestId("account-save").click();
     await expect(page.getByTestId("accounts-blocked")).toContainText("Conta de teste");
@@ -263,6 +265,7 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("accounts-blocked")).toBeHidden();
 
     await page.getByTestId("accounts-tabs").getByRole("link", { name: "Âmbitos e partilha" }).click();
+    await expect(page.getByTestId("shares-history")).toBeVisible();
     const history = page.getByTestId("shares-history").getByRole("listitem");
     const before = await history.count();
     await page.getByTestId("shares-day").fill("2030-01-01");

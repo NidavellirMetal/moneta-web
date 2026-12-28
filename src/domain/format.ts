@@ -129,11 +129,18 @@ function separator(present: readonly string[]): string | null {
   return first;
 }
 
-function ungroup(major: string, locale: Locale, explicit: boolean): string | null {
+/** What can group the thousands. Next to a decimal comma a point does, and on its own it is not clear. */
+function groupsOf(body: string, locale: Locale): readonly string[] {
+  if (locale === "en") {
+    return [","];
+  }
+  return body.includes(",") ? [...PT_GROUPS, "."] : PT_GROUPS;
+}
+
+function ungroup(major: string, groups: readonly string[], explicit: boolean): string | null {
   if (major === "") {
     return explicit ? "0" : null;
   }
-  const groups = locale === "pt-PT" ? PT_GROUPS : [","];
   const sep = separator(groups.filter((item) => major.includes(item)));
   if (sep === null) {
     return plainDigits(major);
@@ -160,7 +167,7 @@ export function parseMinor(raw: string, locale: Locale): MoneyParse {
   if (parts === null) {
     return { ok: false };
   }
-  const digits = ungroup(parts.major, locale, parts.explicit);
+  const digits = ungroup(parts.major, groupsOf(prepared.body, locale), parts.explicit);
   if (digits === null) {
     return { ok: false };
   }
