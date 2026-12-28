@@ -1,0 +1,14 @@
+{
+  "member": {
+    "list": "os adultos",
+    "adults": "Adultos",
+    "none": "Ainda não há adultos na casa.",
+    "what": "o relatório pessoal",
+    "chart": "Despesas próprias",
+    "periods": "Contas por período",
+    "spent": "Total gasto",
+    "left": "Sobra",
+    "invested": "Investido",
+    "investment": "Taxa de investimento"
+  }
+}

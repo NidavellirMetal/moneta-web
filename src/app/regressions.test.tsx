@@ -62,9 +62,9 @@ void test("a CSV export is text through the real client", async () => {
 void test("a failed fetch shows a message and a retry that works", async () => {
   let online = false;
   const { instance, view } = await shell("/joint", () => online
-    ? Promise.resolve(json(200, { mode: "corrected", group: "month", pending: { count: 0, total_minor: 0 }, periods: [] }))
+    ? Promise.resolve(json(200, { mode: "corrected", group: "month", pending: { count: 0, total_minor: 0 }, periods: [], items: [], next_cursor: null }))
     : Promise.reject(new TypeError("network down")));
-  assert.equal(textByTestId(view.host, "joint-error"), instance.t("errors:offline"));
+  assert.ok(textByTestId(view.host, "joint-error").includes(instance.t("errors:offline")));
   const retry = view.host.querySelector("[data-testid='joint-retry']");
   assert.ok(retry instanceof HTMLButtonElement);
   assert.ok(retry.closest("[role='alert']"));

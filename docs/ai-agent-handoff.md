@@ -44,6 +44,7 @@
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
 | MW-009-T10 | The contract is engine `v0.2.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
+| MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
 
 ## Commands
 
@@ -168,4 +169,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 2. Rebuild the import page on engine `0.2.0`: the options of a profile, `profile_id`, the balance, and the bands (MW-009-T3).
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Cash and Cashback pages; before that the browser suite; before that engine contract `v0.2.0` pinned, and Review uses what it sends; before that the transactions pages).*
+*Last updated: 2026-12-28 (Joint and Personal pages; before that Cash and Cashback; before that the browser suite; before that engine contract `v0.2.0` pinned, and Review uses what it sends; before that the transactions pages).*

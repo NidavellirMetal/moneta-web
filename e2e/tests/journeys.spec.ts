@@ -131,4 +131,24 @@ test.describe("signed in", () => {
     await expect(lines).toHaveCount(before + 3);
     await expect(page.getByTestId("cash-lines")).toContainText("CAFE TESTE C");
   });
+
+  test("a debt that no line shows changes the transfer, and removing it changes it back", async ({ page }) => {
+    await page.goto("/joint");
+    await settled(page);
+    const before = await page.getByTestId("joint-transfer").innerText();
+    await page.getByTestId("joint-adjust").click();
+    await page.getByTestId("joint-adjust-who").selectOption({ index: 1 });
+    await page.getByTestId("joint-adjust-amount").fill("12,34");
+    await page.getByTestId("joint-adjust-label").fill("Jantar de teste");
+    await accessible(page);
+    await page.getByTestId("joint-adjust-save").click();
+    await expect(page.getByTestId("joint-adjustments")).toContainText("Jantar de teste");
+    await expect(page.getByTestId("joint-transfer")).not.toHaveText(before);
+    await expect(page.getByTestId("joint-terms")).toContainText("12,34");
+
+    await page.getByRole("button", { name: "Remover o acerto Jantar de teste" }).click();
+    await page.getByTestId("joint-removing").getByRole("button", { name: "Remover" }).click();
+    await expect(page.getByTestId("joint-adjustments")).toBeHidden();
+    await expect(page.getByTestId("joint-transfer")).toHaveText(before);
+  });
 });

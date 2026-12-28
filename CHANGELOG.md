@@ -57,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The scope and the category of a line change from the list. Ticked lines take one scope, category, or set of tags together, or are cut by one split template. A scope change says what moves first.
 - The filters of Transactions can be saved as a view with a name.
 - An equal cash line asks whether to register it again.
+- Joint says who should transfer how much to whom, and until which day it counts. It splits the amount into what the transactions show and what was agreed outside them, and adds or removes such an adjustment.
+- Joint and Personal have a chart by category and one table with every figure of a period, such as the contribution, the share, and the difference. A year also has its rates, and the yearly table compares five years. On a phone a period opens on a tap.
+- A period of Joint and Personal opens its transactions.
 - Cash starts with the form of a new expense. It names each empty field, takes the only cash account by itself, and is ready for the next expense after a save. The page shows one month or one year, and says for each month how much has no explanation.
 - Cashback has a chart of the received and the estimated amount, says for each statement how it differs from the rate, and offers the programmes of the household by name.
 

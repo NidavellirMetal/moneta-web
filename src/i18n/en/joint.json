@@ -1,0 +1,33 @@
+{
+  "joint": {
+    "what": "the joint account",
+    "settlement": "Who owes whom",
+    "owes": "{{from}} should transfer {{amount}} to {{to}}",
+    "even": "All settled",
+    "until_today": "From the start until today.",
+    "until": "From the start until {{day}}.",
+    "terms": "From the transactions: {{lines}}. From the adjustments: {{adjusted}}. Above zero is in favour of {{name}}.",
+    "adjustments": "Adjustments",
+    "add": "Add adjustment",
+    "add_text": "An adjustment is a debt that no transaction shows. If someone already paid, that is a bank transfer and not an adjustment.",
+    "add_save": "Add",
+    "added": "Adjustment added.",
+    "who": "Who owes?",
+    "debt": "{{from}} owes {{to}}",
+    "someone": "someone else",
+    "amount": "How much?",
+    "why": "What for?",
+    "day": "Since when?",
+    "remove": "Remove",
+    "remove_name": "Remove the adjustment {{name}}",
+    "remove_text": "{{amount}} will no longer count for who owes whom.",
+    "removed": "Adjustment removed.",
+    "chart": "Joint spending",
+    "periods": "Figures by period",
+    "partner": "Received, transfers, own expenses, contribution, joint share, and difference belong to {{name}}.",
+    "transferred": "Transfers",
+    "contribution": "Contribution",
+    "no_rate": "The rates need the reference income.",
+    "incomes": "Set the income"
+  }
+}

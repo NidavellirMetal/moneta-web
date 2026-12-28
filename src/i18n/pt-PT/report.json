@@ -9,10 +9,17 @@
     "received": "Recebido",
     "own": "Despesas próprias",
     "share": "Parte conjunta",
-    "expenses": "Despesas",
     "difference": "Diferença",
     "none": "Nada neste período.",
     "pending_one": "{{count}} movimento por confirmar neste período ({{amount}}). Os totais podem mudar.",
-    "pending_other": "{{count}} movimentos por confirmar neste período ({{amount}}). Os totais podem mudar."
+    "pending_other": "{{count}} movimentos por confirmar neste período ({{amount}}). Os totais podem mudar.",
+    "period": "Período",
+    "grouping": "Agrupar por",
+    "half": "{{half}}.º sem.",
+    "half_of": "{{half}}.º semestre de {{year}}",
+    "lines": "Ver movimentos",
+    "fixed": "Taxa fixa",
+    "discretionary": "Taxa discricionária",
+    "table": "Tabela: {{title}}"
   }
 }
