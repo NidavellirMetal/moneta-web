@@ -30,6 +30,7 @@ export function CardSplit({ card, catalog, onApply, onCancel }: {
   /** Typed amounts by row. A row without one shows its number. */
   const [typed, setTyped] = useState<ReadonlyMap<string, string>>(new Map());
   const left = remainder(state.total, state.rows.map((row) => row.amountMinor));
+  const unread = state.rows.some((row) => !parseMinor(typed.get(row.key) ?? "0", locale).ok);
   const complete = left === 0 && state.rows.every((row) => row.scopeId !== "" && row.categoryId !== "" && signedLike(state.total, row.amountMinor));
   const change = (event: SplitEvent) => {
     if (event.type === "equal") {
@@ -70,7 +71,7 @@ export function CardSplit({ card, catalog, onApply, onCancel }: {
         <Button testId={ADD} onClick={() => { change({ type: "add" }); }}>{t("review.split_add")}</Button>
         <Button testId={EQUAL} onClick={() => { change({ type: "equal" }); }}>{t("review.split_equal")}</Button>
         <Button variant="quiet" testId={CANCEL} onClick={onCancel}>{t("review.split_cancel")}</Button>
-        <Button testId={APPLY} blocked={complete ? null : t("review.hold")} onClick={() => { onApply(partsOf(card, state.rows)); }}>{t("review.split_apply")}</Button>
+        <Button testId={APPLY} blocked={unread ? t("txn.fix_numbers") : complete ? null : t("review.hold")} onClick={() => { onApply(partsOf(card, state.rows)); }}>{t("review.split_apply")}</Button>
       </div>
     </fieldset>
   );
