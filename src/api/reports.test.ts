@@ -38,6 +38,14 @@ void test("a trend asks for the days of its years", async () => {
   assert.deepEqual(seen[0]?.query, { from: "2097-01-01", to: "2099-12-31", dimension: "category", key: "varias" });
 });
 
+void test("a merchant is asked for as the ledger keeps it", async () => {
+  const seen: Seen[] = [];
+  const actions = engine({ [TREND]: { pending, points: [] } }, seen);
+  await actions.trend({ ...QUERY, dimension: "merchant", key: "  café  do joão " });
+  await actions.trend({ ...QUERY, dimension: "tag", key: "Férias" });
+  assert.deepEqual(seen.map(({ query }) => (query as { readonly key: string }).key), ["CAFE DO JOAO", "Férias"]);
+});
+
 void test("a tag gets the id that the list of lines filters by", async () => {
   const row = { kind: "trip", total_minor: 100, first: "2099-04-01", last: "2099-04-02" };
   const bodies = { [TAGS]: { pending, tags: [{ ...row, name: "a" }, { ...row, name: "b" }] }, "/api/v1/tags": { items: [{ id: "g1", name: "a", kind: "trip" }] } };
