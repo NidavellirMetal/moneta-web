@@ -74,6 +74,11 @@
       "fewer": "Show fewer",
       "most": "Highest: {{label}}, {{amount}}.",
       "span": "From {{from}} to {{to}}."
+    },
+    "drop": {
+      "choose": "Choose a file",
+      "other": "Choose another",
+      "remove": "Remove {{name}}"
     }
   }
 }

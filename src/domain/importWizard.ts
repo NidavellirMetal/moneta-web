@@ -1,210 +1,86 @@
-/** One accepted upload kind. */
-export type FileKind = "pdf" | "csv" | "xls" | "xlsx";
+import { CSV_PARSER } from "./csvOptions.ts";
+import { EVERY_LINE, listHref } from "./filters.ts";
+import type { ImportRow, Profile } from "./importRead.ts";
 
-/** The largest file the wizard will send. */
+/** One accepted upload kind. */
+type FileKind = "pdf" | "csv" | "xls" | "xlsx";
+
+/** What the file picker offers. The engine looks at the bytes. */
+export const ACCEPTED = ".pdf,.csv,.xls,.xlsx";
+
+/** The largest file the engine takes. */
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-/** Counts from a staged upload. Nothing has been registered. */
-export interface BatchSummary {
-  readonly id: string;
-  readonly pending: number;
-  readonly skipped: number;
-  readonly possibleDuplicates: number;
-  readonly fileName: string;
+/** The parts of the page. */
+export const IMPORT_TABS = ["file", "history", "profiles"] as const;
+
+export type ImportTab = (typeof IMPORT_TABS)[number];
+
+export const IMPORT_HREF: Readonly<Record<ImportTab, string>> = { file: "/import", history: "/import/history", profiles: "/import/profiles" };
+
+/** The part of the page that an address opens. */
+export function importTab(path: string): ImportTab {
+  const bare = path.split("?")[0];
+  return IMPORT_TABS.find((tab) => IMPORT_HREF[tab] === bare) ?? "file";
 }
 
-/** One history row. */
-export interface HistoryRow {
-  readonly id: string;
-  readonly fileName: string;
-  readonly accountName: string;
-  readonly status: string;
-  readonly pending: number;
-  readonly lines: number;
-  readonly createdAt: string;
-}
-
-/** A checking or card account the file can belong to. */
-export interface AccountChoice {
-  readonly id: string;
-  readonly name: string;
-}
-
-/** A saved column mapping. */
-export interface ProfileChoice {
-  readonly id: string;
-  readonly name: string;
-}
-
-/** Accounts, profiles, and recent uploads. */
-export interface ImportCatalog {
-  readonly accounts: readonly AccountChoice[];
-  readonly profiles: readonly ProfileChoice[];
-  readonly history: readonly HistoryRow[];
-}
-
-/** The wizard's choices. The file bytes stay outside this state. */
-export interface WizardState {
-  readonly step: "select" | "mapping" | "staged";
-  readonly fileName: string | null;
-  readonly fileSize: number | null;
-  readonly kind: FileKind | null;
-  readonly accountId: string | null;
-  readonly profileId: string | null;
-  readonly error: string | null;
-  readonly batch: BatchSummary | null;
-}
-
-/** What the form can do. */
-export type WizardEvent =
-  | { readonly type: "pick"; readonly name: string; readonly size: number }
-  | { readonly type: "account"; readonly id: string }
-  | { readonly type: "profile"; readonly id: string }
-  | { readonly type: "map" }
-  | { readonly type: "profileSaved"; readonly id: string }
-  | { readonly type: "staged"; readonly batch: BatchSummary }
-  | { readonly type: "fail"; readonly code: string }
-  | { readonly type: "reset" };
-
-/** A profile the engine can store. The upload still uses the account parser. */
-export interface ProfileDraft {
-  readonly code: string;
-  readonly name: string;
-  readonly parser: "generic_csv";
-  readonly options: {
-    readonly date: string;
-    readonly description: string;
-    readonly amount: string;
-    readonly decimal: string;
-    readonly sign: string;
-  };
-  readonly account_id: string;
-}
-
-/** Empty choices. */
-export function initialWizard(): WizardState {
-  return {
-    step: "select",
-    fileName: null,
-    fileSize: null,
-    kind: null,
-    accountId: null,
-    profileId: null,
-    error: null,
-    batch: null,
-  };
-}
-
-/** The extension, or null when the wizard cannot send that file. */
+/** The extension, or null when the engine cannot read that file. */
 export function fileKind(name: string): FileKind | null {
   const ext = name.split(".").at(-1)?.toLowerCase() ?? "";
-  if (ext === "pdf" || ext === "csv" || ext === "xls" || ext === "xlsx") {
-    return ext;
-  }
-  return null;
+  return ext === "pdf" || ext === "csv" || ext === "xls" || ext === "xlsx" ? ext : null;
 }
 
-/** Why a file is refused, or null when it can be sent. */
-export function rejectFile(name: string, size: number): "kind" | "too_large" | null {
-  if (fileKind(name) === null) {
+/** Why the page does not take the files, or null when there is one that it can send. */
+export type FileProblem = "one" | "kind" | "too_large";
+
+export function rejectFiles(files: readonly { readonly name: string; readonly size: number }[]): FileProblem | null {
+  const [file, more] = files;
+  if (file === undefined || more !== undefined) {
+    return "one";
+  }
+  if (fileKind(file.name) === null) {
     return "kind";
   }
-  if (size < 0 || size > MAX_UPLOAD_BYTES) {
-    return "too_large";
-  }
-  return null;
+  return file.size > MAX_UPLOAD_BYTES ? "too_large" : null;
 }
 
-/** Apply one event. */
-export function reduceWizard(state: WizardState, event: WizardEvent): WizardState {
-  if (event.type === "reset") {
-    return initialWizard();
-  }
-  if (event.type === "pick") {
-    return applyPick(state, event.name, event.size);
-  }
-  return applyChoice(state, event);
+/** The size as a person reads it. A small file has at least 1 KB. */
+export function fileSize(bytes: number, locale: string): string {
+  const kilobytes = Math.max(1, Math.ceil(bytes / 1024));
+  return kilobytes < 1024
+    ? `${String(kilobytes)} KB`
+    : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(kilobytes / 1024)} MB`;
 }
 
-/** A CSV with no saved profile must collect a mapping before upload. */
-export function needsMapping(state: WizardState, profileCount: number): boolean {
-  return state.step === "select" && state.kind === "csv" && state.profileId === null && profileCount === 0 && state.error === null;
+/** The profiles that can read a file of this account. */
+export function profilesFor(profiles: readonly Profile[], accountId: string): readonly Profile[] {
+  return profiles.filter((profile) => profile.parser === CSV_PARSER && (profile.accountId === null || profile.accountId === accountId));
 }
 
-/** Upload is allowed once the account and a usable file are chosen. */
-export function canUpload(state: WizardState, profileCount: number): boolean {
-  if (state.step !== "select" || state.accountId === null || state.kind === null || state.error !== null) {
-    return false;
-  }
-  return !needsMapping(state, profileCount);
+/** The profile to choose first: the only one that belongs to the account. */
+export function presetProfile(profiles: readonly Profile[], accountId: string): string {
+  const [own, more] = profiles.filter((profile) => profile.accountId === accountId && profile.options !== null);
+  return own === undefined || more !== undefined ? "" : own.id;
 }
 
-/** Review opens the inbox for this batch. Nothing is registered here. */
+/** The profiles with one of them saved: replaced, or added at the end. */
+export function withProfile(profiles: readonly Profile[], saved: Profile): readonly Profile[] {
+  return profiles.some((profile) => profile.id === saved.id)
+    ? profiles.map((profile) => profile.id === saved.id ? saved : profile)
+    : [...profiles, saved];
+}
+
+/** Review opens the inbox for this import. Nothing is registered here. */
 export function reviewHref(batchId: string): string {
   return `/review?batch=${encodeURIComponent(batchId)}`;
 }
 
-/** The history table, not the upload form. */
-export function isHistoryPath(path: string): boolean {
-  return path === "/import/history";
+/** The registered lines of the account in the days of an import. The engine has no filter for one import. */
+export function linesHref(row: Pick<ImportRow, "accountId" | "from" | "to">): string {
+  return listHref({ ...EVERY_LINE, account: row.accountId, from: row.from, to: row.to });
 }
 
-/** Profile name stored with a mapping. A missing file name uses the account code. */
-export function mappingName(fileName: string | null, accountId: string): string {
-  if (fileName === null || fileName.length === 0) {
-    return profileCode(accountId);
-  }
-  return fileName;
-}
-
-/** A profile code derived from the account id. */
-export function profileCode(accountId: string): string {
-  const hex = accountId.toLowerCase().replace(/[^a-z0-9]/gu, "").slice(0, 8);
-  return `p${hex.padEnd(8, "0")}`;
-}
-
-/** The notice key for a local refusal. API codes use the errors catalog. */
-export function noticeKey(code: string | null): "import.too_large" | "import.kind" | null {
-  if (code === "too_large") {
-    return "import.too_large";
-  }
-  if (code === "kind") {
-    return "import.kind";
-  }
-  return null;
-}
-
-function applyPick(state: WizardState, name: string, size: number): WizardState {
-  const reason = rejectFile(name, size);
-  if (reason !== null) {
-    return { ...state, fileName: null, fileSize: size, kind: null, error: reason, step: "select", batch: null };
-  }
-  return {
-    ...state,
-    fileName: name,
-    fileSize: size,
-    kind: fileKind(name),
-    error: null,
-    step: "select",
-    batch: null,
-  };
-}
-
-function applyChoice(state: WizardState, event: Exclude<WizardEvent, { type: "pick" | "reset" }>): WizardState {
-  if (event.type === "account") {
-    return { ...state, accountId: event.id, error: null };
-  }
-  if (event.type === "profile") {
-    return { ...state, profileId: event.id, error: null };
-  }
-  if (event.type === "map") {
-    return { ...state, step: "mapping", error: null };
-  }
-  if (event.type === "profileSaved") {
-    return { ...state, profileId: event.id, step: "select", error: null };
-  }
-  if (event.type === "staged") {
-    return { ...state, step: "staged", batch: event.batch, error: null };
-  }
-  return { ...state, error: event.code };
+/** Where the lines of an import are now. */
+export function importHref(row: Pick<ImportRow, "id" | "pending">): string {
+  return row.pending > 0 ? reviewHref(row.id) : IMPORT_HREF.history;
 }

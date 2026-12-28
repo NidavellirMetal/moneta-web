@@ -6,7 +6,7 @@ import { CashbackScreen } from "../ui/CashbackScreen.tsx";
 import { CashScreen } from "../ui/CashScreen.tsx";
 import { DashboardScreen } from "../ui/DashboardScreen.tsx";
 import { HistoryScreen } from "../ui/HistoryScreen.tsx";
-import { ImportScreen } from "../ui/ImportScreen.tsx";
+import { ImportScreen } from "../ui/import/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/reports/ReportsScreen.tsx";
@@ -36,6 +36,7 @@ export type TitleKey =
   | PageKey
   | "page.unknown"
   | "import.history"
+  | "import.profiles"
   | "title.transaction"
   | "title.member"
   | "title.template"
@@ -169,6 +170,7 @@ export const ROUTES: readonly Route[] = [
   { ...REVIEW, path: "/review", titleKey: "nav.review", testId: "nav-review" },
   { ...IMPORT, path: "/import", titleKey: "nav.import", testId: "nav-import" },
   { ...IMPORT, path: "/import/history", titleKey: "import.history" },
+  { ...IMPORT, path: "/import/profiles", titleKey: "import.profiles" },
   { ...JOINT, path: "/joint", titleKey: "nav.joint", testId: "nav-joint" },
   { ...PERSONAL, path: "/members", titleKey: "nav.personal", testId: "nav-personal" },
   { ...PERSONAL, path: "/members/:id", titleKey: "title.member" },

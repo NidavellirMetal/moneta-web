@@ -18,8 +18,9 @@ const NATIVE: Readonly<Record<string, string>> = {
   region: "section[aria-labelledby], section[aria-label]",
   row: "tr",
   rowheader: "th[scope='row']",
+  spinbutton: "input[type='number']",
   table: "table",
-  textbox: "input:not([type='checkbox'], [type='radio'], [role]), textarea",
+  textbox: "input:not([type='checkbox'], [type='number'], [type='radio'], [role]), textarea",
 };
 
 /** What a screen reader says for an element: its label, or the text that is not hidden from it. */

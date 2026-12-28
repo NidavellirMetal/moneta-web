@@ -158,8 +158,7 @@
    * element with a class is a component and brings its own layout.
    */
   main,
-  main :is(section, form, nav, header, div):not([class]),
-  .import-form {
+  main :is(section, form, nav, header, div):not([class]) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -327,13 +326,6 @@
 
   .login > * {
     align-self: center;
-  }
-
-  .import-form {
-    padding: var(--space-4);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
   }
 
   [data-default="true"] {
