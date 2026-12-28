@@ -4,7 +4,17 @@ import { DATE_FORMATS, DELIMITERS, MOST_SKIPPED, type CsvField, type CsvOptions 
 import { csvRows, decode, foldTitle, isUtf8, readDay, tableOf, type Table } from "./csvPreview.ts";
 
 /** How many rows a guess looks at. The preview needs the skipped ones too. */
-export const SAMPLED = MOST_SKIPPED + 30;
+const SAMPLED = MOST_SKIPPED + 30;
+
+/** The rows of a sample, and the ones that are data. */
+export function sampleTable(bytes: Uint8Array, options: CsvOptions): Table {
+  return tableOf(csvRows(decode(bytes, options.encoding), options.delimiter, SAMPLED), options);
+}
+
+/** The options after a change of how the file is cut into columns, which makes the old columns wrong. */
+export function recut(bytes: Uint8Array, options: CsvOptions): CsvOptions {
+  return { ...options, columns: guessColumns(sampleTable(bytes, options), options.header_row) };
+}
 
 /** The options that fit the start of a file. */
 export function guessOptions(bytes: Uint8Array, currency: string): CsvOptions {
@@ -12,9 +22,7 @@ export function guessOptions(bytes: Uint8Array, currency: string): CsvOptions {
   const text = decode(bytes, encoding);
   const delimiter = bestDelimiter(text);
   const rows = csvRows(text, delimiter, SAMPLED);
-  const width = usualWidth(rows).width;
-  const skipped = Math.max(0, rows.findIndex((row) => row.length === width));
-  const header_row = !(rows[skipped] ?? []).some(isValue);
+  const { skipped, header_row } = titleRow(rows);
   const base = { delimiter, encoding, skip_rows: Math.min(skipped, MOST_SKIPPED), header_row } as const;
   const table = tableOf(rows, base);
   const amounts = table.records.flatMap((record) => record.filter(isAmount));
@@ -58,8 +66,20 @@ function usualWidth(rows: readonly (readonly string[])[]): { readonly width: num
     .reduce((best, item) => item.count > best.count ? item : best, { width: 0, count: 0 });
 }
 
-function isValue(cell: string): boolean {
-  return isAmount(cell) || DATE_FORMATS.some((format) => readDay(cell, format) !== null);
+/** The titles are right above the first row that has a day and an amount. Rows before them, padded or not, are notes. */
+function titleRow(rows: readonly (readonly string[])[]): { readonly skipped: number; readonly header_row: boolean } {
+  const { width } = usualWidth(rows);
+  const first = rows.findIndex((row) => row.some((cell, at) => isDay(cell) && row.some((other, index) => index !== at && isAmount(other))));
+  const above = rows[first - 1] ?? [];
+  if (first >= 0) {
+    const header_row = above.length === width && above.filter((cell) => cell.trim() !== "").length > 1;
+    return { skipped: header_row ? first - 1 : first, header_row };
+  }
+  return { skipped: Math.max(0, rows.findIndex((row) => row.length === width)), header_row: true };
+}
+
+function isDay(cell: string): boolean {
+  return DATE_FORMATS.some((format) => readDay(cell, format) !== null);
 }
 
 function isAmount(cell: string): boolean {
@@ -107,7 +127,7 @@ const TITLES = {
 } as const;
 
 /** Which column is what, by its cells first and then by its title. */
-export function guessColumns(table: Table, headed: boolean): CsvOptions["columns"] {
+function guessColumns(table: Table, headed: boolean): CsvOptions["columns"] {
   const all = columnsOf(table).map((cells, index): Titled => ({
     column: headed ? (table.header[index] ?? "").trim() : String(index),
     title: foldTitle(table.header[index] ?? ""),

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import * as fc from "fast-check";
 
 import { DATE_FORMATS, type CsvOptions } from "./csvOptions.ts";
-import { guessOptions, SAMPLED } from "./csvGuess.ts";
+import { guessOptions, recut, sampleTable } from "./csvGuess.ts";
 import {
   columnChoices,
   columnIndex,
@@ -34,7 +34,7 @@ const FILE = [
 function shown(text: string, change: Partial<CsvOptions> = {}) {
   const bytes = bytesOf(text);
   const options = { ...guessOptions(bytes, "EUR"), ...change };
-  const table = tableOf(csvRows(decode(bytes, options.encoding), options.delimiter, SAMPLED), options);
+  const table = sampleTable(bytes, options);
   return { options, table, lines: previewLines(table, options) };
 }
 
@@ -56,10 +56,13 @@ void test("the reader keeps empty rows and fields, and a quote that is not close
 void test("the guess finds the title row, the columns, and the formats", () => {
   const { options, lines } = shown(FILE);
   assert.deepEqual(options, {
-    delimiter: ";", encoding: "utf-8", skip_rows: 0, header_row: true, columns: options.columns, date_format: "%d-%m-%Y",
+    delimiter: ";", encoding: "utf-8", skip_rows: 2, header_row: true, date_format: "%d-%m-%Y",
     decimal_separator: ",", thousands_separator: ".", amount_sign: "as_is", default_currency: "EUR",
+    columns: { booking_date: "Data Movimento", value_date: "Data Valor", description: "Descrição", amount: "Montante", currency: "Moeda", balance: "Saldo" },
   });
-  assert.equal(lines.length, 0);
+  assert.equal(lines.length, 3);
+  const none = shown("Extrato inventado\nData;Texto;Valor\n");
+  assert.deepEqual([none.options.skip_rows, none.options.header_row, none.lines.length], [1, true, 0]);
 });
 
 void test("the lines are read as the engine reads them, up to a row without a date", () => {
@@ -101,6 +104,15 @@ void test("columns with the titles of money out and in are chosen, and one date 
   assert.deepEqual([mapped.options.columns.debit, mapped.options.columns.credit, mapped.options.thousands_separator], ["Débito", "Crédito", " "]);
   assert.deepEqual(mapped.lines.map((line) => line.amount.value), [-300, 150000]);
   assert.equal(lines.length, 2);
+});
+
+void test("another separator or another title row finds the columns again", () => {
+  const bytes = bytesOf(FILE.replace("Extrato inventado;;;;;", "Extrato inventado"));
+  const wrong = recut(bytes, { ...guessOptions(bytes, "EUR"), delimiter: "|" });
+  assert.deepEqual([wrong.columns.booking_date, wrong.columns.amount], ["", ""]);
+  const right = recut(bytes, { ...wrong, delimiter: ";" });
+  assert.equal(right.columns.booking_date, "Data Movimento");
+  assert.equal(recut(bytes, { ...right, skip_rows: 3, header_row: false }).columns.booking_date, "0");
 });
 
 void test("the format that reads the most dates wins", () => {

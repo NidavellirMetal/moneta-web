@@ -38,6 +38,8 @@ export function importActionsOf(change: Partial<ImportActions> = {}): ImportActi
     read: () => Promise.resolve(importRow()),
     upload: () => Promise.resolve({ id: "b1", pending: 13, skipped: 7, possibleDuplicates: 1 }),
     revert: () => Promise.resolve(refused(404, "not_found")),
+    saveProfile: (draft, id) => Promise.resolve({ id: id ?? "p9", code: draft.code, name: draft.name, parser: draft.parser, options: draft.options, accountId: draft.account_id }),
+    removeProfile: () => Promise.resolve({ ok: true }),
     ...change,
   };
 }

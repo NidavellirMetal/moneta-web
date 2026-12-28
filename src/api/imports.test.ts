@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
+import { emptyOptions } from "../domain/csvOptions.ts";
 import { importActions } from "./imports.ts";
 
 const file = new File(["a"], "mov.csv");
@@ -96,4 +97,26 @@ void test("a revert says what it changed elsewhere, and is forced only when a pe
   await api.revert("b1", true);
   assert.deepEqual(seen.map((call) => call.query), [{ force: false }, { force: true }]);
   assert.equal(codeOf(await importActions(apiReturning(409, { code: "edited_after_confirm" })).revert("b1", false)), "edited_after_confirm");
+});
+
+void test("a profile is added, replaced, and deleted, with the options as the engine names them", async () => {
+  const options = { ...emptyOptions("EUR"), columns: { booking_date: "Data", value_date: "Data", description: "Texto", amount: "Valor" } };
+  const draft = { code: "conta", name: "Conta", parser: "generic_csv", options, account_id: "acc" } as const;
+  const sent: [string, string, unknown][] = [];
+  const api = importActions(fakeApi(async (request) => {
+    sent.push([request.method, new URL(request.url).pathname, request.method === "DELETE" ? null : await request.json()]);
+    return request.method === "DELETE" ? new Response(null, { status: 204 }) : answer(200, { ...draft, id: "p1" });
+  }));
+  const saved = { id: "p1", code: "conta", name: "Conta", parser: "generic_csv", accountId: "acc", options };
+  assert.deepEqual(await api.saveProfile(draft, null), saved);
+  assert.deepEqual(await api.saveProfile(draft, "p1"), saved);
+  assert.deepEqual(await api.removeProfile("p1"), { ok: true });
+  assert.deepEqual(sent, [
+    ["POST", "/api/v1/import-profiles", draft],
+    ["PUT", "/api/v1/import-profiles/p1", draft],
+    ["DELETE", "/api/v1/import-profiles/p1", null],
+  ]);
+  const refusing = importActions(apiReturning(409, { code: "conflict" }));
+  assert.equal(codeOf(await refusing.saveProfile(draft, null)), "conflict");
+  assert.equal(codeOf(await refusing.removeProfile("p1")), "conflict");
 });

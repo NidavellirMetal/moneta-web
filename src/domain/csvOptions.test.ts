@@ -5,6 +5,7 @@ import * as fc from "fast-check";
 
 import {
   amountFields,
+  emptyOptions,
   formatExample,
   missingField,
   profileCode,
@@ -50,6 +51,7 @@ void test("the amount is one column or two, and a field that is not chosen is na
   assert.equal(missingField(withColumn(two, "debit", "Saída")), "credit");
   assert.equal(missingField(withAmountShape(two, "one")), "amount");
   assert.equal("amount" in two.columns, false);
+  assert.equal(missingField(emptyOptions("EUR")), "booking_date");
 });
 
 void test("an optional column that was not chosen is not sent", () => {

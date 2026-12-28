@@ -39,6 +39,22 @@ export function formatExample(format: string): string {
   return format.replace("%d", "31").replace("%m", "12").replace("%Y", "2026").replace("%y", "26");
 }
 
+/** What the form starts with when neither a file nor a stored profile says more. */
+export function emptyOptions(currency: string): CsvOptions {
+  return {
+    delimiter: ";",
+    encoding: "utf-8",
+    skip_rows: 0,
+    header_row: true,
+    columns: { booking_date: "", value_date: "", description: "", amount: "" },
+    date_format: DATE_FORMATS[0],
+    decimal_separator: ",",
+    thousands_separator: ".",
+    amount_sign: "as_is",
+    default_currency: currency,
+  };
+}
+
 const CHECKS: Readonly<Record<Exclude<keyof CsvOptions, "columns">, (value: unknown) => boolean>> = {
   delimiter: (value) => typeof value === "string" && /^[\s\S]$/u.test(value),
   encoding: (value) => value === "utf-8" || value === "cp1252",
