@@ -12,6 +12,27 @@ async function openCards(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Cartões" }).click();
 }
 
+/** Invented lines. No title of this file is one the client knows, so the texts are told apart by a person. */
+const STATEMENT = {
+  name: "extrato-inventado.csv",
+  mimeType: "text/csv",
+  buffer: Buffer.from([
+    "Conta inventada;;;;",
+    "Dia;Dia valor;Loja;Referência do banco;Quantia",
+    "05-01-2026;04-01-2026;SAPATARIA INVENTADA;referência sem interesse 0001;-1.084,60",
+    "06-01-2026;06-01-2026;PAPELARIA INVENTADA;referência sem interesse 0002;-3,20",
+    "07-01-2026;07-01-2026;REEMBOLSO INVENTADO;referência sem interesse 0003;12,00",
+  ].join("\r\n")),
+};
+
+/** Choose the invented file and the account it belongs to. */
+async function chooseStatement(page: Page): Promise<void> {
+  await page.goto("/import");
+  await settled(page);
+  await page.locator("input[type='file']").setInputFiles(STATEMENT);
+  await page.getByTestId("import-account").selectOption({ label: "Conta da casa" });
+}
+
 /** How many registered lines have this description. */
 async function countInLedger(page: Page, line: string): Promise<number> {
   await page.goto(`/transactions?q=${encodeURIComponent(line)}`);
@@ -99,5 +120,42 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("txn-notes-save")).toBeHidden();
     await page.reload();
     await expect(page.getByTestId("txn-notes")).toHaveValue("Nota de teste");
+  });
+
+  test("a CSV with columns of its own waits in Review, is reverted, and is imported again", async ({ page }) => {
+    await chooseStatement(page);
+    await page.getByTestId("import-map").click();
+    const columns = page.getByTestId("import-mapping");
+    const preview = page.getByTestId("import-preview");
+    await expect(preview).toContainText("referência sem interesse 0001");
+    await columns.getByLabel("Descrição").selectOption("Loja");
+    await expect(preview).toContainText("SAPATARIA INVENTADA");
+    await expect(preview).toContainText("-1.084,60 → -1084,60");
+    await accessible(page);
+    await columns.getByLabel("Nome do perfil").fill("Extrato inventado");
+    await page.getByTestId("import-save-profile").click();
+
+    await expect(page.getByTestId("import-counts")).toContainText("3 linhas");
+    await accessible(page);
+    await page.getByRole("link", { name: "Rever 3 linhas" }).click();
+    await expect(page).toHaveURL(/\/review\?batch=/);
+    await settled(page);
+    await expect(page.getByTestId("page-title")).toHaveText("Rever");
+    await page.getByRole("link", { name: /^Para decidir/ }).click();
+    await expect(page.getByText("INVENTAD", { exact: false }).first()).toBeVisible();
+
+    await page.goto("/import/history");
+    await page.getByRole("button", { name: `Anular ${STATEMENT.name}` }).click();
+    await accessible(page);
+    await page.getByTestId("import-revert-confirm").click();
+    await expect(page.getByTestId("import-effects")).toContainText(STATEMENT.name);
+    await expect(page.getByRole("row", { name: STATEMENT.name })).toContainText("Anulada");
+    expect(await countInLedger(page, "INVENTADA")).toBe(0);
+
+    // The profile of the account is chosen by itself.
+    await chooseStatement(page);
+    await expect(page.getByTestId("import-profile").locator("option:checked")).toHaveText("Extrato inventado");
+    await page.getByTestId("import-upload").click();
+    await expect(page.getByTestId("import-counts")).toContainText("3 linhas");
   });
 });
