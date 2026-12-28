@@ -1356,29 +1356,36 @@
       white-space: normal;
     }
 
-    .review-confirm .btn-primary {
-      width: 100%;
-    }
-
     /* The decision stays in sight, above the bar of the pages. The card is what it sticks to. */
-    .review-foot {
-      display: contents;
-    }
-
-    .review-confirm {
+    .review-stick {
       position: sticky;
       bottom: calc(var(--bar-h) + env(safe-area-inset-bottom));
       z-index: 3;
-      width: 100%;
+      display: flex;
+      gap: var(--space-2);
       padding-block: var(--space-2);
       background: var(--bg);
     }
 
-    html:has(.review-confirm) .toast {
+    .review-confirm {
+      flex: 1;
+    }
+
+    .review-confirm .btn-primary {
+      width: 100%;
+    }
+
+    .review-more > summary {
+      min-height: var(--control-h);
+      align-content: center;
+      cursor: pointer;
+    }
+
+    html:has(.review-stick) .toast {
       margin-bottom: 4.5rem;
     }
 
-    html:has(.review-confirm) {
+    html:has(.review-stick) {
       scroll-padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 6rem);
     }
   }

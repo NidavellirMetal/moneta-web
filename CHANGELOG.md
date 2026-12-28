@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The card offers the three best guesses of the model with the keys 1, 2, and 3. A key picks a guess and does not confirm.
 - The card names the account, picks a subcategory, and says in one sentence why a line was proposed, with a link to the rule. It also says when lines of a merchant are often split.
 - Review says when proposals are being worked out, and reads the lines again when they are ready. With an edit on the screen it waits for a button.
-- On a phone the confirm button of the card stays in sight.
+- On a phone the confirm button of the card stays in sight, beside Previous and Next, and "More" holds the other actions. A new card never leaves a control half under that bar.
 - The settings can turn off the keys of one character in Review.
 - The rule of a suggestion is saved with its id, which accepts the suggestion. Leaving the editor keeps it open.
 - The review card asks whose line it is with one button for each scope, has a split editor, shows a possible duplicate beside the registered line, and can restore the proposal.

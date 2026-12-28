@@ -9,7 +9,7 @@ import type { ReviewCard } from "../../domain/review.ts";
 import { createI18n } from "../../i18n/index.ts";
 import { actions, answerTo, card, categories, change, finish, inbox, key, plain, press, recording, scopes, screen, settle, type Bundle, type Given } from "../../test/review.tsx";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
-import { byRole } from "../../test/roles.ts";
+import { byRole, nameOf, resize } from "../../test/roles.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
 import { SETTLE_MS } from "./Card.tsx";
 
@@ -857,4 +857,38 @@ void test("a confirmed selection says how many, lists them, and moves to the nex
   assert.equal(view.host.textContent.includes(english.t("review.registered_count", { count: 1 })), true);
   assert.equal(document.activeElement?.getAttribute("href"), "/review?tab=decide");
   view.unmount();
+});
+
+/** What a node is, for a layout that jsdom does not have. */
+function placed(tops: Readonly<Record<string, readonly [number, number]>>) {
+  return function rect(this: Element): DOMRect {
+    const [top, bottom] = tops[this.getAttribute("data-testid") ?? this.className] ?? [0, 0];
+    return { top, bottom, left: 0, right: 0, x: 0, y: top, width: 0, height: bottom - top, toJSON: () => null };
+  };
+}
+
+void test("on a phone the actions are under More, and a new card leaves no control half under the bar", async (context) => {
+  await resize(320);
+  const moves: number[] = [];
+  context.mock.method(window, "scrollBy", (_: number, by: number) => { moves.push(by); });
+  const rect = context.mock.method(window.Element.prototype, "getBoundingClientRect", placed({
+    "review-stick": [520, 584], "review-prev": [528, 572], "review-category-0": [500, 544], "review-scope-conjunta": [440, 484],
+  }));
+  const view = await inbox(actions({ load: () => Promise.resolve({ cards: [plain("line"), plain("next")], scopes, categories }) }));
+  const english = await createI18n("en");
+  const more = view.host.querySelector("details.review-more");
+  assert.equal(more?.querySelector("summary")?.textContent, english.t("review.more"));
+  assert.ok(more.querySelector("[data-testid='review-split']") !== null);
+  assert.equal(nameOf(view.host.querySelector("[data-testid='review-next']") ?? view.host), english.t("review.next"));
+  assert.deepEqual(moves, []);
+  press(view.host, "review-skip-duplicate");
+  await finish();
+  assert.deepEqual(moves, [-20]);
+  await resize(320);
+  assert.deepEqual(moves, [-20, -20]);
+  rect.mock.mockImplementation(placed({ "review-stick": [520, 584], "review-category-0": [520, 564] }));
+  await resize(320);
+  assert.deepEqual(moves, [-20, -20]);
+  view.unmount();
+  await resize(1024);
 });
