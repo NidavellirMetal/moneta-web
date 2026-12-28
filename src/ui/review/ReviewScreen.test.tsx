@@ -809,6 +809,7 @@ void test("two equal corrections offer a rule, which is saved with the chosen la
       saved.push(body);
       return Promise.resolve({ id: "r1", version: 1 });
     },
+    refreshing: () => Promise.resolve({ waiting: saved.length > 0 }),
   });
   const offered = async () => {
     const view = await renderWithLocale(screen(given([plain("one"), plain("two"), plain("three")]), "/review", went), "en");
@@ -826,9 +827,12 @@ void test("two equal corrections offer a rule, which is saved with the chosen la
   press(view.host, "review-rule-save");
   await finish();
   assert.equal(saved.at(0)?.name, "loja casa");
+  // The engine works the other lines out again, so the page waits for them.
+  assert.equal(textByTestId(view.host, "review-refresh"), "Working out proposals…");
   assert.deepEqual(saved.at(0)?.action, { type: "classify", category_code: "varias", tags: [], scope_code: "pessoal" });
   assert.equal(view.host.querySelector("[data-testid='review-rule-offer']") === null, true);
   view.unmount();
+  saved.length = 0;
   const second = await offered();
   press(second.host, "review-rule-create");
   press(second.host, "review-rule-editor");
