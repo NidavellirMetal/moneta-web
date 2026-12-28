@@ -23,7 +23,7 @@ const ANNUAL = "/api/v1/reports/annual";
 const TREND = "/api/v1/reports/trends";
 const TAGS = "/api/v1/reports/tags";
 const CATEGORIES = "/api/v1/categories";
-const MEMBERS = "/api/v1/members";
+const PEOPLE = "/api/v1/reports/beneficiaries";
 
 void test("the annual history comes with the categories for its colours", async () => {
   const page = await engine({ [ANNUAL]: { pending, years: [] }, [CATEGORIES]: { items: [] } }).annual();
@@ -68,24 +68,20 @@ void test("a tag after the first page of tags has its id too", async () => {
   assert.deepEqual(isFailure(page) ? [] : page.tags.map(({ id }) => id), ["g2"]);
 });
 
-void test("the beneficiaries are the sum of a trend for each member, the largest first", async () => {
+void test("the beneficiaries of a year come from one request, in the order of the engine", async () => {
   const seen: Seen[] = [];
-  const members = { items: [{ id: "m1", display_name: "Membro Um" }, { id: "m2", display_name: "Membro Dois" }, { id: "m3", display_name: "Membro Três" }, {}] };
-  const points = (...amounts: readonly number[]) => ({ pending, points: amounts.map((amount_minor, index) => ({ period: `2099-0${String(index + 1)}`, amount_minor })) });
-  const actions = engine({ [MEMBERS]: members, [`${TREND}#m1`]: points(100, 50), [`${TREND}#m2`]: points(400), [`${TREND}#m3`]: points(0) }, seen);
-  assert.deepEqual(await actions.people("2099"), {
+  const beneficiaries = [{ member_id: "m2", display_name: "Membro Dois", total_minor: 400 }, { member_id: "m1", display_name: "Membro Um", total_minor: 150 }, {}];
+  assert.deepEqual(await engine({ [PEOPLE]: { pending, beneficiaries } }, seen).people("2099"), {
     pendingCount: 2,
     pendingMinor: -300,
     people: [{ id: "m2", name: "Membro Dois", totalMinor: 400 }, { id: "m1", name: "Membro Um", totalMinor: 150 }],
   });
-  assert.equal(seen.filter((call) => call.path === TREND).length, 3);
-  assert.deepEqual(await engine({ [MEMBERS]: { items: [] } }).people("2099"), { pendingCount: 0, pendingMinor: 0, people: [] });
+  assert.deepEqual(seen.map((call) => call.path), [PEOPLE]);
 });
 
-void test("one series that fails makes the list of beneficiaries fail, because its total would be wrong", async () => {
-  const members = { items: [{ id: "m1", display_name: "Membro Um" }, { id: "m2", display_name: "Membro Dois" }] };
-  assert.equal(codeOf(await engine({ [MEMBERS]: members, [`${TREND}#m1`]: { pending, points: [] } }).people("2099")), "not_found");
-  assert.equal(codeOf(await engine({ [MEMBERS]: {} }).people("2099")), "invalid_body");
+void test("a report by beneficiary that fails or has no rows is a failure", async () => {
+  assert.equal(codeOf(await engine({}).people("2099")), "not_found");
+  assert.equal(codeOf(await engine({ [PEOPLE]: { pending } }).people("2099")), "invalid_body");
 });
 
 void test("the names of the series come from the catalogue", async () => {

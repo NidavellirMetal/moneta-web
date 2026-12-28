@@ -100,6 +100,20 @@ void test("a line that was changed after it was registered asks a second time", 
   view.unmount();
 });
 
+void test("the second question names the transactions that were changed", async () => {
+  const went: string[] = [];
+  const edited_lines = [{ id: "t1", value_date: "2026-11-03", description: "LOJA TESTE", amount_minor: -1050 }];
+  const view = await shown({ revert: () => Promise.resolve(refused(409, "edited_after_confirm", { edited_count: 3, edited_lines })) }, went);
+  await press(view.host, "Revert extrato.csv");
+  await press(byRole(view.host, "dialog"), "Revert the import");
+  const second = byRole(view.host, "dialog", "Some transactions were changed");
+  assert.match(textByTestId(second, "import-revert-lines"), /LOJA TESTE.*10\.50.*Nov 3, 2026/u);
+  assert.match(second.textContent, /And 2 more\./u);
+  await click(byRole(byRole(second, "group", "Changed transactions"), "link"));
+  assert.deepEqual(went, ["/transactions/t1?import=b1"]);
+  view.unmount();
+});
+
 void test("another refusal stays in the dialog, and the person can leave it", async () => {
   const view = await shown({ history: () => Promise.resolve({ rows: [importRow({ confirmed: 0, pending: 0 })], next: null }), revert: () => Promise.resolve(refused(409, "conflict")) });
   await press(view.host, "Revert extrato.csv");

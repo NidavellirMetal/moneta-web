@@ -1,4 +1,5 @@
 import { CSV_PARSER, readOptions, type CsvOptions } from "./csvOptions.ts";
+import { num as signed } from "./json.ts";
 
 /** One import, as the list and the page after an upload show it. */
 export interface ImportRow {
@@ -68,6 +69,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** A count. An amount can be negative, so it is read with `signed`. */
 function num(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) ? Math.max(0, value) : 0;
 }
@@ -166,6 +168,30 @@ export interface Reverted {
 export function revertCounts(value: unknown): Reverted {
   const body = record(value);
   return { unlinked: num(body?.unlinked_count), reopened: num(body?.reopened_count) };
+}
+
+/** A registered transaction that someone changed after it was confirmed. */
+interface EditedLine {
+  readonly id: string;
+  readonly day: string;
+  readonly description: string;
+  readonly amountMinor: number;
+}
+
+/** Why a revert was refused. `count` can be larger than the list: the engine names the first fifty. */
+export interface EditedLines {
+  readonly count: number;
+  readonly lines: readonly EditedLine[];
+}
+
+/** The lines that a refused revert names. An engine before 0.4.0 names none. */
+export function editedLines(problem: unknown): EditedLines {
+  const body = record(problem);
+  const lines = rows({ items: body?.edited_lines }).flatMap((row) => {
+    const amountMinor = signed(row.amount_minor);
+    return amountMinor === null ? [] : [{ id: text(row.id), day: text(row.value_date), description: text(row.description), amountMinor }];
+  });
+  return { count: Math.max(num(body?.edited_count), lines.length), lines };
 }
 
 /** The import that a refusal names because it already has the file, or null. */

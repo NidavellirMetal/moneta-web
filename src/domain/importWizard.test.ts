@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import * as fc from "fast-check";
 
-import { earlierImport, readImport, readProfile, readUploaded, revertCounts, type Profile } from "./importRead.ts";
+import { earlierImport, editedLines, readImport, readProfile, readUploaded, revertCounts, type Profile } from "./importRead.ts";
 import { fileKind, fileSize, importHref, importTab, linesHref, MAX_UPLOAD_BYTES, presetProfile, profilesFor, rejectFiles, withProfile } from "./importWizard.ts";
 
 const options = {
@@ -66,4 +66,14 @@ void test("an answer without its parts gives empty ones", () => {
   assert.deepEqual([row?.balance, row?.bands, row?.from, row?.refreshing], [{ count: 0, rows: [] }, { high: 0, medium: 0, low: 0 }, "", false]);
   assert.equal(readImport({ id: "b1" })?.balance, null);
   assert.deepEqual(revertCounts({ unlinked_count: -1 }), { unlinked: 0, reopened: 0 });
+});
+
+void test("the lines that block a revert keep their sign, and a broken one is only counted", () => {
+  const line = { id: "t1", value_date: "2026-11-03", description: "LOJA", amount_minor: -1050 };
+  assert.deepEqual(editedLines({ edited_count: 60, edited_lines: [line, { ...line, id: "" }, { ...line, amount_minor: "x" }] }), {
+    count: 60,
+    lines: [{ id: "t1", day: "2026-11-03", description: "LOJA", amountMinor: -1050 }],
+  });
+  assert.deepEqual(editedLines({ edited_lines: [line] }).count, 1);
+  assert.deepEqual(editedLines(null), { count: 0, lines: [] });
 });

@@ -41,6 +41,14 @@
 
 version: 2
 
+registries:
+  # The guardrails submodule is private. The secret is an organization Dependabot secret.
+  github-private:
+    type: git
+    url: https://github.com
+    username: x-access-token
+    password: ${{secrets.DEPENDABOT_GITHUB_TOKEN}}
+
 multi-ecosystem-groups:
   all-dependencies:
     schedule:
@@ -81,6 +89,21 @@ updates:
       security-updates:
         applies-to: security-updates
         patterns: ["*"]
+  # Outside the group: merge it only when the tip is an annotated tag (SC-DEP-004).
+  - package-ecosystem: gitsubmodule
+    directory: /
+    registries:
+      - github-private
+    patterns: ["*"]
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Lisbon
+    commit-message:
+      prefix: build
+      include: scope
+    cooldown:
+      default-days: 7
   # Uncomment when the repo has .pre-commit-config.yaml.
   # - package-ecosystem: pre-commit
   #   directory: /

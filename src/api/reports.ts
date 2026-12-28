@@ -1,6 +1,6 @@
 import type { Client } from "openapi-fetch";
 
-import { readAnnual, readTags, readTrend, reportDays, type AnnualReport, type ReportQuery, type TagReport, type TagTotal, type TrendReport } from "../domain/reports.ts";
+import { readAnnual, readPeople, readTags, readTrend, reportDays, type AnnualReport, type PeopleReport, type ReportQuery, type TagReport, type TagTotal, type TrendReport } from "../domain/reports.ts";
 import { readCategories, readTags as readTagNames, type TaxCategory } from "../domain/taxonomy.ts";
 import type { Subcategory, TxnCatalog } from "../domain/txnRead.ts";
 import { loadCatalog, loadSubcategories } from "./ledger.ts";
@@ -26,26 +26,12 @@ interface TagPage {
   readonly tags: readonly TagLine[];
 }
 
-/** What was spent on one member of the household in a year. */
-interface PersonTotal {
-  readonly id: string;
-  readonly name: string;
-  readonly totalMinor: number;
-}
-
-interface PeoplePage {
-  readonly pendingCount: number;
-  readonly pendingMinor: number;
-  /** The largest first. */
-  readonly people: readonly PersonTotal[];
-}
-
 /** Reads of the reports page. Nothing here registers a line. */
 export interface ReportActions {
   readonly annual: () => Promise<AnnualPage | Failure>;
   readonly trend: (query: ReportQuery) => Promise<TrendReport | Failure>;
   readonly tags: (year: string) => Promise<TagPage | Failure>;
-  readonly people: (year: string) => Promise<PeoplePage | Failure>;
+  readonly people: (year: string) => Promise<PeopleReport | Failure>;
   /** What a trend can be about. */
   readonly catalog: () => Promise<TxnCatalog | Failure>;
   readonly subcategories: (categoryId: string) => Promise<{ readonly rows: readonly Subcategory[] } | Failure>;
@@ -106,34 +92,6 @@ function keyOf({ dimension, key }: Pick<ReportQuery, "dimension" | "key">): stri
   return dimension === "merchant" ? key.normalize("NFKD").replaceAll(/\p{M}/gu, "").toUpperCase().replaceAll(/\s+/gu, " ").trim() : key;
 }
 
-/** The engine has no report by person, so this adds up one series for each member. A household has a few. */
-async function loadPeople(api: Client<paths>, year: string): Promise<PeoplePage | Failure> {
-  const members = parsed(await outcome(api.GET("/api/v1/members", ALL)), readNames);
-  if (isFailure(members)) {
-    return members;
-  }
-  const series = await Promise.all(members.map(({ id }) => loadTrend(api, { year, years: 1, dimension: "beneficiary", key: id })));
-  const failed = series.find((item) => isFailure(item));
-  if (failed !== undefined) {
-    return failed;
-  }
-  const known = series.flatMap((item) => isFailure(item) ? [] : [item]);
-  const people = members.map(({ id, name }, index) => ({ id, name, totalMinor: totalOf(known[index]) }));
-  return {
-    pendingCount: known[0]?.pendingCount ?? 0,
-    pendingMinor: known[0]?.pendingMinor ?? 0,
-    people: people.filter((row) => row.totalMinor !== 0).sort((a, b) => b.totalMinor - a.totalMinor),
-  };
-}
-
-function totalOf(report: TrendReport | undefined): number {
-  return (report?.points ?? []).reduce((sum, point) => sum + point.amountMinor, 0);
-}
-
-function readNames(value: unknown): readonly { readonly id: string; readonly name: string }[] | null {
-  const items = typeof value === "object" && value !== null && "items" in value ? value.items : null;
-  return Array.isArray(items)
-    ? items.flatMap((item: unknown) => typeof item === "object" && item !== null && "id" in item && "display_name" in item
-      && typeof item.id === "string" && typeof item.display_name === "string" ? [{ id: item.id, name: item.display_name }] : [])
-    : null;
+async function loadPeople(api: Client<paths>, year: string): Promise<PeopleReport | Failure> {
+  return parsed(await outcome(api.GET("/api/v1/reports/beneficiaries", { params: { query: reportDays({ year, years: 1 }) } })), readPeople);
 }

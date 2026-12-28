@@ -87,4 +87,4 @@ jobs:
       packages: read
     uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      images: ${{ format('ghcr.io/{0}/moneta-web:{1}', github.repository_owner, needs.version.outputs.number) }}
+      images: ${{ format('ghcr.io/nidavellirmetal/moneta-web:{0}', needs.version.outputs.number) }}

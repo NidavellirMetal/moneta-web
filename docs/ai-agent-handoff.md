@@ -6,7 +6,7 @@
 | --- | --- |
 | System | moneta-web: browser client for the moneta ledger |
 | Checkout | this repository |
-| Engine | <https://github.com/pirlruc/moneta-engine> |
+| Engine | <https://github.com/NidavellirMetal/moneta-engine> |
 | Pins | guardrails 1.23.0 `dbf920f7`, scaffold 1.23.0 `6147210a`, methodologies 1.19.0, nodedevops 1.11.0 `1a9ec968`, containerdevops 6.27.0 `ddad4e92`, commondevops v6.33.0 `f7932e71` |
 
 ## Delivery status
@@ -42,11 +42,11 @@
 | MW-009-T1, shell | The sidebar, the bar and menu of a phone, the menu of the person, the skip link, the number of lines that wait, and the sign-in form are in. |
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
-| MW-009-T10, T20 | The contract is engine `v0.3.1`. The client needs `v0.3.0` or later. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
+| MW-009-T10, T20 | The contract is engine `v0.4.0`, and the client needs it for the report by beneficiary. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
 | MW-009-T3 | Import is `src/ui/import/`: file, columns of a CSV, result, history, and profiles. `src/domain/csvPreview.ts` reads the start of a CSV as the engine does, and `csvGuess.ts` proposes the options. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
 | MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
-| MW-009-T14 | Reports is `src/ui/reports/`, with `src/domain/reports.ts`. The engine has no report by beneficiary, so `src/api/reports.ts` adds up one trend for each member. A trend by merchant needs the exact merchant key, so the text is the one the dashboard shows. |
+| MW-009-T14 | Reports is `src/ui/reports/`, with `src/domain/reports.ts`. The beneficiaries come from `GET /reports/beneficiaries` of the engine. A trend by merchant needs the exact merchant key, so the text is the one the dashboard shows. |
 | MW-009-T15 | Card statements is `src/ui/statements/`. The engine finds the debit by itself, and `PUT` or `DELETE /statements/{id}/settlement` corrects it. `LinePicker.tsx` in `src/ui/txn/` is shared with the links of a line. |
 | MW-009-T16 | Rules is `src/ui/rules/`: the list, the five parts, the editor, the page of a run, and the history. `sentences.ts` writes a rule in words for all of them. `src/api/ruleCatalog.ts` reads the names. |
 | MW-009-T17 to T19 | Setup is `src/ui/accounts/`, `src/ui/taxonomy/`, and `src/ui/settings/`. `SaveDialog.tsx` is the form over a page, `RetireDialog.tsx` names the rules a removal turns off, and `useJob.ts` follows a job of the worker for a minute. The engine keeps the reference incomes as one list, so each change sends all of them. |
@@ -65,7 +65,7 @@ It runs what the workflows run, from the pinned commits, in parallel parts. Tool
 | --- | --- |
 | `ci.yml` | nodedevops `node-quality`: ESLint, complexity, typecheck, strict tsconfig, knip, i18n, tests with LCOV floors, build, audit |
 | `ops.yml` | docs, policy, pins, scaffold, threshold drift, suppressions, secrets and SAST, client contract |
-| `container.yml` | image guard, lint, build, scan, image checks, Compose header checks, handoff cleanup. Publishes only when `release.yml` calls it |
+| `container.yml` | image guard, lint, build with its scan, image checks, Compose header checks. Publishes only when `release.yml` calls it |
 | `e2e.yml` | nodedevops `node-e2e`: the browser suite against the released engine |
 | `release.yml` | `v*` tag: version preflight, supply chain, signed image, GitHub release, digests |
 | `security.yml` | dependency review, CodeQL, Scorecard (also weekly) |
@@ -83,7 +83,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - `test` of `e2e/tests/browser.ts` fails on a console error, a failed request, and an answer of 400 or more. A test that provokes one names it in `refused`.
 - The engine takes five sign-ins a minute from one address, and the suite signs in five times. Use the stored sessions for new tests.
 - The version of `@playwright/test` and the one of the image in `e2e.yml` move together.
-- Unit tests need Node 24. `docker run` with `node:24-bookworm` helps where the host has an older one.
+- Unit tests need Node 24 or later. `docker run` with `node:26-bookworm` helps where the host has an older one.
 
 ## Layout
 
@@ -103,10 +103,10 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - Publish smoke is `/usr/sbin/nginx -t`, run as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
 - The tests load TypeScript through `scripts/test-loader.mjs`, which keeps the lines of the source. `tsx` joins its output into one line, and Node then counted imports, constants and types as code that never ran: 94.96 instead of 99.29. Do not load the tests with `tsx`.
 - Gate runs from two worktrees share `moneta-web:local`, `moneta-web:smoke`, the Compose project, and port 18088. `check-ci-local.sh` now takes a lock, but a branch without this change does not.
-- The host may be Node 22. Node runs in `node:24-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
+- The host may be Node 22. Node runs in `node:26-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `package.json` has three `overrides`: StrykerJS 10.3 asks for versions of `minimatch` and `qs` with open advisories, `openapi-typescript` 7.13 declares a TypeScript 5 peer, and `eslint-plugin-react` 7.37.5 stops at ESLint 9. Remove each one when the package catches up. Only `react/no-danger` is on from that plugin; check that it still reports after an update.
-- TypeScript 7 is not usable yet: `typescript-eslint` requires a version below 6.1. Node 25 is not an LTS line, so the image stays on 24.
+- TypeScript 7 is not usable yet: `typescript-eslint` requires a version below 6.1 (checked on 2026-12-28 with 8.78.0). Leave it out of the monthly update until that changes.
 - Secrets and SAST, and the release supply chain, run in a public job image, because this repository cannot pull the private `ci-lint` and `ci-supply-chain` packages.
 - The weekly mutation run (NODE-TEST-005) covers `cut.ts`, `format.ts`, `split.ts`, and `templates.ts` of `src/domain`: 941 mutants, about 15 minutes, a score above 81, and a floor of 70. All of `src/domain` and `src/api` is 7,341 mutants and does not finish in a hosted job. A new file needs its fast tests in `stryker.config.json` too.
 - There is no formatter (NODE-RUN-002); `node-quality` prints a warning.
@@ -144,12 +144,13 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - A comparison of a typed text with a stored one ignores the spaces at its ends. `SearchField` reports the trimmed text and leaves the visible one alone.
 - `routed()` in `src/test/render.tsx` mounts a page with an address that a test can change.
 - A new engine error code needs a line in both `errors.json` files and in `ERROR_KEYS`. Without it the page shows the status only. The engine answers 422 `invalid_body` without field errors.
-- The tests need Node 24. Node 22 fails in jsdom with `ERR_VM_MODULE_LINK_FAILURE`. Without Node 24 on the host, run one command in the image: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w node:24-alpine npm run -s test`. `scripts/check-ci-local.sh` already uses that version.
+- The tests need Node 24 or later. Node 22 fails in jsdom with `ERR_VM_MODULE_LINK_FAILURE`. Without Node 24 on the host, run one command in the image: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w node:26-alpine npm run -s test`. `scripts/check-ci-local.sh` already uses that version.
 - fast-check 5 returns a promise from `fc.assert`. A property test without `await` checks nothing. The lint rule `no-floating-promises` catches it.
 - `uploadFile` turns the typed body into a form with `bodySerializer`. A saved profile is options only.
 - An upload without a `profile_id` is read with the layouts the engine knows. The options of a profile use the names of the engine, which refuses any other key, and a profile of `0.1.0` has other names: it is listed as old and is not sent. The preview is a copy of the rules of the engine (`skip_rows` counts parsed rows, the reading stops at the first empty booking date), so change it when they change. The bytes are read in the browser and are never sent, stored, or logged from there.
 - A conversion fee is tied to its purchase only when the purchase has `original_amount`. The cell must look like `110,00USD`. The link from an import to its lines uses `import`, the `batch_id` of the engine.
-- A revert that is refused with `edited_after_confirm` does not name the lines, so the second question links to the lines of the account in those days.
+- A revert that is refused with `edited_after_confirm` has `edited_count` and the first fifty `edited_lines`. The second question links each one, and all lines of the import.
+- The owner `NidavellirMetal` has capitals and a registry refuses them, so an image name is written in lowercase and never built from `github.repository_owner`. The shared build cannot push its hand-off image here: it scans the image it loaded (`scan_local`), and `image-checks` builds its own.
 - A part holds ids and the engine takes codes, so `allocationSave` waits for the subcategories of each category in use. An unknown tag blocks the save. Every edited part is saved with the source `manual`, also after a template, so a rules run leaves it alone.
 - The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are SVG from `src/ui/charts`. ECharts is not a dependency.
 - The filters of the transactions are in `domain/filters.ts`. `listHref` and `lineHref` build the addresses, `lineQuery` the request, and `viewQuery` leaves the search text out of a saved view. `monthLinesHref` builds the address of a month.
@@ -183,10 +184,10 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Suggested next work
 
-1. Move the homelab stack to `v0.2.1` and engine `v0.3.2`, with the new health check.
+1. Move the homelab stack to `v0.3.0` and engine `v0.4.0`, with the new health check.
 2. The first script of the page is about 800 kB before compression. Load the pages of the setup group on demand.
 3. Conditions on an account, a type, a currency, or a day cannot be changed in the rule editor. It keeps them.
 4. The list of transactions is not virtual. Look at it again if a long list becomes slow.
 5. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*
+*Last updated: 2026-12-28 (0.3.0: the report by beneficiary, the lines that block a revert, Node 26, and the new owner. 0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*

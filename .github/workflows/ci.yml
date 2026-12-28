@@ -22,7 +22,7 @@ jobs:
     uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
     with:
       devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
-      node_version: "24"
+      node_version: "26"
       # knip and the translation check have their own inputs, so this is ESLint alone.
       lint_command: npx --no-install eslint .
       typecheck_command: npm run typecheck

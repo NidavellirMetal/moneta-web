@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "moneta-engine",
-    "version": "0.3.1"
+    "version": "0.4.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -98,7 +98,8 @@
             }
           },
           "204": {
-            "description": "Done. No body."
+            "description": "Done. No body.",
+            "content": {}
           },
           "default": {
             "description": "A problem, named by its `code`.",
@@ -214,7 +215,8 @@
             }
           },
           "204": {
-            "description": "Done. No body."
+            "description": "Done. No body.",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -1761,7 +1763,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -1978,7 +1981,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -2379,6 +2383,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RevertedImport"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The import was not reverted.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevertRefused"
                 }
               }
             }
@@ -3732,7 +3746,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -3988,7 +4003,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -4468,7 +4484,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -4820,7 +4837,8 @@
         ],
         "responses": {
           "204": {
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "content": {}
           },
           "422": {
             "description": "The request was refused.",
@@ -7188,6 +7206,67 @@
         }
       }
     },
+    "/api/v1/reports/beneficiaries": {
+      "get": {
+        "summary": "Beneficiary Report",
+        "description": "Return what was spent on each member. Pending rows stay out of the totals.\n\nReturns:\n    The report, or a problem response.",
+        "operationId": "beneficiary_report_api_v1_reports_beneficiaries_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeneficiaryReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/cashback": {
       "get": {
         "summary": "Cashback Report",
@@ -8259,6 +8338,51 @@
         "type": "object",
         "title": "BeforeParts",
         "description": "The parts of a line when it was previewed."
+      },
+      "BeneficiaryReport": {
+        "properties": {
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "beneficiaries": {
+            "items": {
+              "$ref": "#/components/schemas/BeneficiaryTotal"
+            },
+            "type": "array",
+            "title": "Beneficiaries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "beneficiaries"
+        ],
+        "title": "BeneficiaryReport",
+        "description": "Every member that a line of the period was for, the largest total first."
+      },
+      "BeneficiaryTotal": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "title": "Member Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "display_name",
+          "total_minor"
+        ],
+        "title": "BeneficiaryTotal",
+        "description": "What was spent on one member of the household. A refund lowers it."
       },
       "BudgetClass": {
         "type": "string",
@@ -9606,6 +9730,36 @@
         ],
         "title": "DraftView",
         "description": "A prefilled rule. `several_parts` says that only the first part of a split was taken."
+      },
+      "EditedLineView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "value_date",
+          "description",
+          "amount_minor"
+        ],
+        "title": "EditedLineView",
+        "description": "A registered line that a person changed after its confirmation."
       },
       "EditedRowView": {
         "properties": {
@@ -13578,6 +13732,115 @@
         ],
         "title": "RestoreBody",
         "description": "The historical version to copy forward. History itself is not rewritten."
+      },
+      "RevertRefused": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "A stable word. Treat a code you do not know by its status.",
+            "x-extensible-enum": [
+              "account_mismatch",
+              "allocation_sum_mismatch",
+              "already_imported",
+              "attestation_mismatch",
+              "bad_amount",
+              "bad_date",
+              "balance_mismatch",
+              "body_too_large",
+              "busy",
+              "cash_account_required",
+              "conflict",
+              "csrf_mismatch",
+              "csrf_required",
+              "database_unavailable",
+              "disabled",
+              "duplicate_line",
+              "edited_after_confirm",
+              "empty",
+              "encrypted_pdf",
+              "fixed_exceeds",
+              "group_incomplete",
+              "header_missing",
+              "internal_error",
+              "invalid_body",
+              "invalid_credentials",
+              "invalid_cursor",
+              "invalid_regex",
+              "layout_unrecognized",
+              "locked",
+              "merge_self",
+              "migrations_pending",
+              "mixed_shares",
+              "no_text_layer",
+              "not_found",
+              "parser_unavailable",
+              "password_is_username",
+              "profile_mismatch",
+              "percent_sum",
+              "precondition_required",
+              "preview_stale",
+              "proposal_changed",
+              "rate_limited",
+              "referenced_by_rules",
+              "rule_invalid",
+              "rule_order_invalid",
+              "rule_reference_invalid",
+              "rule_version_conflict",
+              "ruleset_changed",
+              "same_category",
+              "scope_required",
+              "share_sum",
+              "sign",
+              "timeout",
+              "too_large",
+              "two_remainders",
+              "unallocated",
+              "unauthenticated",
+              "unsupported_type"
+            ]
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "edited_count": {
+            "type": "integer",
+            "title": "Edited Count",
+            "default": 0
+          },
+          "edited_lines": {
+            "items": {
+              "$ref": "#/components/schemas/EditedLineView"
+            },
+            "type": "array",
+            "title": "Edited Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "title": "RevertRefused",
+        "description": "The `edited_after_confirm` problem of a revert, with the first fifty lines that changed.\n\n`force` reverts all the same. Another conflict of the route has neither the count nor the lines."
       },
       "RevertedImport": {
         "properties": {
