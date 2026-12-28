@@ -559,3 +559,51 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - WEB-A11Y-001
+          - id: MW-009-T17
+            status: done
+            title: Add the accounts, the members, and the shares
+            instructions:
+              files:
+                - src/ui/accounts
+                - src/domain/accounts.ts
+                - src/api/accounts.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - An account without a default scope is named, because its imports are refused
+              - A share is saved only when its parts add up to 100 percent
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+          - id: MW-009-T18
+            status: done
+            title: Edit categories, subcategories, tags, and old names one at a time
+            instructions:
+              files:
+                - src/ui/taxonomy
+                - src/domain/taxonomy.ts
+                - src/api/taxonomy.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A merge says how many transactions move before it starts
+              - An archive names the rules it turns off
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+          - id: MW-009-T19
+            status: done
+            title: Add the password, the reference incomes, and the classifier to settings
+            instructions:
+              files:
+                - src/ui/settings
+                - src/domain/settings.ts
+                - src/api/settings.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A wrong current password is an error of its field and keeps the session
+              - A removed income can be put back
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001

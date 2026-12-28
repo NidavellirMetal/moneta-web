@@ -1,4 +1,4 @@
-import { reportWindow, type ReportWindow } from "./household.ts";
+import type { Bilingual } from "./txnRead.ts";
 
 /** Category kinds the engine accepts. */
 export const CATEGORY_KINDS = ["expense", "income", "transfer", "investment", "settlement", "withdrawal"] as const;
@@ -17,21 +17,21 @@ export const TAXONOMY_TABS = ["categories", "tags", "legacy"] as const;
 
 export type TaxonomyTab = (typeof TAXONOMY_TABS)[number];
 
-export const SETTINGS_TABS = ["language", "export"] as const;
-
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
-
-export interface Bilingual {
-  readonly pt: string;
-  readonly en: string;
-}
-
 export interface TaxCategory {
   readonly id: string;
   readonly code: string;
-  readonly kind: string;
-  readonly budget: string;
+  readonly kind: CategoryKind;
+  readonly budget: BudgetClass;
   readonly sort: number;
+  readonly active: boolean;
+  readonly label: Bilingual;
+}
+
+/** A detail of one category. */
+export interface TaxSubcategory {
+  readonly id: string;
+  readonly categoryId: string;
+  readonly code: string;
   readonly active: boolean;
   readonly label: Bilingual;
 }
@@ -56,13 +56,6 @@ export interface LabelBody {
   readonly en?: string;
 }
 
-export interface ExportQuery {
-  readonly from: string;
-  readonly to: string;
-  readonly lang: "pt-PT" | "en";
-  readonly dialect: "rfc4180" | "excel-pt";
-}
-
 /** Categories, tags, or the legacy map. `/categories` is categories. */
 export function taxonomyTab(path: string): TaxonomyTab {
   const value = bare(path);
@@ -75,21 +68,6 @@ export function taxonomyTab(path: string): TaxonomyTab {
   return "categories";
 }
 
-/** Language on `/settings/profile`, or the CSV export on `/settings/inputs`. */
-export function settingsTab(path: string): SettingsTab {
-  return bare(path) === "/settings/inputs" ? "export" : "language";
-}
-
-/** A known kind, or expense when the value is not one. */
-export function categoryKind(value: string): CategoryKind {
-  for (const item of CATEGORY_KINDS) {
-    if (item === value) {
-      return item;
-    }
-  }
-  return "expense";
-}
-
 /** A known tag kind, or other. */
 export function tagKind(value: string): TagKind {
   for (const item of TAG_KINDS) {
@@ -100,8 +78,43 @@ export function tagKind(value: string): TagKind {
   return "other";
 }
 
+/** The address of each part of the page. */
+export function taxonomyHref(tab: TaxonomyTab): string {
+  return tab === "categories" ? "/categories" : `/categories/${tab}`;
+}
+
+/** The greatest place in the order that the engine keeps. */
+const LAST = 10_000;
+
+/** A place in the order, or null for a text that is none. */
+export function parseSort(value: string): number | null {
+  const text = value.trim();
+  return /^\d{1,5}$/u.test(text) && Number(text) <= LAST ? Number(text) : null;
+}
+
+/** The place after the last category, in steps of ten as the first ones have. */
+export function nextSort(categories: readonly TaxCategory[]): number {
+  return Math.min(LAST, categories.reduce((last, { sort }) => Math.max(last, sort), 0) + 10);
+}
+
+/** The order of the pages and of the colours. */
+export function inOrder(categories: readonly TaxCategory[]): readonly TaxCategory[] {
+  return [...categories].sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code));
+}
+
+/** A code from a name, such as `personal_ana`. A code that is taken gets a number. */
+export function codeFor(name: string, taken: ReadonlySet<string>): string {
+  const plain = name.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase().replaceAll(/[^a-z0-9]+/gu, "_").replaceAll(/^_+|_+$/gu, "");
+  const base = (/^[a-z]/u.test(plain) ? plain : `c_${plain}`).slice(0, 60);
+  let code = base;
+  for (let next = 2; taken.has(code); next += 1) {
+    code = `${base}_${String(next)}`;
+  }
+  return code;
+}
+
 /** Budgets the kind may use. */
-export function budgetsFor(kind: string): readonly BudgetClass[] {
+export function budgetsFor(kind: CategoryKind): readonly [BudgetClass, ...BudgetClass[]] {
   if (kind === "expense") {
     return ["fixed", "discretionary"];
   }
@@ -126,30 +139,15 @@ export function labelBody(pt: string, en: string): LabelBody | null {
   return { "pt-PT": portuguese, en: english };
 }
 
-/** CSV query for one span. The language follows the signed-in user. */
-export function exportQuery(path: string, now: Date, lang: "pt-PT" | "en", dialect: ExportQuery["dialect"]): ExportQuery {
-  const window = reportWindow(path, now);
-  return { from: window.from, to: window.to, lang, dialect };
-}
-
-/** `excel-pt` when the query asks for it. */
-export function exportDialect(path: string): ExportQuery["dialect"] {
-  const query = path.split("?")[1] ?? "";
-  return new URLSearchParams(query).get("dialect") === "excel-pt" ? "excel-pt" : "rfc4180";
-}
-
-/** Keep the export span and replace one field. */
-export function exportHref(window: ReportWindow, dialect: ExportQuery["dialect"]): string {
-  const params = new URLSearchParams();
-  params.set("from", window.from);
-  params.set("to", window.to);
-  params.set("dialect", dialect);
-  return `/settings/inputs?${params.toString()}`;
-}
-
 /** Categories. A page without `items` is refused. */
 export function readCategories(value: unknown): readonly TaxCategory[] | null {
   return rows(value, readCategory);
+}
+
+/** The subcategories of one category, and the cursor of the next page. */
+export function readSubcategoryPage(value: unknown): { readonly rows: readonly TaxSubcategory[]; readonly next: string | null } | null {
+  const found = rows(value, readSubcategory);
+  return found === null ? null : { rows: found, next: text(record(value)?.next_cursor) || null };
 }
 
 /** Tags. */
@@ -198,18 +196,27 @@ function rows<T>(value: unknown, read: (row: Record<string, unknown>) => T | nul
 
 function readCategory(row: Record<string, unknown>): TaxCategory | null {
   const sort = num(row.sort);
-  if (typeof row.id !== "string" || typeof row.code !== "string" || sort === null) {
+  const kind = CATEGORY_KINDS.find((item) => item === row.kind);
+  if (typeof row.id !== "string" || typeof row.code !== "string" || sort === null || kind === undefined) {
     return null;
   }
+  const classes = budgetsFor(kind);
   return {
     id: row.id,
     code: row.code,
-    kind: text(row.kind),
-    budget: text(row.budget_class),
+    kind,
+    budget: classes.find((item) => item === row.budget_class) ?? classes[0],
     sort,
     active: row.active === true,
     label: labelOf(row.label),
   };
+}
+
+function readSubcategory(row: Record<string, unknown>): TaxSubcategory | null {
+  if (typeof row.id !== "string" || typeof row.code !== "string") {
+    return null;
+  }
+  return { id: row.id, categoryId: text(row.category_id), code: row.code, active: row.active !== false, label: labelOf(row.label) };
 }
 
 function readTag(row: Record<string, unknown>): TaxTag | null {

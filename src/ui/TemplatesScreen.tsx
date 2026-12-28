@@ -3,19 +3,17 @@ import { useTranslation } from "react-i18next";
 
 import type { LedgerActions } from "../api/ledger.ts";
 import { isFailure, refused, type Failure } from "../api/outcome.ts";
-import { ruleNames } from "../domain/taxonomy.ts";
 import type { SplitTemplate } from "../domain/templates.ts";
 import { barePath } from "../domain/txnPath.ts";
 import type { TxnCatalog } from "../domain/txnRead.ts";
 import { codeLabel } from "../domain/review.ts";
 import { Button, ButtonLink } from "./kit/Button.tsx";
-import { Dialog } from "./kit/Dialog.tsx";
 import { EmptyState } from "./kit/EmptyState.tsx";
 import { openLink } from "./kit/links.ts";
-import { useToast } from "./kit/Toast.tsx";
 import { useLocale } from "./kit/useLocale.ts";
-import { useAction, useLoad } from "./remote.ts";
+import { useLoad } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
+import { RetireDialog } from "./RetireDialog.tsx";
 import { TemplateEditor } from "./TemplateEditor.tsx";
 
 const PREFIX = "templates";
@@ -112,9 +110,7 @@ function Item({ row, catalog, actions, onNavigate, onRemoved }: {
   );
 }
 
-const IN_USE = "referenced_by_rules";
-
-/** A rule can use the template. The person then sees which ones, and may turn them off. */
+/** A rule can use the template. */
 function RemoveTemplate({ row, actions, onClose, onRemoved }: {
   readonly row: SplitTemplate;
   readonly actions: LedgerActions;
@@ -122,33 +118,18 @@ function RemoveTemplate({ row, actions, onClose, onRemoved }: {
   readonly onRemoved: () => void;
 }) {
   const { t } = useTranslation();
-  const toast = useToast();
-  const removing = useAction(row.id);
-  const [rules, setRules] = useState<readonly string[] | null>(null);
-  const remove = () => {
-    removing.run(() => actions.templates.remove(row.id, rules !== null), () => {
-      toast({ text: t("txn.template_removed") });
-      onClose();
-      onRemoved();
-    }, (failure) => { setRules(failure.code === IN_USE ? ruleNames(failure.body) : rules); });
-  };
   return (
-    <Dialog
+    <RetireDialog
       title={t("txn.template_remove_name", { name: row.name })}
       description={t("txn.template_remove_text")}
       testId={REMOVING}
-      first="cancel"
-      busy={removing.busy}
+      act={t("txn.remove")}
+      actWithRules={t("txn.template_remove_rules")}
+      using={t("txn.template_rules")}
+      done={t("txn.template_removed")}
+      onRetire={(disableRules) => actions.templates.remove(row.id, disableRules)}
+      onRetired={onRemoved}
       onClose={onClose}
-      actions={<Button variant="danger" busy={removing.busy} onClick={remove}>{rules === null ? t("txn.remove") : t("txn.template_remove_rules")}</Button>}
-    >
-      {rules === null ? null : (
-        <>
-          <p>{t("txn.template_rules")}</p>
-          <ul>{rules.map((name) => <li key={name}>{name}</li>)}</ul>
-        </>
-      )}
-      <Alert failure={removing.failure?.code === IN_USE ? null : removing.failure} />
-    </Dialog>
+    />
   );
 }

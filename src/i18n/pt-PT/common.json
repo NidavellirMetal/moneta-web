@@ -55,7 +55,8 @@
     "group_household": "Casa",
     "group_analysis": "Análise",
     "group_setup": "Configuração",
-    "templates": "Modelos de divisão"
+    "templates": "Modelos de divisão",
+    "accounts": "Contas e membros"
   },
   "title": {
     "transaction": "Movimento",

@@ -48,6 +48,7 @@
 | MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
 | MW-009-T14 | Reports is `src/ui/reports/`, with `src/domain/reports.ts`. The engine has no report by beneficiary, so `src/api/reports.ts` adds up one trend for each member. A trend by merchant needs the exact merchant key, so the text is the one the dashboard shows. |
 | MW-009-T15 | Card statements is `src/ui/statements/`. The engine finds the debit by itself, and `PUT` or `DELETE /statements/{id}/settlement` corrects it. `LinePicker.tsx` in `src/ui/txn/` is shared with the links of a line. |
+| MW-009-T17 to T19 | Setup is `src/ui/accounts/`, `src/ui/taxonomy/`, and `src/ui/settings/`. `SaveDialog.tsx` is the form over a page, `RetireDialog.tsx` names the rules a removal turns off, and `useJob.ts` follows a job of the worker for a minute. The engine keeps the reference incomes as one list, so each change sends all of them. |
 
 ## Commands
 
@@ -129,7 +130,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - Each page has one translation file per language under `src/i18n/<locale>/`, bundled by that folder's `index.ts`. A file holds its own top-level section, `common.json` holds what the shell shares, and `report.json` what the period reports share. `check-i18n.mjs` compares each file between the languages.
 - To pin a new contract: put `openapi.json` and its sha256 in `vendor/moneta`, then `npm run generate:api`. `scripts/generate-api.mjs` types the schema `Json`, which refers to itself, as `unknown`, because TypeScript refuses it (TS2502), and a binary field as `File`. Do not edit the vendored document or the generated types. The engine refuses a request field it does not know.
 - `Outcome` carries `retryAfter` from the `Retry-After` header. `errorText` adds it to the message and the Retry button of `Alert` waits it out. An upload is never repeated by the client.
-- The client has no password-change screen. Its refusals already have messages.
+- A new password ends every session of the person, so `Password.tsx` shows the sign-in form after it. A wrong current password is a 401 that does not end the session: `src/api/client.ts` tells it apart by its code and path.
 - The client calls `onUnauthorized` for every 401 except the login request. The shell stays mounted, hidden, behind the sign-in form, so a half-filled form survives; another account gets a new shell.
 - A new `load` function identity means new inputs to `useLoad`, so wrap it in `useCallback`. `useAction` runs one request at a time per scope and ignores a second click while it is pending.
 - A new engine error code needs a line in both `errors.json` files and in `ERROR_KEYS`. Without it the page shows the status only. The engine answers 422 `invalid_body` without field errors.
@@ -174,4 +175,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 1. Release the image of PR #70, and move the homelab pin and health check together.
 2. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.2.0`).*
+*Last updated: 2026-12-28 (Accounts, categories, and settings rebuilt; before that the reports and card statements, import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.2.0`).*

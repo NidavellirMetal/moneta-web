@@ -79,6 +79,7 @@
       "choose": "Choose a file",
       "other": "Choose another",
       "remove": "Remove {{name}}"
-    }
+    },
+    "save": "Save"
   }
 }

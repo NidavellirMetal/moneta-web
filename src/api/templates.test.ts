@@ -36,7 +36,7 @@ void test("each kind of part is sent with its own number", async () => {
   const tried = await actions.preview(-1000, { parts });
   assert.equal("shares" in tried ? tried.shares.length : 0, 1);
   await actions.preview(-1000, { id: "t1" });
-  assert.deepEqual(await actions.remove("t1", true), { removed: true });
+  assert.equal(await actions.remove("t1", true), null);
   assert.deepEqual(seen.map((call) => [call.method, call.body ?? call.query]), [
     ["POST", { name: "Casa", parts: wanted }],
     ["PATCH", { name: "Casa", parts: [] }],
