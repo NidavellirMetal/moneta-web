@@ -61,8 +61,19 @@ export async function settled(page: Page): Promise<void> {
 
 /** No finding of axe for WCAG 2.2 A and AA (WEB-A11Y-001). */
 export async function accessible(page: Page): Promise<void> {
+  await still(page);
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(violations.map((rule) => ({ rule: rule.id, nodes: rule.nodes.map((node) => `${node.target.join(" ")}: ${node.failureSummary ?? ""}`) }))).toEqual([]);
+}
+
+/** Wait until no colour or place is on its way to another one. A half-way colour has a contrast that nobody reads. */
+async function still(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    // A change of this moment starts its transition in the next frame.
+    await new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); });
+    const ending = document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.allSettled(ending.map((one) => one.finished));
+  });
 }
 
 /** Nothing makes the page itself scroll sideways. */
