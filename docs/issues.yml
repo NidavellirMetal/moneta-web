@@ -42,7 +42,7 @@ milestones:
               - NODE-RUN-001
               - NODE-TEST-002
       - id: MW-006
-        status: open
+        status: done
         title: Portuguese and English
         overview:
           problem: >-
@@ -105,7 +105,7 @@ milestones:
             guardrail_refs:
               - APP-I18N-001
           - id: MW-006-T4
-            status: open
+            status: done
             title: Smoke the English session
             instructions:
               files:
@@ -267,7 +267,7 @@ milestones:
             guardrail_refs:
               - WEB-STATE-002
       - id: MW-008
-        status: open
+        status: done
         title: Test the shipped page in a browser
         overview:
           problem: >-
@@ -292,7 +292,7 @@ milestones:
           - WEB-A11Y-002
         tasks:
           - id: MW-008-T1
-            status: open
+            status: done
             title: Add the browser suite and its workflow
             instructions:
               files:

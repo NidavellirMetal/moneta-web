@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: node-quality required
-# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke image-checks publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder eol-node
+# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke image-checks publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder eol-node browser
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -143,6 +143,10 @@ image_gates() {
 		bash "${CONTAINER}/scripts/compose-smoke.sh"
 }
 
+browser_suite() {
+	sh scripts/e2e.sh local
+}
+
 workflow_lint() {
 	actionlint
 	sh scripts/check-no-data-files.sh
@@ -171,12 +175,16 @@ if [ -n "${broken}" ]; then
 	exit 1
 fi
 
+# After the parts, because the suite uses node_modules, which web_gates installs again.
+echo "==> browser suite"
+browser_suite
+
 # client-contract: the lock matches the release, and web_gates generated the client again.
 python3 "${COMMON}/scripts/contract_lock.py" --lock vendor/moneta/contract.lock.json check --release
 git diff --exit-code -- src/generated
 
 ran node-quality docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract
-ran lint build scan smoke image-checks version-preflight
+ran lint build scan smoke image-checks version-preflight browser
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped required "an aggregate of GitHub job results"

@@ -4,3 +4,6 @@ dist-gallery/
 /coverage/
 *.tsbuildinfo
 .eslintcache
+/e2e/.state/
+/playwright-report/
+/test-results/

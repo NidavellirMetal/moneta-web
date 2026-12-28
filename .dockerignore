@@ -4,3 +4,6 @@ dist
 coverage
 docs
 .github
+e2e/.state
+playwright-report
+test-results
