@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "moneta-engine",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -3173,6 +3173,23 @@
                 }
               ],
               "title": "Confirmed By"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batch Id"
             }
           },
           {

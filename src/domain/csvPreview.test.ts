@@ -117,7 +117,9 @@ void test("another separator or another title row finds the columns again", () =
 
 void test("the format that reads the most dates wins", () => {
   const { options } = shown("Date,Text,Amount\n11/05/2026,SHOP,1.00\n11/06/2026,SHOP,2.00\n11/28/2026,SHOP,1.50\n");
-  assert.deepEqual([options.date_format, options.decimal_separator, options.thousands_separator], ["%m/%d/%Y", ".", ""]);
+  assert.deepEqual([options.date_format, options.decimal_separator, options.thousands_separator], ["%m/%d/%Y", ".", ","]);
+  const grouped = shown("Date;Text;Amount\n11/28/2026;SHOP;-1,234.50\n");
+  assert.deepEqual(grouped.lines.map((line) => line.amount.value), [-123450]);
 });
 
 void test("a cell the engine refuses is marked", () => {

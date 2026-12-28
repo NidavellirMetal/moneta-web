@@ -5,7 +5,7 @@ import { listPath } from "./txnPath.ts";
 /** The filters of the transactions list, by their name in the address. An empty text does not filter. */
 const KEYS = [
   "q", "from", "to", "scope", "category", "subcategory", "account", "tag",
-  "source", "kind", "min", "max", "split", "linked", "by",
+  "source", "kind", "min", "max", "split", "linked", "by", "import",
 ] as const;
 
 type FilterKey = (typeof KEYS)[number];
@@ -35,6 +35,7 @@ const SHAPES: Readonly<Record<FilterKey, RegExp>> = {
   split: EITHER,
   linked: EITHER,
   by: /^me$/u,
+  import: ID,
 };
 
 function filterOf(value: (key: FilterKey) => string): LineFilter {
@@ -90,6 +91,7 @@ export interface LineQuery {
   readonly kind?: string;
   readonly source?: string;
   readonly confirmed_by?: string;
+  readonly batch_id?: string;
   readonly has_split?: boolean;
   readonly linked?: boolean;
   readonly account_ids?: string[];
@@ -120,6 +122,7 @@ export function lineQuery(filter: LineFilter, me: string, cursor: string | null,
     ...Object.fromEntries(FLAGS.filter(([key]) => filter[key] !== "").map(([key, name]) => [name, filter[key] === "yes"])),
     ...Object.fromEntries(IDS.filter(([key]) => filter[key] !== "").map(([key, name]) => [name, [filter[key]]])),
     ...(filter.by === "me" ? { confirmed_by: me } : {}),
+    ...(filter.import === "" ? {} : { batch_id: filter.import }),
   };
 }
 

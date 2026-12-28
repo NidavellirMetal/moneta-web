@@ -75,9 +75,9 @@ export function reviewHref(batchId: string): string {
   return `/review?batch=${encodeURIComponent(batchId)}`;
 }
 
-/** The registered lines of the account in the days of an import. The engine has no filter for one import. */
-export function linesHref(row: Pick<ImportRow, "accountId" | "from" | "to">): string {
-  return listHref({ ...EVERY_LINE, account: row.accountId, from: row.from, to: row.to });
+/** The lines that one import registered. */
+export function linesHref(row: Pick<ImportRow, "id">): string {
+  return listHref({ ...EVERY_LINE, import: row.id });
 }
 
 /** Where the lines of an import are now. */

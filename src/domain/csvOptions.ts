@@ -21,7 +21,7 @@ export interface CsvOptions {
   readonly columns: Readonly<Partial<Record<CsvField, string>>>;
   readonly date_format: string;
   readonly decimal_separator: "," | ".";
-  readonly thousands_separator: "" | "." | " ";
+  readonly thousands_separator: "" | "." | "," | " ";
   readonly amount_sign: "as_is" | "invert";
   readonly default_currency: string;
 }
@@ -62,7 +62,7 @@ const CHECKS: Readonly<Record<Exclude<keyof CsvOptions, "columns">, (value: unkn
   header_row: (value) => typeof value === "boolean",
   date_format: (value) => typeof value === "string" && value !== "" && value.length <= 40,
   decimal_separator: (value) => value === "," || value === ".",
-  thousands_separator: (value) => value === "" || value === "." || value === " ",
+  thousands_separator: (value) => value === "" || value === "." || value === "," || value === " ",
   amount_sign: (value) => value === "as_is" || value === "invert",
   default_currency: (value) => typeof value === "string" && /^[A-Z]{3}$/u.test(value),
 };

@@ -195,5 +195,6 @@ function useChips(filter: LineFilter, catalog: TxnCatalog, subcategories: readon
     ...chip("split", t("txn.split"), filter.split === "yes" ? t("txn.split_yes") : t("txn.split_no")),
     ...chip("linked", t("txn.linked"), filter.linked === "yes" ? t("txn.linked_yes") : t("txn.linked_no")),
     ...chip("by", t("txn.confirmed"), t("txn.by_me")),
+    ...(filter.import === "" ? [] : [{ id: "import", label: t("txn.one_import"), without: { ...filter, import: "" } }]),
   ];
 }

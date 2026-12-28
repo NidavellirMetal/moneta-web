@@ -42,7 +42,7 @@
 | MW-009-T1, shell | The sidebar, the bar and menu of a phone, the menu of the person, the skip link, the number of lines that wait, and the sign-in form are in. |
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
-| MW-009-T10 | The contract is engine `v0.2.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
+| MW-009-T10, T20 | The contract is engine `v0.3.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
 | MW-009-T3 | Import is `src/ui/import/`: file, columns of a CSV, result, history, and profiles. `src/domain/csvPreview.ts` reads the start of a CSV as the engine does, and `csvGuess.ts` proposes the options. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
 | MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
@@ -138,7 +138,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - fast-check 5 returns a promise from `fc.assert`. A property test without `await` checks nothing. The lint rule `no-floating-promises` catches it.
 - `uploadFile` turns the typed body into a form with `bodySerializer`. A saved profile is options only.
 - An upload without a `profile_id` is read with the layouts the engine knows. The options of a profile use the names of the engine, which refuses any other key, and a profile of `0.1.0` has other names: it is listed as old and is not sent. The preview is a copy of the rules of the engine (`skip_rows` counts parsed rows, the reading stops at the first empty booking date), so change it when they change. The bytes are read in the browser and are never sent, stored, or logged from there.
-- A conversion fee is tied to its purchase only when the purchase has `original_amount`. The cell must look like `110,00USD`. An import with a mapped CSV has no period, so its link to the lines shows every line of the account.
+- A conversion fee is tied to its purchase only when the purchase has `original_amount`. The cell must look like `110,00USD`. The link from an import to its lines uses `import`, the `batch_id` of the engine.
 - A revert that is refused with `edited_after_confirm` does not name the lines, so the second question links to the lines of the account in those days.
 - A part holds ids and the engine takes codes, so `allocationSave` waits for the subcategories of each category in use. An unknown tag blocks the save. Every edited part is saved with the source `manual`, also after a template, so a rules run leaves it alone.
 - The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are SVG from `src/ui/charts`. ECharts is not a dependency.
@@ -175,4 +175,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 1. Release the image of PR #70, and move the homelab pin and health check together.
 2. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Accounts, categories, and settings rebuilt; before that the reports and card statements, import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.2.0`).*
+*Last updated: 2026-12-28 (Accounts, categories, and settings rebuilt; before that the reports and card statements, import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.3.0`).*
