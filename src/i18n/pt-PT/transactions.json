@@ -248,6 +248,7 @@
     "view_no_search": "O texto da procura não é guardado.",
     "view_remove": "Remover a vista {{name}}",
     "view_saved": "Vista guardada.",
-    "view_removed": "Vista removida."
+    "view_removed": "Vista removida.",
+    "cut_tag": "Tem uma etiqueta que esta página não conhece. Fica de fora."
   }
 }

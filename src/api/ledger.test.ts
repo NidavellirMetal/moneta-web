@@ -54,6 +54,20 @@ void test("the names come from six lists, and one refusal is enough", async () =
   assert.equal(codeOf(await loadCatalog(client(401, { code: "unauthenticated" }))), "unauthenticated");
 });
 
+void test("every tag is read, and a page that is refused refuses the names", async () => {
+  const pages = (last: Response) => fakeApi((request) => {
+    const url = new URL(request.url);
+    if (!url.pathname.endsWith("/tags")) {
+      return answer(200, { items: [] });
+    }
+    const cursor = url.searchParams.get("cursor");
+    return cursor === "3" ? last : answer(200, { items: [{ id: `g${cursor ?? ""}`, name: "etiqueta" }], next_cursor: cursor === null ? "2" : "3" });
+  });
+  const named = await loadCatalog(pages(answer(200, { items: [{ id: "g3", name: "etiqueta" }], next_cursor: "3" })));
+  assert.deepEqual("tags" in named ? named.tags.map((tag) => tag.id) : [], ["g", "g2", "g3"]);
+  assert.equal(codeOf(await loadCatalog(pages(answer(503, { code: "database_unavailable" })))), "database_unavailable");
+});
+
 void test("a page of lines has the rows, the next cursor, and the totals of its filters", async () => {
   const seen: Seen[] = [];
   const api = record(client(200, { items: [line], next_cursor: "b", count: 7, total_minor: -8000 }), seen);

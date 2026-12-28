@@ -1,6 +1,7 @@
 import type { Client } from "openapi-fetch";
 
 import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { everyPage } from "./pages.ts";
 import { templateActions, type TemplateActions } from "./templates.ts";
 import { viewActions, type ViewActions } from "./views.ts";
 import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
@@ -71,7 +72,7 @@ export async function loadCatalog(api: Client<paths>): Promise<TxnCatalog | Fail
     outcome(api.GET("/api/v1/accounts", ALL)),
     outcome(api.GET("/api/v1/scopes", ALL)),
     outcome(api.GET("/api/v1/categories", ALL)),
-    outcome(api.GET("/api/v1/tags", ALL)),
+    everyPage((query) => outcome(api.GET("/api/v1/tags", { params: { query } }))),
     outcome(api.GET("/api/v1/members", ALL)),
     outcome(api.GET("/api/v1/users", ALL)),
   ]);

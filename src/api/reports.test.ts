@@ -56,6 +56,18 @@ void test("a tag gets the id that the list of lines filters by", async () => {
   assert.equal(codeOf(await engine({ [TAGS]: bodies[TAGS] }).tags("2099")), "not_found");
 });
 
+void test("a tag after the first page of tags has its id too", async () => {
+  const actions = reportActions(fakeApi((request) => {
+    const url = new URL(request.url);
+    if (url.pathname === TAGS) {
+      return answer(200, { pending, tags: [{ kind: "trip", total_minor: 100, first: "2099-04-01", last: "2099-04-02", name: "b" }] });
+    }
+    return answer(200, url.searchParams.get("cursor") === null ? { items: [{ id: "g1", name: "a", kind: "trip" }], next_cursor: "2" } : { items: [{ id: "g2", name: "b", kind: "trip" }] });
+  }));
+  const page = await actions.tags("2099");
+  assert.deepEqual(isFailure(page) ? [] : page.tags.map(({ id }) => id), ["g2"]);
+});
+
 void test("the beneficiaries are the sum of a trend for each member, the largest first", async () => {
   const seen: Seen[] = [];
   const members = { items: [{ id: "m1", display_name: "Membro Um" }, { id: "m2", display_name: "Membro Dois" }, { id: "m3", display_name: "Membro Três" }, {}] };
