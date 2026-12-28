@@ -559,3 +559,22 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - WEB-A11Y-001
+          - id: MW-009-T16
+            status: done
+            title: Rebuild the rules as sentences, with their parts, editor, runs, and history
+            instructions:
+              files:
+                - src/ui/rules
+                - src/ui/kit/Menu.tsx
+                - src/ui/kit/Switch.tsx
+                - src/domain/ruleTree.ts
+                - src/domain/ruleSentence.ts
+                - src/api/ruleCatalog.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A rule moves with Alt and the arrows, and the focus stays on it
+              - A stored rule keeps its subcategory, person, tags, and conditions after an edit of its name
+              - axe finds nothing at 1280 and 320 px, light and dark, in both languages
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
