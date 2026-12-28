@@ -126,20 +126,15 @@ function List({ tab, batch, queue, catalog, actions, writing, reading, offers, e
   const sayDecided = () => { toast({ text: t("review.already_decided") }); };
   const desk: Desk = { actions, queue, list, read, writing, reading, setChanged, setUnsaved, sayDecided };
   const marked: Marked = { changed, unsaved: unsaved && writing.failure !== null };
-  if (list.cards.length === 0 && list.pages.end) {
-    return <Nothing batch={batch} tab={tab} queue={queue} onNavigate={onNavigate} />;
-  }
+  const empty = list.cards.length === 0 && list.pages.end ? <Nothing batch={batch} tab={tab} queue={queue} onNavigate={onNavigate} /> : null;
   const back = (ids: readonly string[]) => {
-    restore(actions, queue, writing, ids, () => {
-      setEntries((current) => current.filter((entry) => !entry.aside.some((id) => ids.includes(id))));
-      toast({ text: t("review.restored") });
-    });
+    restore(actions, queue, writing, ids, (moved) => { setEntries((current) => withoutRows(current, moved)); }, () => { toast({ text: t("review.restored") }); });
   };
   if (tab === "aside") {
     return (
       <>
         <Alert testId={NOTICE} failure={writing.failure} />
-        <AsideTable caption={t("review.tab_aside")} cards={list.cards} busy={writing.busy} onRestore={back} />
+        {empty ?? <AsideTable caption={t("review.tab_aside")} list={list} busy={writing.busy} onRestore={back} />}
       </>
     );
   }
@@ -174,6 +169,18 @@ function List({ tab, batch, queue, catalog, actions, writing, reading, offers, e
       back(last.aside);
     }
   };
+  const decided = <Decided entries={entries} onRestore={(entry) => { back(entry.aside); }} onNavigate={onNavigate} />;
+  const offer = <RuleOffer offers={offers} actions={actions} catalog={catalog} onSaved={onRule} onNavigate={onNavigate} />;
+  if (empty !== null) {
+    return (
+      <>
+        <Alert testId={NOTICE} failure={writing.failure} />
+        {empty}
+        {offer}
+        {decided}
+      </>
+    );
+  }
   return (
     <Pending
       tab={tab}
@@ -181,15 +188,23 @@ function List({ tab, batch, queue, catalog, actions, writing, reading, offers, e
       desk={desk}
       catalog={catalog}
       marked={marked}
-      decided={<Decided entries={entries} onRestore={(entry) => { back(entry.aside); }} onNavigate={onNavigate} />}
+      decided={decided}
       onPutAside={onPutAside}
       onConfirmed={onConfirmed}
       onRegistered={onRegistered}
-      below={<RuleOffer offers={offers} actions={actions} catalog={catalog} onSaved={onRule} onNavigate={onNavigate} />}
+      below={offer}
       onUndo={onUndo}
       onNavigate={onNavigate}
     />
   );
+}
+
+/** The entries once these rows are back. One that has nothing left to restore leaves the list. */
+function withoutRows(entries: readonly Entry[], moved: readonly string[]): readonly Entry[] {
+  return entries.flatMap((entry) => {
+    const aside = entry.aside.filter((id) => !moved.includes(id));
+    return aside.length === 0 && entry.aside.length > 0 ? [] : [{ ...entry, aside }];
+  });
 }
 
 /** Move the focus to a tab, after the dialog gave it back to its button. */

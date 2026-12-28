@@ -178,28 +178,42 @@ export function putAside(desk: Desk, card: ReviewCard, reason: "duplicate" | "no
   );
 }
 
-/** Return rows that were put aside, one request each. */
+/**
+ * Return rows that were put aside, one request each. The rows that came back
+ * leave the list also when another one fails, so a second try asks for the rest
+ * only. A conflict means that the row is not aside any more.
+ */
 export function restore(
   actions: ReviewActions,
   queue: Queue,
   writing: Action,
   ids: readonly string[],
+  back: (ids: readonly string[]) => void,
   after: () => void,
 ): void {
+  const moved: string[] = [];
+  const settle = () => {
+    if (moved.length > 0) {
+      queue.moved(moved, "pending");
+      back(moved);
+    }
+  };
   writing.run(
     async () => {
       for (const id of ids) {
         const answer = await actions.reopen(id);
-        if (isFailure(answer)) {
+        if (isFailure(answer) && answer.code !== "conflict") {
           return answer;
         }
+        moved.push(id);
       }
       return { ok: true as const };
     },
     () => {
-      queue.moved(ids, "pending");
+      settle();
       after();
     },
+    settle,
   );
 }
 

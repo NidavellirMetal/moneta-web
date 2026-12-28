@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 
 import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
 import { firstFailure, type Failure } from "../../api/outcome.ts";
@@ -6,6 +6,9 @@ import { listed, NEW_VISIT, reduceVisit, type Listed, type Tab, type VisitEvent 
 import type { ReviewCard } from "../../domain/review.ts";
 import { useLoad } from "../remote.ts";
 import { usePages, type Pages } from "../usePages.ts";
+
+/** Under this many lines, the next page is read before the person runs out. */
+const FEW = 20;
 
 /** One list: its rows with this visit applied, and its paging. */
 export interface QueueList extends Listed {
@@ -72,4 +75,15 @@ export function useQueue(actions: ReviewActions, batch: string): Queue {
       aside.reload();
     },
   };
+}
+
+/** Read the next page while `shown` lines are left, also when this visit used up all that were loaded. */
+export function useReadAhead(list: QueueList, shown: number): void {
+  const { end, moreBusy, moreFailure, more } = list.pages;
+  const short = shown < FEW && !end && !moreBusy && moreFailure === null;
+  useEffect(() => {
+    if (short) {
+      more();
+    }
+  }, [short, more]);
 }
