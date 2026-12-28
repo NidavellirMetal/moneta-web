@@ -1,18 +1,30 @@
 {
   "cash": {
     "withdrawals": "Withdrawals",
-    "recorded": "Recorded",
-    "unexplained": "Unexplained",
-    "lines": "Lines",
+    "recorded": "Registered",
+    "unexplained": "To explain",
+    "lines": "Cash transactions",
     "account": "Account",
     "date": "Date",
     "description": "Description",
     "amount": "Amount",
     "scope": "Scope",
     "category": "Category",
-    "save": "Save",
+    "save": "Register",
     "again_title": "Register it again?",
     "again_text": "This account has an equal transaction: the same day, the same text, and the same amount.",
-    "again": "Register it again"
+    "again": "Register it again",
+    "what": "the cash",
+    "span": "Period",
+    "new": "New cash expense",
+    "choose": "Choose",
+    "saved": "Expense registered.",
+    "no_account": "There is no cash account yet.",
+    "by_month": "Withdrawn and registered",
+    "none": "No withdrawals and no cash expenses in this period.",
+    "even": "All explained",
+    "missing": "{{amount}} missing",
+    "over": "Over by {{amount}}",
+    "month": "Month"
   }
 }

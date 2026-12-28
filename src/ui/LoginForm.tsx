@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Failure } from "../api/outcome.ts";
 import { preventThen, reportValue } from "../app/actions.ts";
 import type { Locale } from "../domain/format.ts";
 import { Button } from "./kit/Button.tsx";
-import { Field, focusFirstInvalid } from "./kit/Field.tsx";
+import { Field } from "./kit/Field.tsx";
 import { Alert } from "./Remote.tsx";
 import { useDocumentTitle } from "./useDocumentTitle.ts";
+import { useMissing } from "./useMissing.ts";
 import { LocaleChoice } from "./UserMenu.tsx";
 
 const LOGIN_ERROR = "login-error";
@@ -82,21 +83,4 @@ export function LoginForm({
       <LocaleChoice testId={LOCALE} onLocale={onLocale} />
     </main>
   );
-}
-
-/** Count the refused tries, and put the focus on the first empty field after each one. */
-function useMissing(form: RefObject<HTMLFormElement | null>) {
-  const [tried, setTried] = useState(0);
-  useEffect(() => {
-    if (tried > 0 && form.current !== null) {
-      focusFirstInvalid(form.current);
-    }
-  }, [tried, form]);
-  const refuse = (empty: boolean) => {
-    if (empty) {
-      setTried((count) => count + 1);
-    }
-    return empty;
-  };
-  return { tried, refuse };
 }

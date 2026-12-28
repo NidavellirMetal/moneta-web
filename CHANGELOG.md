@@ -64,9 +64,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The profiles have a tab of their own, to change or delete them.
 - The import history shows the account and the state of each file, continues an open one, and says what a revert deletes. Lines that were changed after they were registered need a second yes.
 - A file that was imported before leads to the earlier import.
+- Cash starts with the form of a new expense. It names each empty field, takes the only cash account by itself, and is ready for the next expense after a save. The page shows one month or one year, and says for each month how much has no explanation.
+- Cashback has a chart of the received and the estimated amount, says for each statement how it differs from the rate, and offers the programmes of the household by name.
 
 ### Fixed
 
+- Cashback opens the first programme of the household. It asked for one fixed programme, and a household without it read an error.
+- Cash no longer fills in the scope of the last expense, which registered a personal expense as joint without a question.
+- A change of the period on Cash keeps the expense that is half typed.
 - A page that is opened or reloaded with a session uses the language saved for the person, and not the one of the browser.
 - Signing in and changing the language keep the title of the page.
 - The checkboxes and pickers of the rules pages have a name.

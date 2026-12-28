@@ -1114,6 +1114,19 @@
     max-width: 16rem;
   }
 
+  /* A label with an error under it stays level with the other labels. */
+  .cash-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    align-items: start;
+    gap: var(--space-3);
+  }
+
+  .cash-form > .actions,
+  .cash-form > [role="alert"] {
+    grid-column: 1 / -1;
+  }
+
   .chips {
     display: flex;
     flex-wrap: wrap;

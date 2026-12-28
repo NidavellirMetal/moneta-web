@@ -11,6 +11,8 @@
     "share": "Parte conjunta",
     "expenses": "Despesas",
     "difference": "Diferença",
-    "none": "Nada neste período."
+    "none": "Nada neste período.",
+    "pending_one": "{{count}} movimento por confirmar neste período ({{amount}}). Os totais podem mudar.",
+    "pending_other": "{{count}} movimentos por confirmar neste período ({{amount}}). Os totais podem mudar."
   }
 }

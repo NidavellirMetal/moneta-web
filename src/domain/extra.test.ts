@@ -8,20 +8,18 @@ import {
   cashHref,
   cashSpend,
   isoDate,
+  programShown,
   readAnnual,
   readCards,
   readCash,
   readCashback,
   readCashCatalog,
+  readPrograms,
   readTags,
   readTrend,
-  rememberedScope,
-  rememberScope,
   reportTab,
   reportsHref,
-  shiftCashbackYear,
   trendQuery,
-  CASH_SCOPE_KEY,
 } from "./extra.ts";
 
 const pending = { count: 1, total_minor: -50 };
@@ -41,12 +39,10 @@ void test("trend and cashback queries fall back when the address is incomplete",
   assert.equal(trend.key, "LOJA CASA");
   assert.equal(trendQuery("/reports/trends?dimension=nope", now).dimension, "category");
   const cashback = cashbackQuery("/cashback", now);
-  assert.deepEqual(cashback, { year: 2099, program: "cetelem", inactive: false });
-  assert.equal(cashbackQuery("/cashback?year=1990&program=Outro&inactive=1", now).year, 2000);
+  assert.deepEqual(cashback, { year: 2099, program: "" });
+  assert.deepEqual(cashbackQuery("/cashback?year=1990&program=Outro", now), { year: 2000, program: "Outro" });
   assert.equal(cashbackQuery("/cashback?year=2200", now).year, 2100);
   assert.equal(cashbackQuery("/cashback?year=nope", new Date(1990, 0, 1)).year, 2000);
-  assert.equal(shiftCashbackYear(2000, -1), 2000);
-  assert.equal(shiftCashbackYear(2100, 1), 2100);
 });
 
 void test("report links keep the span only where the engine uses it", () => {
@@ -57,7 +53,7 @@ void test("report links keep the span only where the engine uses it", () => {
     "/reports/trends?from=2099-01-01&to=2099-12-31&dimension=category&key=varias",
   );
   assert.equal(reportsHref("tags", span, "category", ""), "/reports/tags?from=2099-01-01&to=2099-12-31");
-  assert.equal(cashbackHref(2099, "cetelem", true), "/cashback?year=2099&program=cetelem&inactive=1");
+  assert.equal(cashbackHref("2099", "a b"), "/cashback?year=2099&program=a+b");
   assert.equal(cashHref(span), "/cash?from=2099-01-01&to=2099-12-31");
 });
 
@@ -94,16 +90,19 @@ void test("a cash line is a spend on a cash account", () => {
   assert.equal(isoDate(new Date(2099, 3, 2)), "2099-04-02");
 });
 
-void test("the last cash scope is remembered", () => {
-  const stored = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value); },
-  };
-  assert.equal(rememberedScope(storage), "");
-  rememberScope(storage, "conjunta");
-  assert.equal(stored.get(CASH_SCOPE_KEY), "conjunta");
-  assert.equal(rememberedScope(storage), "conjunta");
+void test("the programmes in use come first, and an unknown one opens the first", () => {
+  const programs = readPrograms({ items: [
+    { code: "old", name: "Antigo", active: false },
+    { code: "b", name: "Beta", active: true },
+    { code: "a", name: "Alfa", active: true },
+    { code: 1 },
+  ] });
+  assert.ok(programs !== null);
+  assert.deepEqual(programs.map((item) => item.code), ["a", "b", "old"]);
+  assert.equal(programShown(programs, "old")?.active, false);
+  assert.equal(programShown(programs, "nope")?.code, "a");
+  assert.equal(programShown([], ""), null);
+  assert.equal(readPrograms({}), null);
 });
 
 void test("annual history drops a broken year", () => {
