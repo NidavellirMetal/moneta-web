@@ -27,7 +27,7 @@ export function settingsActions(api: Client<paths>): SettingsActions {
     saveIncomes: async (incomes) => failureOf(await outcome(api.PUT("/api/v1/settings/reference-income", { body: { items: incomes.map(incomeBody) } }))),
     exportCsv: async (query) => {
       const sent = await outcome(api.GET("/api/v1/exports/transactions.csv", { params: { query }, parseAs: "blob" }));
-      return isFailure(sent) ? sent : { file: sent.data ?? new Blob([]) };
+      return isFailure(sent) ? sent : { file: fileOf(sent.data) };
     },
     classifier: () => loadClassifier(api),
     retrain: async () => {
@@ -39,6 +39,11 @@ export function settingsActions(api: Client<paths>): SettingsActions {
       return isFailure(sent) ? sent : { state: jobState(sent.data.status) };
     },
   };
+}
+
+/** An answer without a body has no data, whatever its type says. */
+function fileOf(data: unknown): Blob {
+  return data instanceof Blob ? data : new Blob([]);
 }
 
 async function loadClassifier(api: Client<paths>): Promise<{ readonly active: Classifier | null } | Failure> {

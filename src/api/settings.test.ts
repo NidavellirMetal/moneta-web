@@ -38,6 +38,9 @@ void test("the export keeps every byte, and a refusal stays one", async () => {
   const sent = await csv.exportCsv(query);
   assert.ok("file" in sent);
   assert.deepEqual(new Uint8Array(await sent.file.arrayBuffer()), bytes);
+  const nothing = await settingsActions(fakeApi(() => answer(200))).exportCsv(query);
+  assert.ok("file" in nothing);
+  assert.equal(nothing.file.size, 0);
   assert.equal(codeOf(await engine({}).exportCsv(query)), "not_found");
 });
 
