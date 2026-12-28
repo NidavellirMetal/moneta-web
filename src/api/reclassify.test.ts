@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { applyRun, loadRun, previewRun, revertRun } from "./reclassify.ts";
+import { applyRun, loadRun, previewRun, revertRun, runActions } from "./reclassify.ts";
 import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
 function client(status: number, data: unknown, seen: Seen[]) {
@@ -61,7 +61,8 @@ void test("a run page reads the lines and undo reads both counts", async () => {
   const page = await loadRun(api, "r1");
   assert.ok(!("code" in page));
   assert.equal(page.rows.length >= 1, true);
-  assert.equal(page.accounts[0]?.name, "Caixa teste");
+  assert.equal(page.catalog.accounts[0]?.name, "Caixa teste");
+  assert.equal(page.complete, true);
   const missing = await loadRun(client(404, { code: "not_found" }, []), "r1");
   assert.equal(codeOf(missing), "not_found");
   const undone = await revertRun(client(200, { reverted: 1, skipped_modified: 2 }, []), "r1");
@@ -85,12 +86,36 @@ void test("a refused catalog or item page is returned as a problem", async () =>
   assert.equal(codeOf(await loadRun(scopes, "r1")), "not_found");
   const items = routed((path) => path.includes("items") ? [400, { code: "invalid_cursor" }] : [200, run]);
   assert.equal(codeOf(await loadRun(items, "r1")), "invalid_cursor");
-  const accounts = routed((path) => [200, path.includes("accounts") ? { items: [{ id: "" }, { id: "a1" }] } : run]);
-  const named = await loadRun(accounts, "r1");
-  assert.ok(!("code" in named));
-  assert.equal(named.accounts[0]?.name, "a1");
-  const blank = routed((path) => [200, path.includes("accounts") ? null : run]);
-  const emptyAccounts = await loadRun(blank, "r1");
-  assert.ok(!("code" in emptyAccounts));
-  assert.equal(emptyAccounts.accounts.length, 0);
+});
+
+void test("a preview of one rule names it, and a missing name does not close the page", async () => {
+  const seen: Seen[] = [];
+  await previewRun(client(201, run, seen), { from: "2099-01-01", to: "2099-03-31", accountId: "", includeManual: false }, "x1");
+  assert.deepEqual([(seen[0]?.body as { kind: string }).kind, (seen[0]?.body as { rule_id: string }).rule_id], ["rule", "x1"]);
+  const page = (rule: readonly [number, unknown]) => loadRun(routed((path) => {
+    if (path.endsWith("/rules/x1")) {
+      return rule;
+    }
+    return [200, path.endsWith("/reclassify-runs/r1") ? { ...run, rule_id: "x1" } : { items: [], next_cursor: null }];
+  }), "r1");
+  const named = await page([200, { id: "x1", name: "Renda" }]);
+  assert.equal("ruleName" in named ? named.ruleName : "", "Renda");
+  const gone = await page([404, { code: "not_found" }]);
+  assert.equal("ruleName" in gone ? gone.ruleName : "", null);
+});
+
+void test("the list of runs says when it is not complete", async () => {
+  let page = 0;
+  const actions = runActions(fakeApi(() => {
+    page += 1;
+    return answer(200, { items: [{ ...run, id: `r${String(page)}` }], next_cursor: `c${String(page)}` });
+  }));
+  const list = await actions.list();
+  assert.ok("items" in list);
+  assert.deepEqual([list.items.length, list.complete], [5, false]);
+  const whole = await runActions(client(200, { items: [run], next_cursor: null }, [])).list();
+  assert.equal("complete" in whole ? whole.complete : false, true);
+  assert.equal(codeOf(await runActions(client(503, { code: "database_unavailable" }, [])).list()), "database_unavailable");
+  const state = await runActions(client(200, run, [])).state("r1");
+  assert.equal("status" in state ? state.status : "", "previewed");
 });

@@ -72,6 +72,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reports has four tabs. The annual history has a chart by category and a table, and each year opens its transactions. A trend is chosen by name and can lay three years on top of each other. Tags and beneficiaries list what was spent on each in a year.
 - Card statements lists the statements of a year for each card and says what is still open: the debit, its amount, lines that wait, or lines that are missing. A statement shows what it prints, the bank debit, and its lines.
 - The bank debit of a statement can be chosen, changed, and removed.
+- Rules says in one sentence when each rule applies and what it does, with the uses of 30 days and in total. The search, the group, the state, the origin, and the problem are in the address. On a phone each rule is a block.
+- Each rule has a menu to edit, duplicate, apply to transactions, move, and archive, and a switch. Alt with the up or down arrow moves a rule, and the focus stays on it.
+- An archived rule can be found by its state and put back.
+- The parts of Rules are tabs. The new part Runs lists the times the rules were applied to registered lines.
+- The diagnostics say what to do about each problem, name the rule that decides first, and follow "Run now" until the check ends.
+- A rule can be applied to a period from its menu. The page of the run shows each change with names, and asks for the count when lines labelled by hand are part of it.
+- The editor shows the rule as a sentence while it is written, says what is missing, writes amounts in euros, and tries the rule on the registered lines or on an invented one.
+- The history of a rule says who changed what, with each version as a sentence.
+- A merchant pattern can be changed and removed. The form explains a value it cannot take.
+- An import of rules names each rule, template, and pattern, and what happens to it, before it is applied.
 - Accounts and members is a new page. It adds and closes accounts, says which one has no default scope and refuses imports, keeps the members, and sets what each adult pays of the joint scope and from which day.
 - Categories shows each category with its subcategories and its chart colour, and edits one at a time in a form that makes the code from the name. A merge says how many transactions move, and an archive names the rules it turns off.
 - "See transactions" of an import opens exactly the lines it registered. The filter can be taken away like the others.
@@ -119,6 +129,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Group members that are already decided stay out of the review queue.
 - Changing the name-conflict choice on `/rules/exchange` previews the chosen file again.
 - The form for a new preview, after a stale one, lists the accounts.
+- Saving a rule in the editor keeps its subcategory and its person. Both were lost.
+- A change in a nested condition no longer reaches another condition, and the last condition of an inner group can be removed.
+- A rule whose conditions the editor cannot show keeps them, and its name, group, and action can still be changed.
+- The test of a stored rule no longer reports that the rule itself decides first.
+- A postponed suggestion is no longer listed as open.
+- A run that failed says so, and can be applied again or undone. The page of a run stops asking the server when the run ends.
+- A run shows a change of subcategory, tag, or person, and says why a list that is not complete cannot be applied.
+- A new preview of one rule stays with that rule. It ran all the rules.
+- The import of rules cannot be applied twice.
+- The history explains why an old version cannot come back when another rule has its name or its place.
+- A preview without a change says that there is nothing to apply.
+- The open tab of a page can be read in high contrast mode. Its text had the colour of its background.
+- The count on a tab is read as a number. A screen reader said that the lines were waiting to be confirmed.
 
 ### Changed
 

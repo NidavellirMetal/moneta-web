@@ -197,22 +197,17 @@ void test("taxonomy and settings render under the shell", async () => {
     createElement(App, { instance, api, user, path: "/rules", theme: "light" }),
     "pt-PT",
   );
-  await act(async () => {
-    await Promise.resolve();
-  });
+  await many();
   assert.equal(textByTestId(rules.host, "page-title"), instance.t("nav.rules"));
-  assert.equal(textByTestId(rules.host, "rule-empty"), instance.t("rule.empty"));
+  assert.ok(textByTestId(rules.host, "rules-empty").includes(instance.t("rule.empty")));
   rules.unmount();
   const editor = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/rules/new", theme: "light" }),
     "pt-PT",
   );
-  await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
-  });
+  await many();
   assert.equal(textByTestId(editor.host, "page-title"), instance.t("nav.rules"));
-  assert.equal(textByTestId(editor.host, "editor-summary").includes(instance.t("rule.field_description")), true);
+  assert.ok(textByTestId(editor.host, "editor-summary").includes(instance.t("rule.need_condition")));
   editor.unmount();
 });
 

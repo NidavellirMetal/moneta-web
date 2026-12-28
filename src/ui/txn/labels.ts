@@ -53,3 +53,8 @@ export function categoryNames(row: TxnRow, catalog: TxnCatalog, locale: Locale):
 export function personName(catalog: TxnCatalog, id: string): string | null {
   return catalog.users?.find((user) => user.id === id)?.name ?? null;
 }
+
+/** The member of the household by name, or the id for one that is not in the list. Null without a person. */
+export function memberName(catalog: TxnCatalog, id: string | null): string | null {
+  return catalog.members?.find((member) => member.id === id)?.name ?? id;
+}

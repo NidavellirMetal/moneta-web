@@ -1,44 +1,37 @@
 import type { Client } from "openapi-fetch";
 
-import { dataOf, firstFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { outcome, parsed, type Failure } from "./outcome.ts";
+import { nameActions, type NameActions } from "./ruleCatalog.ts";
 import type { components, paths } from "../generated/schema.ts";
 
 type TestBody = components["schemas"]["TestBody"];
-
-export interface Choice {
-  readonly id: string;
-  readonly label: string;
-}
-
-export interface EditorCatalog {
-  readonly categories: readonly Choice[];
-  readonly scopes: readonly Choice[];
-  readonly tags: readonly Choice[];
-  readonly templates: readonly Choice[];
-  readonly accounts: readonly Choice[];
-  readonly groups: readonly Choice[];
-}
 
 export interface SavedRule {
   readonly id: string;
   readonly version: number;
 }
 
+/** One registered line that the draft matches. */
 interface TestSample {
   readonly id: string;
   readonly description: string;
   readonly amountMinor: number;
+  /** A person chose the labels, so the draft leaves the line as it is. */
   readonly manual: boolean;
-  readonly scopeChange: boolean;
   readonly linked: boolean;
+  /** The rule that decides before the draft, by name. */
+  readonly shadowedBy: string | null;
 }
 
 export interface TestReport {
   readonly matched: number;
   readonly changes: number;
   readonly pending: number;
+  /** The period has more lines than the test reads. */
+  readonly truncated: boolean;
   readonly sample: readonly TestSample[];
-  readonly adHocMatched: boolean | null;
+  /** What the draft does with one invented line: nothing, a match that another rule decides, or it decides. */
+  readonly tried: "no" | "matched" | "decided" | null;
 }
 
 export interface RuleSave {
@@ -56,8 +49,7 @@ export interface RuleSave {
 }
 
 /** Reads and writes for the editor. None of these register a line. */
-export interface EditorActions {
-  readonly loadCatalog: () => Promise<EditorCatalog | Failure>;
+export interface EditorActions extends NameActions {
   readonly loadRule: (id: string) => Promise<{ readonly rule: unknown } | Failure>;
   readonly createRule: (body: RuleSave) => Promise<SavedRule | Failure>;
   readonly saveRule: (body: RuleSave) => Promise<SavedRule | Failure>;
@@ -68,34 +60,12 @@ export interface EditorActions {
 /** Engine calls for the rule editor. */
 export function editorActions(api: Client<paths>): EditorActions {
   return {
-    loadCatalog: () => loadCatalog(api),
+    ...nameActions(api),
     loadRule: (id) => loadRule(api, id),
     createRule: (body) => createRule(api, body),
     saveRule: (body) => saveRule(api, body),
     validateRule: (match, action) => validateRule(api, match, action),
     testRule: (body) => testRule(api, body),
-  };
-}
-
-/** Categories, scopes, tags, templates, and accounts for the form. */
-export async function loadCatalog(api: Client<paths>): Promise<EditorCatalog | Failure> {
-  const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
-  const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
-  const tags = await outcome(api.GET("/api/v1/tags", { params: { query: { limit: 200 } } }));
-  const templates = await outcome(api.GET("/api/v1/split-templates", { params: { query: { limit: 200 } } }));
-  const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
-  const groups = await outcome(api.GET("/api/v1/rule-groups", { params: { query: { limit: 200 } } }));
-  const failed = firstFailure(categories, scopes, tags, templates, accounts, groups);
-  if (failed !== null) {
-    return failed;
-  }
-  return {
-    categories: readChoices(dataOf(categories), "code"),
-    scopes: readChoices(dataOf(scopes), "code"),
-    tags: readChoices(dataOf(tags), "name"),
-    templates: readChoices(dataOf(templates), "id"),
-    accounts: readChoices(dataOf(accounts), "id"),
-    groups: readChoices(dataOf(groups), "id"),
   };
 }
 
@@ -116,7 +86,8 @@ export async function saveRule(api: Client<paths>, body: RuleSave): Promise<Save
     params: { path: { rule_id: body.ruleId ?? "" }, header: { "if-match": String(body.version ?? "") } },
     body: {
       name: body.name,
-      description: body.description === "" ? null : body.description,
+      // Null means that the description did not change, so an empty text takes it away.
+      description: body.description,
       group_id: body.groupId === "" ? null : body.groupId,
       clear_group: body.groupId === "",
       match: body.match,
@@ -146,23 +117,6 @@ export async function testRule(api: Client<paths>, body: TestBody): Promise<Test
   return parsed(await outcome(api.POST("/api/v1/rules:test", { body })), readReport);
 }
 
-/** Choice rows. A missing page is an empty list. */
-export function readChoices(value: unknown, key: "code" | "name" | "id"): readonly Choice[] {
-  const body = record(value);
-  if (body === null || !Array.isArray(body.items)) {
-    return [];
-  }
-  const found: Choice[] = [];
-  for (const item of body.items) {
-    const row = record(item);
-    const choice = row === null ? null : choiceOf(row, key);
-    if (choice !== null) {
-      found.push(choice);
-    }
-  }
-  return found;
-}
-
 /** Counts and the sample. An ad-hoc body is the trace instead. */
 export function readReport(value: unknown): TestReport | null {
   const body = record(value);
@@ -171,7 +125,7 @@ export function readReport(value: unknown): TestReport | null {
   }
   const adHoc = record(body.ad_hoc);
   if (adHoc !== null) {
-    return { matched: 0, changes: 0, pending: 0, sample: [], adHocMatched: adHoc.matched === true };
+    return { matched: 0, changes: 0, pending: 0, truncated: false, sample: [], tried: triedOf(adHoc) };
   }
   const matched = whole(body.matched_count);
   const changes = whole(body.changes_count);
@@ -179,7 +133,14 @@ export function readReport(value: unknown): TestReport | null {
   if (matched === null || changes === null || pending === null || !Array.isArray(body.sample)) {
     return null;
   }
-  return { matched, changes, pending, sample: body.sample.flatMap(readSample), adHocMatched: null };
+  return { matched, changes, pending, truncated: body.truncated === true, sample: body.sample.flatMap(readSample), tried: null };
+}
+
+function triedOf(adHoc: Record<string, unknown>): "no" | "matched" | "decided" {
+  if (adHoc.matched !== true) {
+    return "no";
+  }
+  return adHoc.decided === true ? "decided" : "matched";
 }
 
 function readSaved(value: unknown): SavedRule | null {
@@ -205,26 +166,9 @@ function readSample(value: unknown): TestSample[] {
     description: body.description_norm,
     amountMinor: amount,
     manual: body.manual === true,
-    scopeChange: body.scope_change === true,
     linked: body.linked === true,
+    shadowedBy: text(record(body.shadowed_by)?.name) || null,
   }];
-}
-
-function choiceOf(row: Record<string, unknown>, key: "code" | "name" | "id"): Choice | null {
-  const id = text(row[key]);
-  if (id === "") {
-    return null;
-  }
-  const label = key === "id" ? text(row.name) : labelOf(row);
-  return { id, label: label === "" ? id : label };
-}
-
-function labelOf(row: Record<string, unknown>): string {
-  const label = record(row.label);
-  if (label !== null && typeof label["pt-PT"] === "string") {
-    return label["pt-PT"];
-  }
-  return text(row.name);
 }
 
 function createBody(body: RuleSave): {

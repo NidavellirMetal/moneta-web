@@ -14,15 +14,15 @@ interface JobReader {
   readonly job: (id: string) => Promise<{ readonly state: JobState } | Failure>;
 }
 
-/** Follow one job of the engine at a time. `onDone` runs once, when it is done. */
-export function useJob(actions: JobReader, onDone: () => void): {
+/** Follow one job of the engine at a time, or begin with `first`. `onDone` runs once, when it is done. */
+export function useJob(actions: JobReader, onDone: () => void, first: string | null = null): {
   readonly phase: JobPhase;
   readonly follow: (id: string) => void;
   /** Ask for another minute. */
   readonly again: () => void;
 } {
-  const [job, setJob] = useState<{ readonly id: string } | null>(null);
-  const [phase, setPhase] = useState<JobPhase>("idle");
+  const [job, setJob] = useState<{ readonly id: string } | null>(first === null ? null : { id: first });
+  const [phase, setPhase] = useState<JobPhase>(first === null ? "idle" : "waiting");
   const latest = useRef(onDone);
   useLayoutEffect(() => {
     latest.current = onDone;

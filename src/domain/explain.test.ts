@@ -46,9 +46,9 @@ void test("a missing trace and a quiet rule stay empty", () => {
   assert.deepEqual([open?.step, open?.today], ["none", { scopeCode: null, categoryCode: "varias" }]);
   assert.equal(percentOf("1"), 100);
   assert.equal(percentOf("nope"), null);
-  assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r1", code: "high_override" }]), true);
+  assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r1", code: "high_override", refs: [], rulesetVersion: 1 }]), true);
   assert.equal(ruleWasOverridden(null, []), false);
-  assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r9", code: "broad_match" }]), false);
+  assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r9", code: "broad_match", refs: [], rulesetVersion: 1 }]), false);
 });
 
 void test("a share that is not a decimal has no percent", () => {

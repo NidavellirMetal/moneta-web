@@ -9,6 +9,7 @@ import { ledgerActions } from "../api/ledger.ts";
 import { runActions } from "../api/reclassify.ts";
 import { reportActions } from "../api/reports.ts";
 import { reviewActions } from "../api/review.ts";
+import { nameActions } from "../api/ruleCatalog.ts";
 import { editorActions } from "../api/ruleEditor.ts";
 import { rulesActions } from "../api/rules.ts";
 import { settingsActions } from "../api/settings.ts";
@@ -29,7 +30,7 @@ export function pageActions(api: Client<paths>) {
     reports: reportActions(api),
     statements: statementActions(api),
     reviewing: reviewActions(api),
-    rules: rulesActions(api),
+    rules: { ...rulesActions(api), ...nameActions(api) },
     editor: editorActions(api),
     runs: runActions(api),
     bench: benchActions(api),

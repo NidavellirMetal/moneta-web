@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { PendingCount } from "./Badge.tsx";
 import { Button } from "./Button.tsx";
 import { openLink } from "./links.ts";
 import type { Choice, Tab } from "./look.ts";
@@ -42,8 +41,9 @@ export function Tabs({
 
 const PAGE = "page";
 
+/** Only the number, as the name of the part says what it counts. */
 function TabCount({ count }: { readonly count: number | undefined }) {
-  return count === undefined || count === 0 ? null : <PendingCount count={count} />;
+  return count === undefined || count === 0 ? null : <>{" "}<span className="badge badge-count">{count}</span></>;
 }
 
 function TabMenu({ label, items, current, testId, onNavigate }: {

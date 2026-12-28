@@ -1,6 +1,7 @@
 import type { Client } from "openapi-fetch";
 
 import { failureOf, outcome, parsed, type Failure } from "./outcome.ts";
+import { jobState, type JobState } from "../domain/job.ts";
 import {
   readAlias,
   readAliases,
@@ -27,9 +28,12 @@ export interface BenchActions {
   readonly accept: (id: string) => Promise<{ readonly draft: unknown } | Failure>;
   readonly dismiss: (id: string, snooze: boolean) => Promise<{ readonly status: string } | Failure>;
   readonly findings: () => Promise<{ readonly items: readonly Finding[]; readonly complete: boolean } | Failure>;
+  /** Whether a job of the engine still runs. A refused attempt is tried again, so only `dead` is a failure. */
+  readonly job: (id: string) => Promise<{ readonly state: JobState } | Failure>;
   readonly lint: () => Promise<{ readonly jobId: string } | Failure>;
   readonly aliases: () => Promise<{ readonly items: readonly Alias[]; readonly complete: boolean } | Failure>;
-  readonly createAlias: (body: AliasDraft) => Promise<Alias | Failure>;
+  /** Without an id, a new alias. */
+  readonly saveAlias: (id: string | null, body: AliasDraft) => Promise<Alias | Failure>;
   readonly deleteAlias: (id: string) => Promise<{ readonly ok: true } | Failure>;
   readonly exportRules: () => Promise<RuleFile | Failure>;
   readonly importRules: (mode: "preview" | "apply", conflict: Conflict, document: RuleFile) => Promise<ImportPlan | Failure>;
@@ -46,9 +50,10 @@ export function benchActions(api: Client<paths>): BenchActions {
     accept: (id) => acceptSuggestion(api, id),
     dismiss: (id, snooze) => dismissSuggestion(api, id, snooze),
     findings: () => loadFindings(api),
+    job: (id) => loadJob(api, id),
     lint: () => lintNow(api),
     aliases: () => loadAliases(api),
-    createAlias: (body) => createAlias(api, body),
+    saveAlias: (id, body) => saveAlias(api, id, body),
     deleteAlias: (id) => deleteAlias(api, id),
     exportRules: () => exportRules(api),
     importRules: (mode, conflict, document) => importRules(api, mode, conflict, document),
@@ -109,12 +114,20 @@ async function dismissSuggestion(api: Client<paths>, id: string, snooze: boolean
   return parsed(sent, readStatus);
 }
 
+async function loadJob(api: Client<paths>, id: string): Promise<{ readonly state: JobState } | Failure> {
+  const sent = await outcome(api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: id } } }));
+  return sent.kind === "ok" ? { state: jobState(sent.data.status) } : sent;
+}
+
 async function lintNow(api: Client<paths>): Promise<{ readonly jobId: string } | Failure> {
   return parsed(await outcome(api.POST("/api/v1/rules:lint")), readJob);
 }
 
-async function createAlias(api: Client<paths>, body: AliasDraft): Promise<Alias | Failure> {
-  return parsed(await outcome(api.POST("/api/v1/merchant-aliases", { body })), readAlias);
+async function saveAlias(api: Client<paths>, id: string | null, body: AliasDraft): Promise<Alias | Failure> {
+  const sent = id === null
+    ? await outcome(api.POST("/api/v1/merchant-aliases", { body }))
+    : await outcome(api.PATCH("/api/v1/merchant-aliases/{alias_id}", { params: { path: { alias_id: id } }, body }));
+  return parsed(sent, readAlias);
 }
 
 async function deleteAlias(api: Client<paths>, id: string): Promise<{ readonly ok: true } | Failure> {

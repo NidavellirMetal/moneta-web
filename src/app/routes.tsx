@@ -6,21 +6,20 @@ import { AccountsScreen } from "../ui/accounts/AccountsScreen.tsx";
 import { CashbackScreen } from "../ui/CashbackScreen.tsx";
 import { CashScreen } from "../ui/CashScreen.tsx";
 import { DashboardScreen } from "../ui/DashboardScreen.tsx";
-import { HistoryScreen } from "../ui/HistoryScreen.tsx";
 import { ImportScreen } from "../ui/import/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/reports/ReportsScreen.tsx";
 import { ReviewScreen } from "../ui/review/ReviewScreen.tsx";
-import { RuleEditor } from "../ui/RuleEditor.tsx";
-import { RulesScreen } from "../ui/RulesScreen.tsx";
-import { RunScreen } from "../ui/RunScreen.tsx";
+import { Editor } from "../ui/rules/Editor.tsx";
+import { History } from "../ui/rules/History.tsx";
+import { RulesScreen } from "../ui/rules/RulesScreen.tsx";
+import { RunScreen } from "../ui/rules/RunScreen.tsx";
 import { StatementsScreen } from "../ui/statements/StatementsScreen.tsx";
 import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx";
 import { TaxonomyScreen } from "../ui/taxonomy/TaxonomyScreen.tsx";
 import { TemplatesScreen } from "../ui/TemplatesScreen.tsx";
 import { TxnScreen } from "../ui/txn/TxnScreen.tsx";
-import { Workbench } from "../ui/Workbench.tsx";
 import { replace } from "./location.ts";
 import type { PageActions } from "./pageActions.ts";
 import { expireSession } from "./session.ts";
@@ -58,6 +57,7 @@ export type TitleKey =
   | "rule.new"
   | "bench.suggestions"
   | "bench.diagnostics"
+  | "bench.runs"
   | "bench.merchants"
   | "bench.exchange"
   | "bench.history";
@@ -142,15 +142,11 @@ const STATEMENTS: Shared = {
 const RULES: Shared = {
   group: "setup",
   labelKey: "nav.rules",
-  render: (page) => <RulesScreen path={page.path} actions={page.actions.rules} onNavigate={page.onNavigate} />,
+  render: (page) => <RulesScreen path={page.path} actions={page.actions.rules} bench={page.actions.bench} runs={page.actions.runs} onNavigate={page.onNavigate} />,
 };
 const EDITOR: Shared = {
   ...RULES,
-  render: (page) => <RuleEditor path={page.path} actions={page.actions.editor} onNavigate={page.onNavigate} />,
-};
-const BENCH: Shared = {
-  ...RULES,
-  render: (page) => <Workbench path={page.path} actions={page.actions.bench} onNavigate={page.onNavigate} />,
+  render: (page) => <Editor path={page.path} actions={page.actions.editor} onNavigate={page.onNavigate} />,
 };
 const CATEGORIES: Shared = {
   group: "setup",
@@ -198,21 +194,22 @@ export const ROUTES: readonly Route[] = [
   { ...STATEMENTS, path: "/statements/:id", titleKey: "title.statement" },
   { ...RULES, path: "/rules", titleKey: "nav.rules", testId: "nav-rules" },
   { ...EDITOR, path: "/rules/new", titleKey: "rule.new" },
-  { ...BENCH, path: "/rules/suggestions", titleKey: "bench.suggestions" },
-  { ...BENCH, path: "/rules/diagnostics", titleKey: "bench.diagnostics" },
-  { ...BENCH, path: "/rules/merchants", titleKey: "bench.merchants" },
-  { ...BENCH, path: "/rules/exchange", titleKey: "bench.exchange" },
+  { ...RULES, path: "/rules/suggestions", titleKey: "bench.suggestions" },
+  { ...RULES, path: "/rules/diagnostics", titleKey: "bench.diagnostics" },
+  { ...RULES, path: "/rules/runs", titleKey: "bench.runs" },
+  { ...RULES, path: "/rules/merchants", titleKey: "bench.merchants" },
+  { ...RULES, path: "/rules/exchange", titleKey: "bench.exchange" },
   {
     ...RULES,
     path: "/rules/runs/:id",
     titleKey: "title.run",
-    render: (page) => <RunScreen path={page.path} actions={page.actions.runs} onNavigate={page.onNavigate} />,
+    render: (page) => <RunScreen path={page.path} actions={page.actions.runs} names={page.actions.rules} onNavigate={page.onNavigate} />,
   },
   {
     ...RULES,
     path: "/rules/:id/history",
     titleKey: "bench.history",
-    render: (page) => <HistoryScreen path={page.path} actions={page.actions.bench} onNavigate={page.onNavigate} />,
+    render: (page) => <History path={page.path} actions={page.actions.bench} names={page.actions.rules} onNavigate={page.onNavigate} />,
   },
   { ...EDITOR, path: "/rules/:id", titleKey: "title.rule" },
   { ...CATEGORIES, path: "/categories", titleKey: "nav.categories", testId: "nav-categories" },

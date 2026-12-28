@@ -3,7 +3,6 @@ import { test } from "node:test";
 
 import { ruleQuery } from "../domain/rules.ts";
 import {
-  archiveRule,
   bulkRules,
   createGroup,
   duplicateRule,
@@ -67,7 +66,7 @@ void test("a walk that never repeats is incomplete", async () => {
   assert.equal(calls, 100);
 });
 
-void test("reorder, bulk, groups, duplicate, and archive report a refusal", async () => {
+void test("reorder, bulk, groups, duplicate, and restore report a refusal", async () => {
   const seen: Seen[] = [];
   assert.equal(await reorderRules(client(200, { updated: 2 }, seen), 4, ["r1", "r2"]), null);
   assert.deepEqual(seen[0]?.body, { ruleset_version: 4, ordered_ids: ["r1", "r2"] });
@@ -84,27 +83,17 @@ void test("reorder, bulk, groups, duplicate, and archive report a refusal", asyn
   assert.equal(await setGroupEnabled(client(200, {}, []), "g1", false), null);
   assert.equal(await createGroup(client(201, {}, []), "Grupo teste"), null);
   assert.equal(await duplicateRule(client(201, {}, []), "r1"), null);
-  assert.equal(await archiveRule(client(200, {}, []), "r1"), null);
-  const refused = await archiveRule(client(409, { code: "conflict" }, []), "r1");
+  assert.equal(await rulesActions(client(200, {}, seen)).restore("r1"), null);
+  assert.equal(seen.at(-1)?.path, "/api/v1/rules/{rule_id}:restore");
+  const refused = await rulesActions(client(409, { code: "conflict" }, [])).restore("r1");
   assert.equal(refused?.code, "conflict");
 });
 
-void test("the bundle loads rules and groups", async () => {
-  const api = fakeApi((request) => answer(200, request.url.includes("group")
-    ? { items: [{ id: "g1", name: "Grupo teste", enabled: true, sort: 1 }] }
-    : { items: [rule], next_cursor: null }));
-  const wired = rulesActions(api);
-  const page = await wired.load("/rules");
-  assert.equal("rules" in page ? page.rules.items[0]?.name : "", "Regra teste");
-  const failed = await rulesActions(client(401, { code: "unauthenticated" }, [])).load("/rules");
-  assert.equal("code" in failed ? failed.code : "", "unauthenticated");
-  let calls = 0;
-  const groupsFail = fakeApi(() => {
-    calls += 1;
-    return calls === 1 ? answer(200, { items: [], next_cursor: null }) : answer(404, { code: "not_found" });
-  });
-  const refused = await rulesActions(groupsFail).load("/rules");
-  assert.equal("code" in refused ? refused.code : "", "not_found");
-  const denied = await loadGroups(client(401, { code: "unauthenticated" }, []));
+void test("the bundle sends the filters and reads the names that a rule uses", async () => {
+  const seen: Seen[] = [];
+  const page = await rulesActions(client(200, { items: [rule], next_cursor: null }, seen)).list(ruleQuery("/rules?state=off&lint=conflict"));
+  assert.equal("items" in page ? page.items[0]?.name : "", "Regra teste");
+  assert.deepEqual(seen[0]?.query, { limit: 200, enabled: false, lint_code: "conflict" });
+  const denied = await rulesActions(client(401, { code: "unauthenticated" }, [])).groups();
   assert.equal("code" in denied ? denied.code : "", "unauthenticated");
 });

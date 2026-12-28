@@ -14,7 +14,9 @@ export interface RuleRow {
   readonly overridden: number;
   readonly lint: readonly string[];
   readonly rulesetVersion: number;
-  readonly action: string;
+  /** The condition and the action as the engine stores them. */
+  readonly match: unknown;
+  readonly action: unknown;
 }
 
 export interface RulePage {
@@ -29,19 +31,31 @@ export interface RuleGroup {
   readonly sort: number;
 }
 
+/** The rules of the list: the ones in use, only the ones that are on or off, or the archived ones. */
+export const STATES = ["on", "off", "archived"] as const;
+
+type RuleState = (typeof STATES)[number];
+
+/** What a check of the rules can find. */
+export const LINTS = ["unreachable", "conflict", "never_matched", "high_override", "stale_reference", "broad_match"] as const;
+
+export type Lint = (typeof LINTS)[number];
+
 /** Filters the list route accepts. An empty string means the filter is off. */
 export interface RuleQuery {
   readonly q: string;
   readonly groupId: string;
-  readonly enabled: "" | "true" | "false";
-  readonly archived: boolean;
+  readonly state: "" | RuleState;
   readonly origin: "" | RuleOrigin;
-  readonly lint: string;
+  readonly lint: "" | Lint;
 }
+
+/** The list without a filter. */
+export const EVERY_RULE: RuleQuery = { q: "", groupId: "", state: "", origin: "", lint: "" };
 
 export const ORIGINS = ["manual", "from_transaction", "suggestion", "imported"] as const;
 
-export type RuleOrigin = (typeof ORIGINS)[number];
+type RuleOrigin = (typeof ORIGINS)[number];
 
 export type BulkOp = "enable" | "disable" | "archive" | "move";
 
@@ -64,10 +78,9 @@ export function ruleQuery(path: string): RuleQuery {
   return {
     q: params.get("q") ?? "",
     groupId: params.get("group") ?? "",
-    enabled: enabledOf(params.get("enabled")),
-    archived: params.get("archived") === "1",
-    origin: originOf(params.get("origin")),
-    lint: params.get("lint") ?? "",
+    state: oneOf(STATES, params.get("state")),
+    origin: oneOf(ORIGINS, params.get("origin")),
+    lint: oneOf(LINTS, params.get("lint")),
   };
 }
 
@@ -76,10 +89,7 @@ export function ruleHref(query: RuleQuery): string {
   const params = new URLSearchParams();
   setParam(params, "q", query.q);
   setParam(params, "group", query.groupId);
-  setParam(params, "enabled", query.enabled);
-  if (query.archived) {
-    params.set("archived", "1");
-  }
+  setParam(params, "state", query.state);
   setParam(params, "origin", query.origin);
   setParam(params, "lint", query.lint);
   const text = params.toString();
@@ -91,24 +101,30 @@ export function ruleHref(query: RuleQuery): string {
 
 /** Reorder is unambiguous only for the full active list. */
 export function canReorder(query: RuleQuery): boolean {
-  return query.q === "" && query.groupId === "" && query.enabled === "" && !query.archived && query.origin === "" && query.lint === "";
+  return ruleHref(query) === ruleHref(EVERY_RULE);
 }
 
-/** Query string fields for `GET /rules`. Archived stays off unless asked. */
+/** Query string fields for `GET /rules`. Without a state the engine leaves the archived rules out. */
 export function listQuery(query: RuleQuery, cursor: string): ListQuery {
   return {
     limit: 200,
     ...asked("q", query.q.trim()),
     ...asked("group_id", query.groupId),
-    ...(query.enabled === "" ? {} : { enabled: query.enabled === "true" }),
+    ...STATE_QUERY[query.state],
     ...(query.origin === "" ? {} : { origin: query.origin }),
-    ...asked("lint_code", query.lint.trim()),
-    ...(query.archived ? { archived: true } : {}),
+    ...asked("lint_code", query.lint),
     ...asked("cursor", cursor),
   };
 }
 
 type ListQuery = NonNullable<paths["/api/v1/rules"]["get"]["parameters"]["query"]>;
+
+const STATE_QUERY: Readonly<Record<RuleQuery["state"], ListQuery>> = {
+  "": {},
+  on: { enabled: true },
+  off: { enabled: false },
+  archived: { archived: true },
+};
 
 /** A field of the query, or nothing for an empty text. */
 function asked(key: "q" | "group_id" | "lint_code" | "cursor", value: string): ListQuery {
@@ -173,27 +189,20 @@ export function sameOrder(left: readonly string[], right: readonly string[]): bo
   return left.every((id, index) => id === right[index]);
 }
 
-/** Override rate in percent. Null when the rule has no hits. */
-export function overridePercent(overridden: number, hits: number): number | null {
-  if (hits <= 0) {
-    return null;
-  }
-  return Math.round((overridden * 100) / hits);
+/**
+ * How often a person changed what the rule proposed, in percent. The engine
+ * counts a proposal that was kept as a hit, and a changed one apart. Null for
+ * a rule that nobody has judged.
+ */
+export function overridePercent(overridden: number, kept: number): number | null {
+  const judged = overridden + kept;
+  return judged <= 0 ? null : Math.round((overridden * 100) / judged);
 }
 
-/** The category code, the tag codes, or the action type. */
-export function actionLabel(action: unknown): string {
-  const body = record(action);
-  if (body === null || typeof body.type !== "string") {
-    return "";
-  }
-  if (body.type === "classify" && typeof body.category_code === "string") {
-    return body.category_code;
-  }
-  if (body.type === "tag") {
-    return strings(body.tags).join(" ");
-  }
-  return body.type;
+/** An order that is not saved yet, after the rules were read again. A new rule goes last, as in the engine. */
+export function mergeOrder(ids: readonly string[], rules: readonly RuleRow[]): readonly string[] {
+  const present = rules.map((rule) => rule.id);
+  return [...ids.filter((id) => present.includes(id)), ...present.filter((id) => !ids.includes(id))];
 }
 
 /** One page of rules. A body without `items` is refused. */
@@ -255,7 +264,8 @@ function readRule(row: Record<string, unknown>): RuleRow | null {
     ...counters(row.stats),
     lint: strings(row.lint_codes),
     rulesetVersion: version,
-    action: actionLabel(row.action),
+    match: row.match,
+    action: row.action,
   };
 }
 
@@ -300,20 +310,8 @@ function priorityOrder(left: RuleRow, right: RuleRow): number {
   return left.name.localeCompare(right.name);
 }
 
-function enabledOf(value: string | null): RuleQuery["enabled"] {
-  if (value === "true" || value === "false") {
-    return value;
-  }
-  return "";
-}
-
-function originOf(value: string | null): "" | RuleOrigin {
-  for (const origin of ORIGINS) {
-    if (origin === value) {
-      return origin;
-    }
-  }
-  return "";
+function oneOf<Value extends string>(values: readonly Value[], given: string | null): "" | Value {
+  return values.find((value) => value === given) ?? "";
 }
 
 function setParam(params: URLSearchParams, key: string, value: string): void {
