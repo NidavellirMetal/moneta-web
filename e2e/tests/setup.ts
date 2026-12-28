@@ -25,12 +25,17 @@ async function call(page: Page, method: string, path: string, body?: unknown): P
   }, { method, path, body });
 }
 
-/** The id of the first item of a list. */
-async function first(page: Page, path: string): Promise<string> {
-  const { items } = await call(page, "GET", path) as { items: readonly { id: string }[] };
-  const id = items[0]?.id;
+interface Item {
+  readonly id: string;
+  readonly kind?: string;
+}
+
+/** The id of the first item of a list that fits. The engine sorts some lists by a random id. */
+async function first(page: Page, path: string, fits: (item: Item) => boolean = () => true): Promise<string> {
+  const { items } = await call(page, "GET", path) as { items: readonly Item[] };
+  const id = items.find(fits)?.id;
   if (id === undefined) {
-    throw new Error(`${path} is empty`);
+    throw new Error(`${path} has no such item`);
   }
   return id;
 }
@@ -44,7 +49,7 @@ test("Ada signs in, and the paths with an id get one", async ({ page }) => {
   const run = { kind: "ruleset", filter: { from: "2000-01-01", to: new Date().toISOString().slice(0, 10) } };
   const ids = {
     "/transactions/:id": await first(page, "/api/v1/transactions"),
-    "/members/:id": await first(page, "/api/v1/members"),
+    "/members/:id": await first(page, "/api/v1/members", (member) => member.kind === "adult"),
     "/rules/:id": await first(page, "/api/v1/rules"),
     "/rules/:id/history": await first(page, "/api/v1/rules"),
     "/templates/:id": (await call(page, "POST", "/api/v1/split-templates", template) as { id: string }).id,
