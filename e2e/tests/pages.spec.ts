@@ -19,14 +19,9 @@ function addressOf(path: string): string {
   return path.replace(":id", id);
 }
 
-/** The demonstration has no card with cashback, and the engine then knows no programme. */
-const REFUSED: Readonly<Record<string, string>> = { "/cashback": "404 /api/v1/reports/cashback" };
-
 // Every page of the client, so a new route is checked without a change here.
 for (const path of [...ROUTES.map((route) => route.path), "/no-such-page"]) {
   test.describe(path, () => {
-    test.use({ refused: Object.hasOwn(REFUSED, path) ? [REFUSED[path] ?? ""] : [] });
-
     test("loads, fits, and is accessible", async ({ page }) => {
       await page.goto(addressOf(path));
       await expect(page.getByTestId("page-title")).toBeVisible();

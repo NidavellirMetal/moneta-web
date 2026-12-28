@@ -43,6 +43,7 @@
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
 | MW-009-T10 | The contract is engine `v0.2.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
+| MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
 
 ## Commands
 
@@ -143,7 +144,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The dashboard calls the ledger new only in the current month without lines, months, or imports. An older month cannot tell.
 - A plural text has the keys `name_one` and `name_other`, and the source quotes `name`.
 - The joint report is periods of category totals. The member report is received, own expenses, joint share, expenses, and difference. Neither document includes a transfer figure, a partner name, own-category columns, or yearly rates, so those pages do not invent them. Both requests use corrected mode.
-- Relatórios draws annual years, one trend series, tag totals, and card status. There is no beneficiary catalog and no second year on the trend. Cashback is one programme for one year; a missing programme stays on the page as `not_found`. Dinheiro lists withdrawals, recorded cash, unexplained cash, and the lines. The cash form posts a manual line, and that save is the confirmation. A trend is a line chart.
+- Relatórios draws annual years, one trend series, tag totals, and card status. There is no beneficiary catalog and no second year on the trend. Cashback is one programme for one year, and an unknown programme opens the first one. Dinheiro lists withdrawals, recorded cash, unexplained cash, and the lines. The cash form posts a manual line, and that save is the confirmation. A trend is a line chart.
 - Categorias has no subcategory list, so the page cannot show a tree of existing children or a merge picker. A subcategory created in the session is the POST response only. Deactivating a category that rules still name returns `referenced_by_rules` until the save sends `disable_rules`. Legacy apply marks mappings applied and does not register a line. CSV export downloads confirmed allocations. Language reuses `PATCH /api/v1/auth/me`.
 - Reorder sends every active rule id and the ruleset version. It is offered only on the unfiltered list, because a filtered subset is not the active set. A `ruleset_changed` refusal reloads the list. Bulk enable, disable, archive, and move do not register a line.
 - The editor saves a rule and does not register a line. Validate and test write nothing. An unreadable tree is locked. Amounts are integer minor units (`low,high` for between). The history test waits 400 ms. A version conflict reloads the returned rule or resubmits on its version.
@@ -167,4 +168,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 2. Rebuild the import page on engine `0.2.0`: the options of a profile, `profile_id`, the balance, and the bands (MW-009-T3).
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Browser suite; before that engine contract `v0.2.0` pinned, and Review uses what it sends; before that the transactions pages).*
+*Last updated: 2026-12-28 (Cash and Cashback pages; before that the browser suite; before that engine contract `v0.2.0` pinned, and Review uses what it sends; before that the transactions pages).*

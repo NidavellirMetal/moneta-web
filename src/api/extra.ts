@@ -6,9 +6,11 @@ import {
   readCash,
   readCashback,
   readCashCatalog,
+  readPrograms,
   readTags,
   readTrend,
-  type CashbackReport,
+  programShown,
+  type CashbackPage,
   type CashBody,
   type CashPage,
   type ReportBundle,
@@ -27,11 +29,8 @@ export interface ExtraActions {
     dimension: TrendDimension,
     key: string,
   ) => Promise<ReportBundle | Failure>;
-  readonly loadCashback: (
-    year: number,
-    program: string,
-    inactive: boolean,
-  ) => Promise<CashbackReport | Failure>;
+  /** An empty or unknown programme is the first one. */
+  readonly loadCashback: (year: number, program: string) => Promise<CashbackPage | Failure>;
   readonly loadCashPage: (window: ReportWindow) => Promise<CashPage | Failure>;
   /** An equal line is refused with `duplicate_line`, unless `again` says that it is another one. */
   readonly saveCash: (body: CashBody, again: boolean) => Promise<Failure | null>;
@@ -41,7 +40,7 @@ export interface ExtraActions {
 export function extraActions(api: Client<paths>): ExtraActions {
   return {
     loadReport: (tab, window, dimension, key) => loadReport(api, tab, window, dimension, key),
-    loadCashback: (year, program, inactive) => loadCashback(api, year, program, inactive),
+    loadCashback: (year, program) => loadCashback(api, year, program),
     loadCashPage: (window) => loadCashPage(api, window),
     saveCash: (body, again) => saveCash(api, body, again),
   };
@@ -67,17 +66,23 @@ export async function loadReport(
   return cards(api);
 }
 
-/** One programme for one year. A missing programme is `not_found`. */
-export async function loadCashback(
-  api: Client<paths>,
-  year: number,
-  program: string,
-  inactive: boolean,
-): Promise<CashbackReport | Failure> {
-  const sent = await outcome(api.GET("/api/v1/reports/cashback", {
-    params: { query: { year, program, include_inactive: inactive } },
-  }));
-  return parsed(sent, readCashback);
+/**
+ * The programmes, and one of them for one year. The list comes first, because
+ * the engine refuses a report of a programme that it does not have.
+ */
+export async function loadCashback(api: Client<paths>, year: number, code: string): Promise<CashbackPage | Failure> {
+  const programs = parsed(await outcome(api.GET("/api/v1/cashback/programs", { params: { query: { limit: 200 } } })), readPrograms);
+  if (isFailure(programs)) {
+    return programs;
+  }
+  const program = programShown(programs, code);
+  if (program === null) {
+    return { programs, report: null };
+  }
+  const report = parsed(await outcome(api.GET("/api/v1/reports/cashback", {
+    params: { query: { year, program: program.code, include_inactive: !program.active } },
+  })), readCashback);
+  return isFailure(report) ? report : { programs, report };
 }
 
 /** The cash report and the catalogs the form needs. */

@@ -152,21 +152,17 @@ void test("reports, cashback, and cash render under the shell", async () => {
     createElement(App, { instance, api, user, path: "/cashback", theme: "light" }),
     "pt-PT",
   );
-  await act(async () => {
-    await Promise.resolve();
-  });
+  await many();
   assert.equal(textByTestId(cashback.host, "page-title"), instance.t("nav.cashback"));
-  assert.equal(textByTestId(cashback.host, "cashback-empty"), instance.t("report.none"));
+  assert.equal(textByTestId(cashback.host, "cashback-none"), instance.t("cashback.no_program"));
   cashback.unmount();
   const cash = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/cash", theme: "light" }),
     "pt-PT",
   );
-  await act(async () => {
-    await Promise.resolve();
-  });
+  await many();
   assert.equal(textByTestId(cash.host, "page-title"), instance.t("nav.cash"));
-  assert.equal(textByTestId(cash.host, "cash-empty"), instance.t("report.none"));
+  assert.equal(textByTestId(cash.host, "cash-empty"), instance.t("cash.none"));
   cash.unmount();
 });
 

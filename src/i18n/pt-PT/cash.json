@@ -2,8 +2,8 @@
   "cash": {
     "withdrawals": "Levantamentos",
     "recorded": "Registado",
-    "unexplained": "Não justificado",
-    "lines": "Movimentos",
+    "unexplained": "Por justificar",
+    "lines": "Movimentos em dinheiro",
     "account": "Conta",
     "date": "Data",
     "description": "Descrição",
@@ -13,6 +13,18 @@
     "save": "Registar",
     "again_title": "Registar outra vez?",
     "again_text": "Já existe um movimento igual nesta conta: o mesmo dia, o mesmo texto e o mesmo montante.",
-    "again": "Registar outra vez"
+    "again": "Registar outra vez",
+    "what": "o dinheiro",
+    "span": "Período",
+    "new": "Nova despesa em dinheiro",
+    "choose": "Escolher",
+    "saved": "Despesa registada.",
+    "no_account": "Ainda não existe uma conta de dinheiro.",
+    "by_month": "Levantado e registado",
+    "none": "Sem levantamentos nem despesas em dinheiro neste período.",
+    "even": "Tudo justificado",
+    "missing": "Faltam {{amount}}",
+    "over": "{{amount}} a mais",
+    "month": "Mês"
   }
 }

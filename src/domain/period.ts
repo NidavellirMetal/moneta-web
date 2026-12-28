@@ -62,3 +62,15 @@ export function monthName(stamp: string, locale: Locale, month: "long" | "short"
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
   return new Intl.DateTimeFormat(locale, { month, timeZone: "UTC" }).format(date).replace(/\.$/, "");
 }
+
+/** The month (`YYYY-MM`) of a span that is one whole month, and otherwise the year it starts in. */
+export function periodOf(from: string, to: string): string {
+  const month = from.slice(0, 7);
+  const whole = monthDays(month);
+  return whole.from === from && whole.to === to ? month : from.slice(0, 4);
+}
+
+/** The first and the last day of a month or of a year. */
+export function periodDays(period: string): { readonly from: string; readonly to: string } {
+  return isYear(period) ? { from: `${period}-01-01`, to: `${period}-12-31` } : monthDays(period);
+}

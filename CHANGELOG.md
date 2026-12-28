@@ -57,9 +57,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The scope and the category of a line change from the list. Ticked lines take one scope, category, or set of tags together, or are cut by one split template. A scope change says what moves first.
 - The filters of Transactions can be saved as a view with a name.
 - An equal cash line asks whether to register it again.
+- Cash starts with the form of a new expense. It names each empty field, takes the only cash account by itself, and is ready for the next expense after a save. The page shows one month or one year, and says for each month how much has no explanation.
+- Cashback has a chart of the received and the estimated amount, says for each statement how it differs from the rate, and offers the programmes of the household by name.
 
 ### Fixed
 
+- Cashback opens the first programme of the household. It asked for one fixed programme, and a household without it read an error.
+- Cash no longer fills in the scope of the last expense, which registered a personal expense as joint without a question.
+- A change of the period on Cash keeps the expense that is half typed.
 - A page that is opened or reloaded with a session uses the language saved for the person, and not the one of the browser.
 - Signing in and changing the language keep the title of the page.
 - The checkboxes and pickers of the rules pages have a name.

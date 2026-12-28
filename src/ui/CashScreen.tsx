@@ -1,283 +1,172 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ExtraActions } from "../api/extra.ts";
-import {
-  cashEntry,
-  cashHref,
-  isoDate,
-  rememberedScope,
-  rememberScope,
-  type CashAccount,
-  type CashBody,
-  type CashPage,
-  type CashReport,
-  type CodedChoice,
-} from "../domain/extra.ts";
-import { formatDay, formatMinor, parseMinor, type Locale } from "../domain/format.ts";
-import { reportWindow, type ReportWindow } from "../domain/household.ts";
-import { labelText } from "../domain/txnRead.ts";
-import { preventThen } from "../app/actions.ts";
-import { Button } from "./kit/Button.tsx";
-import { Dialog } from "./kit/Dialog.tsx";
+import { cashHref, isoDate, type CashReport } from "../domain/extra.ts";
+import { formatDay, formatMinor, formatMonth } from "../domain/format.ts";
+import { reportWindow } from "../domain/household.ts";
+import { inYear, isYear, periodDays, periodOf } from "../domain/period.ts";
+import { CashForm } from "./CashForm.tsx";
+import { Badge } from "./kit/Badge.tsx";
+import { Card } from "./kit/Card.tsx";
+import { DataTable } from "./kit/DataTable.tsx";
+import { EmptyState } from "./kit/EmptyState.tsx";
+import type { Column } from "./kit/look.ts";
+import { MoneyCell } from "./kit/MoneyCell.tsx";
+import { MonthPicker } from "./kit/MonthPicker.tsx";
+import { RowList } from "./kit/RowList.tsx";
+import { ToggleGroup } from "./kit/Tabs.tsx";
 import { useLocale } from "./kit/useLocale.ts";
-import { YearSpan } from "./ReportChrome.tsx";
-import { useAction, useLoad } from "./remote.ts";
-import { Alert, Reloaded, Waiting } from "./Remote.tsx";
-import { MoneyInput } from "./MoneyInput.tsx";
+import { useMedia, WIDE } from "./kit/useMedia.ts";
+import { PendingNotice } from "./PendingNotice.tsx";
+import { useLoad } from "./remote.ts";
+import { Reloaded, Waiting } from "./Remote.tsx";
 
 const CASH = "cash";
-const BLANK = "";
-const AGAIN = "cash-again";
-const DUPLICATE = "duplicate_line";
+const PERIOD = "cash-period";
+const SPAN = "cash-span";
+const EMPTY = "cash-empty";
+const MONTHS = "cash-months";
+const LINES = "cash-lines";
 
-/** Cash months, lines, and a form whose save is the confirmation. */
-export function CashScreen({
-  path,
-  actions,
-  onNavigate,
-  now = new Date(),
-}: {
+type MonthRow = CashReport["months"][number];
+type LineRow = CashReport["lines"][number];
+
+/** Where the withdrawn cash went: a form for each expense, the months, and the lines. */
+export function CashScreen({ path, actions, onNavigate, now = new Date() }: {
   readonly path: string;
   readonly actions: ExtraActions;
   readonly onNavigate: (path: string) => void;
   readonly now?: Date;
 }) {
-  const { from, to, group } = reportWindow(path, now);
-  const read = useCallback(() => actions.loadCashPage({ from, to, group }), [actions, from, to, group]);
-  const loaded = useLoad(read);
-  if (loaded.value === null) {
-    return <Waiting prefix={CASH} failure={loaded.failure} onRetry={loaded.reload} />;
-  }
+  const { t } = useTranslation();
+  const asked = reportWindow(path, now);
+  /* The page shows one month or one year, and an address with other days opens its year. */
+  const period = periodOf(asked.from, asked.to);
+  const { from, to } = periodDays(period);
+  const read = useCallback(() => actions.loadCashPage({ from, to, group: "month" }), [actions, from, to]);
+  /* The page stays while another period loads, so a half-typed expense does too. */
+  const loaded = useLoad(read, { keep: true });
+  const what = t("cash.what");
   return (
     <>
-      <Reloaded prefix={CASH} load={loaded} />
-      <CashView
-        page={loaded.value}
-        span={{ from, to, group }}
-        now={now}
-        onNavigate={onNavigate}
-        onSave={actions.saveCash}
-        onSaved={loaded.reload}
-      />
+      <Period value={period} today={isoDate(now)} onNavigate={onNavigate} />
+      <PendingNotice prefix={CASH} report={loaded.value?.report ?? null} onNavigate={onNavigate} />
+      {loaded.value === null
+        ? <Waiting prefix={CASH} what={what} failure={loaded.failure} onRetry={loaded.reload} />
+        : (
+          <>
+            <Reloaded prefix={CASH} what={what} load={loaded} />
+            <CashForm catalog={loaded.value.catalog} today={isoDate(now)} onSave={actions.saveCash} onSaved={loaded.reload} />
+            <Report report={loaded.value.report} />
+          </>
+        )}
     </>
   );
 }
 
-function CashView({
-  page,
-  span,
-  now,
-  onNavigate,
-  onSave,
-  onSaved,
-}: {
-  readonly page: CashPage;
-  readonly span: ReportWindow;
-  readonly now: Date;
+/** One month or one year. */
+function Period({ value, today, onNavigate }: {
+  readonly value: string;
+  readonly today: string;
   readonly onNavigate: (path: string) => void;
-  readonly onSave: ExtraActions["saveCash"];
-  readonly onSaved: () => void;
 }) {
+  const { t } = useTranslation();
+  const month = today.slice(0, 7);
+  const year = today.slice(0, 4);
+  const items = [{ id: "month", label: t("report.month") }, { id: "year", label: t("report.year") }] as const;
   return (
-    <YearSpan
-      prefix={CASH}
-      window={span}
-      pendingCount={page.report.pendingCount}
-      pendingMinor={page.report.pendingMinor}
-      href={cashHref}
-      onNavigate={onNavigate}
-    >
-      <CashMonths report={page.report} />
-      <CashLines report={page.report} />
-      <CashForm page={page} now={now} onSave={onSave} onSaved={onSaved} />
-    </YearSpan>
+    <div className="filter-fields">
+      <MonthPicker value={value} latest={isYear(value) ? year : month} href={periodHref} testId={PERIOD} onNavigate={onNavigate} />
+      <ToggleGroup
+        label={t("cash.span")}
+        items={items}
+        value={isYear(value) ? "year" : "month"}
+        testId={SPAN}
+        onChange={(next) => { onNavigate(periodHref(next === "year" ? value.slice(0, 4) : inYear(month, value.slice(0, 4), month))); }}
+      />
+    </div>
   );
 }
 
-function CashMonths({ report }: { readonly report: CashReport }) {
-  const { t, i18n } = useTranslation();
-  const locale: Locale = i18n.language === "en" ? "en" : "pt-PT";
-  if (report.months.length === 0) {
-    return <p data-testid={`${CASH}-empty`}>{t("report.none")}</p>;
+function periodHref(period: string): string {
+  return cashHref({ ...periodDays(period), group: "month" });
+}
+
+function Report({ report }: { readonly report: CashReport }) {
+  const { t } = useTranslation();
+  /* The engine sends every month of the period. One without cash has nothing to explain. */
+  const months = report.months.filter((row) => row.withdrawalsMinor !== 0 || row.recordedMinor !== 0);
+  if (months.length === 0 && report.lines.length === 0) {
+    return <EmptyState testId={EMPTY} text={t("cash.none")} />;
   }
   return (
-    <div>
-      {report.months.map((row) => (
-        <p key={row.period} data-testid={`${CASH}-month-${row.period}`}>
-          {`${row.period} ${t("cash.withdrawals")} ${formatMinor(row.withdrawalsMinor, locale)} ${t("cash.recorded")} ${formatMinor(row.recordedMinor, locale)} ${t("cash.unexplained")} ${formatMinor(row.unexplainedMinor, locale)}`}
-        </p>
-      ))}
-    </div>
+    <>
+      <Months rows={months.toReversed()} />
+      <CashLines rows={report.lines.toReversed()} />
+    </>
   );
 }
 
-function CashLines({ report }: { readonly report: CashReport }) {
-  const { t, i18n } = useTranslation();
-  const locale: Locale = i18n.language === "en" ? "en" : "pt-PT";
-  return (
-    <div>
-      <p>{t("cash.lines")}</p>
-      {report.lines.map((row, index) => (
-        <p key={`${row.valueDate}-${String(index)}`} data-testid={`${CASH}-line-${String(index)}`}>
-          {`${row.valueDate} ${row.merchantKey} ${formatMinor(row.amountMinor, locale)}`}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-function CashForm({
-  page,
-  now,
-  onSave,
-  onSaved,
-}: {
-  readonly page: CashPage;
-  readonly now: Date;
-  readonly onSave: ExtraActions["saveCash"];
-  readonly onSaved: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const locale: Locale = i18n.language === "en" ? "en" : "pt-PT";
-  const [accountId, setAccountId] = useState(BLANK);
-  const [date, setDate] = useState(isoDate(now));
-  const [description, setDescription] = useState(BLANK);
-  const [amount, setAmount] = useState(BLANK);
-  const [scopeCode, setScopeCode] = useState(rememberedScope(localStorage));
-  const [categoryCode, setCategoryCode] = useState(BLANK);
-  const saving = useAction();
-  const account = page.catalog.accounts.find((item) => item.id === accountId);
-  const parsed = parseMinor(amount, locale);
-  const body = cashEntry({
-    accountId,
-    currency: account === undefined ? BLANK : account.currency,
-    date,
-    description,
-    amountMinor: parsed.ok ? parsed.minor : 0,
-    scopeCode,
-    categoryCode,
-  });
-  const [asking, setAsking] = useState(false);
-  const save = (again: boolean) => {
-    if (body !== null) {
-      saving.run(() => onSave(body, again), () => {
-        rememberScope(localStorage, scopeCode);
-        setDescription(BLANK);
-        setAmount(BLANK);
-        setAsking(false);
-        onSaved();
-      }, (failure) => { setAsking(failure.code === DUPLICATE); });
-    }
-  };
-  return (
-    <form data-testid={`${CASH}-form`} onSubmit={preventThen(() => { save(false); })}>
-      <AccountSelect accounts={page.catalog.accounts} accountId={accountId} onChange={setAccountId} />
-      <label>
-        {t("cash.date")}
-        <input data-testid={`${CASH}-date`} type="date" value={date} onChange={(event) => { setDate(event.currentTarget.value); }} />
-      </label>
-      <label>
-        {t("cash.description")}
-        <input data-testid={`${CASH}-description`} value={description} onChange={(event) => { setDescription(event.currentTarget.value); }} />
-      </label>
-      <label>
-        {t("cash.amount")}
-        <MoneyInput locale={locale} text={amount} onText={setAmount} testId={`${CASH}-amount`} />
-      </label>
-      <ChoiceSelect
-        label={t("cash.scope")}
-        testId={`${CASH}-scope`}
-        choices={page.catalog.scopes}
-        value={scopeCode}
-        locale={locale}
-        onChange={setScopeCode}
-      />
-      <ChoiceSelect
-        label={t("cash.category")}
-        testId={`${CASH}-category`}
-        choices={page.catalog.categories}
-        value={categoryCode}
-        locale={locale}
-        onChange={setCategoryCode}
-      />
-      <Alert testId={`${CASH}-save-error`} failure={asking ? null : saving.failure} />
-      <button data-testid={`${CASH}-save`} type="submit" disabled={body === null || saving.busy}>{t("cash.save")}</button>
-      {asking && body !== null ? <Again body={body} busy={saving.busy} onClose={() => { setAsking(false); }} onSave={() => { save(true); }} /> : null}
-    </form>
-  );
-}
-
-/** Two equal purchases on one day are possible, and so is a line that was typed twice. */
-function Again({ body, busy, onClose, onSave }: {
-  readonly body: CashBody;
-  readonly busy: boolean;
-  readonly onClose: () => void;
-  readonly onSave: () => void;
-}) {
+/** The newest month first. Withdrawn less registered is what nobody explained. */
+function Months({ rows }: { readonly rows: readonly MonthRow[] }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const wide = useMedia(WIDE);
+  const total = (pick: (row: MonthRow) => number) => rows.length > 1 ? <MoneyCell minor={rows.reduce((sum, row) => sum + pick(row), 0)} plain /> : undefined;
+  const columns: readonly Column<MonthRow>[] = [
+    { id: "month", header: t("cash.month"), main: true, cell: (row) => formatMonth(row.period, locale), foot: rows.length > 1 ? t("report.total") : undefined },
+    { id: "out", header: t("cash.withdrawals"), align: "end", cell: (row) => <MoneyCell minor={row.withdrawalsMinor} plain />, foot: total((row) => row.withdrawalsMinor) },
+    { id: "in", header: t("cash.recorded"), align: "end", cell: (row) => <MoneyCell minor={row.recordedMinor} plain />, foot: total((row) => row.recordedMinor) },
+    { id: "left", header: t("cash.unexplained"), cell: (row) => <Left minor={row.unexplainedMinor} /> },
+  ];
   return (
-    <Dialog
-      title={t("cash.again_title")}
-      description={t("cash.again_text")}
-      testId={AGAIN}
-      busy={busy}
-      onClose={onClose}
-      actions={<Button variant="primary" busy={busy} onClick={onSave}>{t("cash.again")}</Button>}
-    >
-      <p>{[formatDay(body.value_date, locale), body.description, formatMinor(body.amount_minor, locale)].join(" · ")}</p>
-    </Dialog>
+    <Card title={t("cash.by_month")} testId={MONTHS}>
+      {wide ? <DataTable caption={t("cash.by_month")} columns={columns} rows={rows} rowId={(row) => row.period} /> : (
+        <RowList
+          label={t("cash.by_month")}
+          rows={rows}
+          rowId={(row) => row.period}
+          face={(row) => ({
+            title: formatMonth(row.period, locale),
+            end: <Left minor={row.unexplainedMinor} />,
+            detail: [
+              `${t("cash.withdrawals")} ${formatMinor(row.withdrawalsMinor, locale)}`,
+              `${t("cash.recorded")} ${formatMinor(row.recordedMinor, locale)}`,
+            ].join(" · "),
+          })}
+        />
+      )}
+    </Card>
   );
 }
 
-function AccountSelect({
-  accounts,
-  accountId,
-  onChange,
-}: {
-  readonly accounts: readonly CashAccount[];
-  readonly accountId: string;
-  readonly onChange: (value: string) => void;
-}) {
+function Left({ minor }: { readonly minor: number }) {
   const { t } = useTranslation();
-  return (
-    <label>
-      {t("cash.account")}
-      <select data-testid={`${CASH}-account`} value={accountId} onChange={(event) => { onChange(event.currentTarget.value); }}>
-        <option value={BLANK}>{t("cash.account")}</option>
-        {accounts.map((account) => (
-          <option key={account.id} value={account.id}>{account.name}</option>
-        ))}
-      </select>
-    </label>
-  );
+  const amount = formatMinor(Math.abs(minor), useLocale());
+  if (minor === 0) {
+    return <Badge tone="ok">{t("cash.even")}</Badge>;
+  }
+  return minor > 0 ? <Badge tone="warn">{t("cash.missing", { amount })}</Badge> : <Badge tone="info">{t("cash.over", { amount })}</Badge>;
 }
 
-function ChoiceSelect({
-  label,
-  testId,
-  choices,
-  value,
-  locale,
-  onChange,
-}: {
-  readonly label: string;
-  readonly testId: string;
-  readonly choices: readonly CodedChoice[];
-  readonly value: string;
-  readonly locale: Locale;
-  readonly onChange: (value: string) => void;
-}) {
+/** The engine sends no id for these lines, so a line has no link. */
+function CashLines({ rows }: { readonly rows: readonly LineRow[] }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  if (rows.length === 0) {
+    return null;
+  }
+  const numbered = rows.map((row, index) => ({ ...row, id: String(index) }));
   return (
-    <label>
-      {label}
-      <select data-testid={testId} value={value} onChange={(event) => { onChange(event.currentTarget.value); }}>
-        <option value={BLANK}>{label}</option>
-        {choices.map((choice) => (
-          <option key={choice.code} value={choice.code}>{labelText(choice.label, locale)}</option>
-        ))}
-      </select>
-    </label>
+    <Card title={t("cash.lines")} testId={LINES}>
+      <RowList
+        label={t("cash.lines")}
+        rows={numbered}
+        rowId={(row) => row.id}
+        groupBy={(row) => formatDay(row.valueDate, locale, "long")}
+        face={(row) => ({ title: row.merchantKey, end: <MoneyCell minor={row.amountMinor} /> })}
+      />
+    </Card>
   );
 }

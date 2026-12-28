@@ -43,17 +43,27 @@ void test("a report refusal and a blank body stay on the page", async () => {
   assert.equal(codeOf(cardsRefused), "invalid_body");
 });
 
-void test("cashback reads one programme and reports a missing one", async () => {
+void test("cashback reads the programmes first, and then the year of one", async () => {
   const seen: Seen[] = [];
-  const body = { program: "cetelem", year: 2099, pending, cumulative_minor: 0, statements: [], months: [] };
-  const loaded = await loadCashback(client(200, body, seen), 2099, "cetelem", false);
-  assert.equal(programOf(loaded), "cetelem");
-  assert.deepEqual(rowAt(seen, 0).query, { year: 2099, program: "cetelem", include_inactive: false });
-  const missing = await loadCashback(client(404, { code: "not_found" }, []), 2099, "Outro", true);
-  assert.equal(codeOf(missing), "not_found");
-  const wired = extraActions(client(200, body, []));
-  const page = await wired.loadCashback(2099, "cetelem", false);
-  assert.equal("year" in page ? page.year : 0, 2099);
+  const programs = { items: [{ code: "novo", name: "Novo", active: true }, { code: "old", name: "Antigo", active: false }] };
+  const body = { program: "novo", year: 2099, pending, cumulative_minor: 0, statements: [], months: [] };
+  const loaded = await loadCashback(sequence(seen, [programs, body]), 2099, "");
+  assert.ok("programs" in loaded);
+  assert.equal(loaded.programs.length, 2);
+  assert.equal(loaded.report?.program, "novo");
+  assert.equal(rowAt(seen, 0).path, "/api/v1/cashback/programs");
+  assert.deepEqual(rowAt(seen, 1).query, { year: 2099, program: "novo", include_inactive: false });
+  await extraActions(sequence(seen, [programs, body])).loadCashback(2099, "old");
+  assert.deepEqual(rowAt(seen, 3).query, { year: 2099, program: "old", include_inactive: true });
+});
+
+void test("a household without a programme asks for no report", async () => {
+  const seen: Seen[] = [];
+  assert.deepEqual(await loadCashback(client(200, { items: [] }, seen), 2099, ""), { programs: [], report: null });
+  assert.equal(seen.length, 1);
+  assert.equal(codeOf(await loadCashback(client(401, { code: "unauthenticated" }, []), 2099, "")), "unauthenticated");
+  const broken = await loadCashback(sequence([], [{ items: [{ code: "a", name: "A", active: true }] }, {}]), 2099, "a");
+  assert.equal(codeOf(broken), "invalid_body");
 });
 
 void test("the cash page reads the report and the form catalogs", async () => {
@@ -113,13 +123,6 @@ void test("saving a cash line posts the manual entry", async () => {
 function tabOf(value: object): string {
   if ("tab" in value && typeof value.tab === "string") {
     return value.tab;
-  }
-  return "";
-}
-
-function programOf(value: object): string {
-  if ("program" in value && typeof value.program === "string") {
-    return value.program;
   }
   return "";
 }

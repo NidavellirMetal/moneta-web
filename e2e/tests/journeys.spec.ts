@@ -100,4 +100,35 @@ test.describe("signed in", () => {
     await page.reload();
     await expect(page.getByTestId("txn-notes")).toHaveValue("Nota de teste");
   });
+
+  test("three cash expenses are registered one after the other from the keyboard", async ({ page }) => {
+    await page.goto("/cash");
+    await settled(page);
+    const lines = page.getByTestId("cash-lines").getByRole("listitem");
+    const before = await lines.count();
+    const amount = page.getByTestId("cash-amount");
+    await amount.focus();
+    // The next expenses keep the category and the scope of the first one.
+    await page.keyboard.type("4,20");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("CAFE TESTE A");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("cash-date")).toBeFocused();
+    await page.keyboard.press("Enter");
+    for (const [index, name] of ["CAFE TESTE B", "CAFE TESTE C"].entries()) {
+      await expect(lines).toHaveCount(before + 1 + index);
+      await expect(amount).toBeFocused();
+      await expect(amount).toHaveValue("");
+      await page.keyboard.type("1,50");
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(name);
+      await page.keyboard.press("Enter");
+    }
+    await expect(lines).toHaveCount(before + 3);
+    await expect(page.getByTestId("cash-lines")).toContainText("CAFE TESTE C");
+  });
 });

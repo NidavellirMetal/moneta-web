@@ -122,7 +122,7 @@ export interface CashReport {
   readonly lines: readonly CashLine[];
 }
 
-export interface CashAccount {
+interface CashAccount {
   readonly id: string;
   readonly name: string;
   readonly currency: string;
@@ -187,16 +187,26 @@ export interface TrendQuery {
 
 export interface CashbackQuery {
   readonly year: number;
+  /** The code of a programme. Empty asks for the first one. */
   readonly program: string;
-  readonly inactive: boolean;
+}
+
+export interface CashbackProgram {
+  readonly code: string;
+  readonly name: string;
+  /** False for a programme of a card that is no longer used. */
+  readonly active: boolean;
+}
+
+/** The programmes, and the year of the one on screen. Without a programme there is no year. */
+export interface CashbackPage {
+  readonly programs: readonly CashbackProgram[];
+  readonly report: CashbackReport | null;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FIRST_YEAR = 2000;
 const LAST_YEAR = 2100;
-
-/** Last cash scope the form showed. Empty until a person saves one. */
-export const CASH_SCOPE_KEY = "moneta.cash.scope";
 
 /** The report tab. `/reports` is the annual history. */
 export function reportTab(path: string): ReportTab {
@@ -232,18 +242,12 @@ export function trendQuery(path: string, now: Date): TrendQuery {
   };
 }
 
-/** Cashback year, programme, and whether inactive programmes are requested. */
+/** Cashback year and programme. */
 export function cashbackQuery(path: string, now: Date): CashbackQuery {
   return {
     year: cashbackYear(param(path, "year"), now.getFullYear()),
-    program: programOf(param(path, "program")),
-    inactive: param(path, "inactive") === "1",
+    program: param(path, "program"),
   };
-}
-
-/** Keep a cashback year inside the years the engine accepts. */
-export function shiftCashbackYear(year: number, step: number): number {
-  return clampYear(year + step);
 }
 
 /** Annual and card pages ignore the span. Trends and tags keep it. */
@@ -262,15 +266,14 @@ export function reportsHref(
   return spannedHref(tab, window, dimension, key);
 }
 
-/** Cashback address. The programme code is whatever the person typed. */
-export function cashbackHref(year: number, program: string, inactive: boolean): string {
-  const params = new URLSearchParams();
-  params.set("year", String(year));
-  params.set("program", program);
-  if (inactive) {
-    params.set("inactive", "1");
-  }
-  return `/cashback?${params.toString()}`;
+/** Cashback address. */
+export function cashbackHref(year: string, program: string): string {
+  return `/cashback?${new URLSearchParams({ year, program }).toString()}`;
+}
+
+/** The programme that the address names, or the first one that is in use. */
+export function programShown(programs: readonly CashbackProgram[], code: string): CashbackProgram | null {
+  return programs.find((program) => program.code === code) ?? programs[0] ?? null;
 }
 
 /** Cash address for one span. */
@@ -313,16 +316,6 @@ export function isoDate(now: Date): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return `${String(now.getFullYear())}-${month}-${day}`;
-}
-
-/** The scope stored after the last cash save. */
-export function rememberedScope(storage: { getItem(key: string): string | null }): string {
-  return storage.getItem(CASH_SCOPE_KEY) ?? "";
-}
-
-/** Remember the scope the person just saved. */
-export function rememberScope(storage: { setItem(key: string, value: string): void }, code: string): void {
-  storage.setItem(CASH_SCOPE_KEY, code);
 }
 
 /** Annual history. Years without an expense are absent. */
@@ -381,6 +374,14 @@ export function readCashback(value: unknown): CashbackReport | null {
     statements: body.statements.flatMap(readCashbackStatement),
     months: body.months.flatMap(readCashbackMonth),
   };
+}
+
+/** The programmes in use first, and then by name. */
+export function readPrograms(value: unknown): readonly CashbackProgram[] | null {
+  const rows = items(value);
+  return rows === null
+    ? null
+    : rows.flatMap(readProgram).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
 }
 
 /** Withdrawals, recorded cash, and the cash lines. */
@@ -451,11 +452,6 @@ function cashbackYear(raw: string, current: number): number {
     return clampYear(year);
   }
   return clampYear(current);
-}
-
-function programOf(value: string): string {
-  const trimmed = value.trim();
-  return trimmed === "" ? "cetelem" : trimmed;
 }
 
 function clampYear(year: number): number {
@@ -564,6 +560,12 @@ function statementAmounts(body: Record<string, unknown> | null): Pick<
     return null;
   }
   return { eligibleMinor: eligible, reportedMinor: reported, estimatedMinor: estimated, differenceMinor: difference };
+}
+
+function readProgram(value: Record<string, unknown>): CashbackProgram[] {
+  return typeof value.code === "string" && typeof value.name === "string"
+    ? [{ code: value.code, name: value.name, active: value.active === true }]
+    : [];
 }
 
 function readCashbackMonth(value: unknown): CashbackMonth[] {
