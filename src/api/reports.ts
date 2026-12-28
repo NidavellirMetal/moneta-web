@@ -96,8 +96,13 @@ function withIds(report: TagReport, ids: ReadonlyMap<string, string>): TagPage {
 
 async function loadTrend(api: Client<paths>, query: Pick<ReportQuery, "year" | "years" | "dimension" | "key">): Promise<TrendReport | Failure> {
   return parsed(await outcome(api.GET("/api/v1/reports/trends", {
-    params: { query: { ...reportDays(query), dimension: query.dimension, key: query.key } },
+    params: { query: { ...reportDays(query), dimension: query.dimension, key: keyOf(query) } },
   })), readTrend);
+}
+
+/** The engine compares a merchant as the ledger keeps it: capitals, no accents, and one space between words. */
+function keyOf({ dimension, key }: Pick<ReportQuery, "dimension" | "key">): string {
+  return dimension === "merchant" ? key.normalize("NFKD").replaceAll(/\p{M}/gu, "").toUpperCase().replaceAll(/\s+/gu, " ").trim() : key;
 }
 
 /** The engine has no report by person, so this adds up one series for each member. A household has a few. */
