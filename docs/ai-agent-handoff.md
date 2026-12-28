@@ -31,7 +31,7 @@
 | P9 T1 | `7118c21` (PR #32). The web image serves the built client on port 8080 as the nginx user. The final stage is scratch and contains nginx from the Alpine package plus the client. The content-security policy is same-origin. A `v*` tag publishes and signs the image. The page does not register a line. Container lint runs hadolint only. The nested ci-lint image is not readable from this repository, and the quality workflow still scans secrets. The engine image is `6b47f04` (PR #71). |
 | P9 T2 | `40b6c89` (PR #36) pins engine `v0.1.0`. Tag `v0.1.0` is `0ed6014`. The signed index is `ghcr.io/pirlruc/moneta-web@sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`. The page does not register a line. |
 | P9 T3 | [homelab-docker-catalog](https://github.com/NidavellirMetal/homelab-docker-catalog) `8b84229` pins that index. [homelab-fleet-gitops](https://github.com/NidavellirMetal/homelab-fleet-gitops) `e413a7d` follows the catalog. Traefik sends `/` to this image. The page does not register a line. |
-| P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 stays `open` because this repo has no browser end-to-end tests. `docs/continuous-improvement.md` is the reviewer prompt. |
+| P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 is `done` with the browser suite of MW-008. `docs/continuous-improvement.md` is the reviewer prompt. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 | MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. |
 | MW-007-T3 | The image has no shell: nginx, its libraries, the apk package list, and the static probe `/usr/bin/moneta-healthcheck` (`docker/healthcheck.c`). Cache headers, compression, five security headers on every answer, and a log without the query. Branch `feature-image-probe`, stacked on `feature-real-errors` (PR #69). No release has this image yet. |
@@ -58,6 +58,7 @@ It runs what the workflows run, from the pinned commits, in parallel parts. Tool
 | `ci.yml` | nodedevops `node-quality`: ESLint, complexity, typecheck, strict tsconfig, knip, i18n, tests with LCOV floors, build, audit |
 | `ops.yml` | docs, policy, pins, scaffold, threshold drift, suppressions, secrets and SAST, client contract |
 | `container.yml` | image guard, lint, build, scan, image checks, Compose header checks, handoff cleanup. Publishes only when `release.yml` calls it |
+| `e2e.yml` | nodedevops `node-e2e`: the browser suite against the released engine |
 | `release.yml` | `v*` tag: version preflight, supply chain, signed image, GitHub release, digests |
 | `security.yml` | dependency review, CodeQL, Scorecard (also weekly) |
 | `weekly.yml` | rescan of the published image, its package list, deviation reminder, Node end of life |
@@ -65,6 +66,16 @@ It runs what the workflows run, from the pinned commits, in parallel parts. Tool
 A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script fails. `scripts/check-pins.sh` holds the scaffold tag, and `scripts/check-submodule-pins.sh` the guardrails tag, which `sync-templates.sh` rewrites.
 
 `npm run build:gallery` builds `e2e/gallery` into `dist-gallery`: every component of the kit in every state, with `?lang=en` for English. It is not part of the client. Serve it behind the headers of `nginx/default.conf` when you look at it.
+
+### Browser suite
+
+`sh scripts/e2e.sh` starts `e2e/compose.yml` and runs Playwright in the image that `e2e.yml` pins. The engine is built from its public source at the tag of `vendor/moneta/contract.lock.json`, and its `openapi.json` must have the digest of the lock. A new contract therefore also moves the engine under test. `seed-demo` fills the database, `ada` reads Portuguese and `bia` English.
+
+- `e2e/tests/pages.spec.ts` opens each entry of `ROUTES` in four looks, so a new page needs no test there. A new path with `:id` needs an id in `e2e/tests/setup.ts`.
+- `test` of `e2e/tests/browser.ts` fails on a console error, a failed request, and an answer of 400 or more. A test that provokes one names it in `refused`.
+- The engine takes five sign-ins a minute from one address, so the suite signs in four times. Use the stored sessions for new tests.
+- The version of `@playwright/test` and the one of the image in `e2e.yml` move together.
+- Unit tests need Node 24. `docker run` with `node:24-bookworm` helps where the host has an older one.
 
 ## Layout
 
@@ -124,7 +135,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - An upload without a `profile_id` is read with the layouts the engine knows. The options of a profile use the names of the engine, which refuses any other key, and a profile of `0.1.0` has other names: it is listed as old and is not sent. The preview is a copy of the rules of the engine (`skip_rows` counts parsed rows, the reading stops at the first empty booking date), so change it when they change. The bytes are read in the browser and are never sent, stored, or logged from there.
 - A revert that is refused with `edited_after_confirm` does not name the lines, so the second question links to the lines of the account in those days.
 - A part holds ids and the engine takes codes, so `allocationSave` waits for the subcategories of each category in use. An unknown tag blocks the save. Every edited part is saved with the source `manual`, also after a template, so a rules run leaves it alone.
-- Playwright is not in this repo. The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are SVG from `src/ui/charts`. ECharts is not a dependency.
+- The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are SVG from `src/ui/charts`. ECharts is not a dependency.
 - The filters of the transactions are in `domain/filters.ts`. `listHref` and `lineHref` build the addresses, `lineQuery` the request, and `viewQuery` leaves the search text out of a saved view. `monthLinesHref` builds the address of a month.
 - `useLines.put` shows edited lines without reading the list again. It reads the totals again, and the linked lines of the same days, because the labels of an exchange fee follow its purchase and the engine does not say which fees did.
 - `:bulk-update` puts one label on every part and answers with a number only. Split lines are left out, and `relabeled` in `domain/bulk.ts` says how a line looks afterwards. The engine keeps the source of the parts, so a later rules run can overwrite the label.
@@ -155,7 +166,6 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 ## Suggested next work
 
 1. Release the image of PR #70, and move the homelab pin and health check together.
-2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
-3. Do not register an imported line without confirmation.
+2. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Import rebuilt: columns, profiles, balance, and history; before that the engine contract `v0.2.0`).*
+*Last updated: 2026-12-28 (Import rebuilt: columns, profiles, balance, and history; before that the browser suite, and the engine contract `v0.2.0`).*

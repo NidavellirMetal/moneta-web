@@ -1,0 +1,103 @@
+import type { Page } from "@playwright/test";
+
+import { accessible, expect, settled, signIn, test } from "./browser.ts";
+import { STATE } from "./people.ts";
+
+test.describe.configure({ mode: "serial" });
+
+/** The waiting lines one at a time. Lines with a high confidence open as a table. */
+async function openCards(page: Page): Promise<void> {
+  await page.goto("/review");
+  await settled(page);
+  await page.getByRole("button", { name: "Cartões" }).click();
+}
+
+/** How many registered lines have this description. */
+async function countInLedger(page: Page, line: string): Promise<number> {
+  await page.goto(`/transactions?q=${encodeURIComponent(line)}`);
+  await settled(page);
+  return Number.parseInt(await page.getByTestId("txn-totals").innerText(), 10);
+}
+
+test.describe("a session", () => {
+  test.use({ refused: ["401 /api/v1/auth/me", "401 /api/v1/transactions"] });
+
+  test("an expired one signs in again on the same page, and signing out ends it", async ({ page, context }) => {
+    await page.goto("/transactions?max=0");
+    await signIn(page, "ada");
+    await expect(page).toHaveTitle(/^Movimentos · /);
+    const address = page.url();
+    await settled(page);
+
+    await context.clearCookies();
+    await page.getByTestId("txn-search").fill("mercado azul");
+    await page.getByTestId("txn-search").press("Enter");
+    await expect(page.getByTestId("login-expired")).not.toBeEmpty();
+    await accessible(page);
+    await signIn(page, "ada");
+    expect(page.url()).toBe(address);
+    await expect(page.getByTestId("txn-table")).toContainText("MERCADO AZUL");
+
+    await page.getByTestId("user-menu").click();
+    await page.getByTestId("sign-out").click();
+    await expect(page.getByTestId("login-username")).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("login-username")).toBeVisible();
+  });
+});
+
+test.describe("signed in", () => {
+  test.use({ storageState: STATE.ada });
+
+  test("the pages, back, forward, and the palette work from the keyboard", async ({ page }) => {
+    await page.goto("/dashboard");
+    await settled(page);
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("skip")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("page-title")).toBeFocused();
+
+    await page.keyboard.press("Control+k");
+    await expect(page.getByTestId("command-query")).toBeFocused();
+    await accessible(page);
+    await page.keyboard.type("regras");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/rules$/);
+    await expect(page.getByTestId("page-title")).toHaveText("Regras");
+
+    await page.goBack();
+    await expect(page.getByTestId("page-title")).toHaveText("Painel");
+    await page.goForward();
+    await expect(page.getByTestId("page-title")).toHaveText("Regras");
+  });
+
+  test("a waiting line is confirmed with Enter and is then in the ledger", async ({ page }) => {
+    await openCards(page);
+    const line = await page.getByTestId("review-description").innerText();
+    const before = await countInLedger(page, line);
+
+    await openCards(page);
+    await expect(page.getByTestId("review-description")).toHaveText(line);
+    const place = await page.getByTestId("review-place").innerText();
+    await page.getByTestId("review-card").focus();
+    // Enter does nothing until a person could read the card.
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("review-place")).not.toHaveText(place);
+    await expect(page.getByTestId("review-card")).toBeFocused();
+
+    expect(await countInLedger(page, line)).toBe(before + 1);
+  });
+
+  test("a note on a line is kept", async ({ page }) => {
+    await page.goto("/transactions");
+    await settled(page);
+    await page.getByTestId("txn-table").getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/transactions\/[0-9a-f-]{36}/);
+    await page.getByTestId("txn-notes").fill("Nota de teste");
+    await page.getByTestId("txn-notes-save").click();
+    await expect(page.getByTestId("txn-notes-save")).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId("txn-notes")).toHaveValue("Nota de teste");
+  });
+});

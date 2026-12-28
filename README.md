@@ -59,4 +59,6 @@ sh scripts/check-ci-local.sh
 
 It needs Docker, `gh` with a login, `uv`, and `actionlint`. It runs the checks of the workflows with the scripts of the commits that they pin, and it names each job that only GitHub or a schedule can run. Node runs in the `node:24-bookworm` image.
 
+`sh scripts/e2e.sh` runs only the browser suite: the web image of this tree, the engine release that the contract names, and a synthetic household, in Playwright. It opens every page on a wide and on a 320 pixel screen, in light and dark, and in both languages, and checks each one with axe. Arguments after `local` go to Playwright, such as `sh scripts/e2e.sh local --project journeys`. `E2E_KEEP=1` leaves the stack up.
+
 To move the engine contract to a newer release, run `contract_lock.py --lock vendor/moneta/contract.lock.json update <tag>` from the [pinned commondevops scripts](https://github.com/pirlruc/commondevops/blob/v6.33.0/scripts/contract_lock.py), then `npm run generate:api`.
