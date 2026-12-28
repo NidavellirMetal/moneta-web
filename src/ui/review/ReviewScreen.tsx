@@ -53,6 +53,7 @@ function Inbox({ batch, tab, actions, onNavigate }: {
   const reading = useAction(batch);
   const [first, setFirst] = useState<Tab | null>(null);
   const [entries, setEntries] = useState<readonly Entry[]>([]);
+  const [rules, setRules] = useState(0);
   const offers = useOffers(actions.original);
   if (first === null && queue.catalog !== null) {
     setFirst(firstTab(queue.lists));
@@ -65,6 +66,7 @@ function Inbox({ batch, tab, actions, onNavigate }: {
     <section data-testid="review-inbox">
       <Alert testId={RELOAD_ERROR} retryTestId={RELOAD_RETRY} what={t("review.what")} failure={queue.failure} onRetry={queue.retry} />
       <Refresh
+        key={rules}
         actions={actions}
         batch={batch}
         onDone={() => {
@@ -82,7 +84,7 @@ function Inbox({ batch, tab, actions, onNavigate }: {
         items={TABS.map((id) => ({ id, href: tabHref(batch, id), label: tabLabel(t, id, queue.lists[id]) }))}
         onNavigate={onNavigate}
       />
-      <List key={current} tab={current} batch={batch} queue={queue} catalog={queue.catalog} actions={actions} writing={writing} reading={reading} offers={offers} entries={entries} setEntries={setEntries} onNavigate={onNavigate} />
+      <List key={current} tab={current} batch={batch} queue={queue} catalog={queue.catalog} actions={actions} writing={writing} reading={reading} offers={offers} entries={entries} setEntries={setEntries} onRule={() => { queue.refresh(); setRules(rules + 1); }} onNavigate={onNavigate} />
     </section>
   );
 }
@@ -99,7 +101,7 @@ function tabLabel(t: (key: "review.tab_high" | "review.tab_decide" | "review.tab
 }
 
 /** One list, keyed by its tab, so that what was ticked or marked stays with it. */
-function List({ tab, batch, queue, catalog, actions, writing, reading, offers, entries, setEntries, onNavigate }: {
+function List({ tab, batch, queue, catalog, actions, writing, reading, offers, entries, setEntries, onRule, onNavigate }: {
   readonly tab: Tab;
   readonly batch: string;
   readonly queue: Queue;
@@ -110,6 +112,8 @@ function List({ tab, batch, queue, catalog, actions, writing, reading, offers, e
   readonly offers: Offers;
   readonly entries: readonly Entry[];
   readonly setEntries: (change: (entries: readonly Entry[]) => readonly Entry[]) => void;
+  /** A new rule changes the lines that wait, a moment later. */
+  readonly onRule: () => void;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
@@ -181,7 +185,7 @@ function List({ tab, batch, queue, catalog, actions, writing, reading, offers, e
       onPutAside={onPutAside}
       onConfirmed={onConfirmed}
       onRegistered={onRegistered}
-      below={<RuleOffer offers={offers} actions={actions} catalog={catalog} onSaved={queue.reload} onNavigate={onNavigate} />}
+      below={<RuleOffer offers={offers} actions={actions} catalog={catalog} onSaved={onRule} onNavigate={onNavigate} />}
       onUndo={onUndo}
       onNavigate={onNavigate}
     />

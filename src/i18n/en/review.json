@@ -124,6 +124,7 @@
     "calculating": "Working out proposals…",
     "calculating_late": "The proposals are still being worked out.",
     "recalculated": "There are new proposals.",
-    "refresh": "Update proposals"
+    "refresh": "Update proposals",
+    "more": "More"
   }
 }

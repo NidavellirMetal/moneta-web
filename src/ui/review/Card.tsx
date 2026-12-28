@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewActions, ReviewCatalog } from "../../api/review.ts";
@@ -10,27 +10,21 @@ import { allowedKeys, cardKeys, labelsOf, type CardCommand } from "../../domain/
 import type { Change } from "../../domain/reviewMoved.ts";
 import { commandFor, shortcutsOn, type Shortcut } from "../../domain/shortcuts.ts";
 import { Confidence } from "../kit/Badge.tsx";
-import { Button } from "../kit/Button.tsx";
 import { CONFIDENCE } from "../kit/look.ts";
 import { MoneyCell } from "../kit/MoneyCell.tsx";
 import { Shortcuts } from "../kit/Shortcuts.tsx";
 import { useLocale } from "../kit/useLocale.ts";
 import { Alert } from "../Remote.tsx";
 import { useSubcategories, type Subcategories } from "../useSubcategories.ts";
+import { Buttons } from "./Buttons.tsx";
 import { Duplicate } from "./Duplicate.tsx";
 import { Labels } from "./Labels.tsx";
 import { CardSplit } from "./Split.tsx";
+import { useFocusOnNext } from "./useFocusOnNext.ts";
 import { Why } from "./Why.tsx";
 
 const NOTICE = "review-notice";
 const KEYS = "review-keys";
-const PREVIOUS = "review-prev";
-const NEXT = "review-next";
-const SPLIT = "review-split";
-const DUPLICATE = "review-skip-duplicate";
-const NOT_OURS = "review-skip-other";
-const REVERT = "review-revert";
-const CONFIRM = "review-confirm";
 
 /** Enter does nothing this long after a new card, so a double press registers no unread line. */
 export const SETTLE_MS = 250;
@@ -114,17 +108,6 @@ function useSettled(id: string): () => boolean {
     shown.current = Date.now();
   }, [id]);
   return () => Date.now() - shown.current >= SETTLE_MS;
-}
-
-/** After a decision the focus moves to the card that took the place of the decided one. */
-function useFocusOnNext(section: RefObject<HTMLElement | null>, id: string, present: readonly string[]): void {
-  const before = useRef(id);
-  useEffect(() => {
-    if (before.current !== id && !present.includes(before.current)) {
-      section.current?.focus();
-    }
-    before.current = id;
-  }, [section, id, present]);
 }
 
 /** The categories whose subcategories the card names. */
@@ -265,29 +248,6 @@ function MovedNote({ card, members, catalog, change }: {
     text = <>{t("review.only_source")}</>;
   }
   return <p role="alert" data-testid="review-changed">{name}{text}</p>;
-}
-
-function Buttons({ card, catalog, edited, onStep, onSplit, onSkip, onRevert, onConfirm }: CardProps & { readonly onSplit: () => void }) {
-  const { t } = useTranslation();
-  const locale = useLocale();
-  const label = card.parts.length === 1 ? codeLabel(catalog.scopes, card.parts[0]?.scopeCode ?? "", locale) : "";
-  return (
-    <div className="review-foot">
-      <div className="review-actions">
-        <Button variant="quiet" testId={PREVIOUS} onClick={() => { onStep(-1); }}>{t("review.previous")}</Button>
-        <Button variant="quiet" testId={NEXT} onClick={() => { onStep(1); }}>{t("review.next")}</Button>
-        <Button testId={SPLIT} onClick={onSplit}>{t("review.split")}</Button>
-        <Button testId={DUPLICATE} onClick={() => { onSkip("duplicate"); }}>{t("review.skip_duplicate")}</Button>
-        <Button testId={NOT_OURS} onClick={() => { onSkip("not_ours"); }}>{t("review.skip_not_ours")}</Button>
-        {edited ? <Button testId={REVERT} onClick={onRevert}>{t("review.revert")}</Button> : null}
-      </div>
-      <div className="review-confirm">
-        <Button variant="primary" testId={CONFIRM} blocked={canConfirm(card) ? null : t("review.hold")} onClick={onConfirm}>
-          {card.parts.length > 1 ? t("review.confirm_split") : t("review.confirm_as", { scope: label })}
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 function onKey(event: KeyboardEvent, table: readonly Shortcut<CardCommand>[], run: (command: CardCommand) => void): void {

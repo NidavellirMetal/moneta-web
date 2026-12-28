@@ -64,5 +64,6 @@
   "two_remainders": "Só uma parte pode ficar com o resto.",
   "unallocated": "O modelo deixa parte do montante de fora.",
   "too_many_views": "Já tem 50 vistas guardadas. Remova uma.",
-  "view_name_taken": "Já tem uma vista com este nome."
+  "view_name_taken": "Já tem uma vista com este nome.",
+  "file_unreadable": "O navegador já não consegue ler o ficheiro. Escolha-o outra vez."
 }

@@ -39,7 +39,7 @@ void test("a signed-out visit is the form and a session opens the shell", async 
   }
 });
 
-void test("the import path renders the wizard under the shell title", async () => {
+void test("the import path renders the import page under the shell title", async () => {
   const api = createApi("https://moneta.test", {
     cookie: () => "",
     onUnauthorized() { return undefined; },
@@ -57,7 +57,7 @@ void test("the import path renders the wizard under the shell title", async () =
     await Promise.resolve();
   });
   assert.equal(textByTestId(view.host, "page-title"), instance.t("nav.import"));
-  assert.equal(textByTestId(view.host, "import-upload"), instance.t("import.upload"));
+  assert.equal(textByTestId(view.host, "import-no-account"), instance.t("import.no_account"));
   view.unmount();
   const ledger = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/transactions", theme: "light" }),

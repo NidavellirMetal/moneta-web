@@ -17,7 +17,7 @@
 | P7 T2 | Typed client, pagination cap, `parseMinor`, and `MoneyInput`. fast-check round-trips both locales. |
 | P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
 | P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
-| P7 T4 | On `main` as `3e2144b` (PR #6). Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
+| P7 T4 | On `main` as `3e2144b` (PR #6). The first upload wizard on `/import`. MW-009-T3 replaced it. Nothing is registered here. |
 | P7 T5 | On `main` as `d24b23b` (PR #8). Registered lines on `/transactions`. The drawer edits the split: equal shares, percents, add, remove, and a remainder that must be zero before save. A scope change asks for confirmation and sends the attestation. A part that already has a subcategory cannot be replaced, because the engine has no subcategory list. The detail has no beneficiary, so a save sends none. Tags are names. The list filter is the `q` query only. Explain, templates, bulk edit, and link editing are not on this page. |
 | P7 T6 | On `main` as `f2d9010` (PR #12). Card mode and table mode on `/review`. A pending line is confirmed with the proposal hash the person saw. Changing the scope or category patches the proposal first, then confirms. A `proposal_changed` refusal replaces the card. Skip and confirm take the whole confirmation group. Table mode selects at most the loaded page. "Confirmar selecionados" shows the per-scope summary and sends it with `POST /api/v1/staging:confirm`. A high-confidence row brings the rest of its confirmation group with it. |
 | P8 T1 | On `main` as `0e4ce67` (PR #14). Dashboard on `/dashboard`. The month comes from `GET /api/v1/reports/dashboard`. Pending rows stay out of the totals and, when any are waiting, a banner links to Rever. Category bars and the twelve-month columns are drawn from `chartOptions.ts`. A bar opens Movimentos with that category and that month. The transfer figure has no adult name: null means the household has no pair, zero means nothing is owed. |
@@ -43,6 +43,7 @@
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
 | MW-009-T10 | The contract is engine `v0.2.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
+| MW-009-T3 | Import is `src/ui/import/`: file, columns of a CSV, result, history, and profiles. `src/domain/csvPreview.ts` reads the start of a CSV as the engine does, and `csvGuess.ts` proposes the options. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
 | MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
 
@@ -133,7 +134,9 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The tests need Node 24. Node 22 fails in jsdom with `ERR_VM_MODULE_LINK_FAILURE`. Without Node 24 on the host, run one command in the image: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w node:24-alpine npm run -s test`. `scripts/check-ci-local.sh` already uses that version.
 - fast-check 5 returns a promise from `fc.assert`. A property test without `await` checks nothing. The lint rule `no-floating-promises` catches it.
 - `uploadFile` turns the typed body into a form with `bodySerializer`. A saved profile is options only.
-- The history and staged summary show pending, skipped, and possible duplicates. The engine returns a balance check and confidence bands, which the import page does not show yet. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
+- An upload without a `profile_id` is read with the layouts the engine knows. The options of a profile use the names of the engine, which refuses any other key, and a profile of `0.1.0` has other names: it is listed as old and is not sent. The preview is a copy of the rules of the engine (`skip_rows` counts parsed rows, the reading stops at the first empty booking date), so change it when they change. The bytes are read in the browser and are never sent, stored, or logged from there.
+- A conversion fee is tied to its purchase only when the purchase has `original_amount`. The cell must look like `110,00USD`. An import with a mapped CSV has no period, so its link to the lines shows every line of the account.
+- A revert that is refused with `edited_after_confirm` does not name the lines, so the second question links to the lines of the account in those days.
 - A part holds ids and the engine takes codes, so `allocationSave` waits for the subcategories of each category in use. An unknown tag blocks the save. Every edited part is saved with the source `manual`, also after a template, so a rules run leaves it alone.
 - The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are SVG from `src/ui/charts`. ECharts is not a dependency.
 - The filters of the transactions are in `domain/filters.ts`. `listHref` and `lineHref` build the addresses, `lineQuery` the request, and `viewQuery` leaves the search text out of a saved view. `monthLinesHref` builds the address of a month.
@@ -158,15 +161,15 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - Every confirm on Review goes through `saveThenConfirm`, which patches each row that differs from the stored proposal first. A new way to confirm must use it. The same rule applies anywhere: a button that acts on stored data saves, or refuses, what is edited on screen.
 - Review is `src/ui/review/`. `saveThenConfirm` is in `decisions.ts`. A list is read one confidence band at a time (`loadPage`), and what a visit changed lives in `domain/reviewQueue.ts`, never in the pages. A bulk confirm reads the rows again first.
 - The engine relabels the fees of an edited purchase and returns them in `followed`. `withParts` in `domain/review.ts` shows the same parts before the save. Never save a line with `followsId`: the engine would mark it as edited, and it would stop following. `saveThenConfirm` stops when a fee comes back with other parts than the screen showed.
-- A label of the model is `category|subcategory` (`domain/guesses.ts`). `readWhy` reads the explanation of a staged row, and `domain/explain.ts` the one of a registered line.
+- A label of the model is `category|subcategory` (`domain/guesses.ts`), with `*` when it has no subcategory. Never send the star. `readWhy` reads the explanation of a staged row, and `domain/explain.ts` the one of a registered line.
+- A rule that is saved in Review starts `Refresh.tsx` again, because the engine works the lines out a moment later.
 - `Refresh.tsx` asks `GET /staging/summary` every two seconds for a minute while `refresh_pending` is true. `queue.refresh` keeps the edits, and `queue.reload` forgets them. The card on screen is held by its id, so a second read does not move it.
 - The tabs of Review count the lines that are loaded. The engine counts lines per confidence band, but its number includes fees, and the tabs count purchases.
-- Not fixed, found on the way: the import profile picked on `/import` is not sent, because the engine document declares no field for it. On `/rules/exchange` the plan on screen is not previewed again when the name-conflict choice changes. On `/rules/runs/:id` the ticks are not cleared when a new preview replaces a stale one.
+- Not fixed, found on the way: on `/rules/exchange` the plan on screen is not previewed again when the name-conflict choice changes. On `/rules/runs/:id` the ticks are not cleared when a new preview replaces a stale one.
 
 ## Suggested next work
 
 1. Release the image of PR #70, and move the homelab pin and health check together.
-2. Rebuild the import page on engine `0.2.0`: the options of a profile, `profile_id`, the balance, and the bands (MW-009-T3).
-3. Do not register an imported line without confirmation.
+2. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Joint and Personal pages; before that Cash and Cashback; before that the browser suite; before that engine contract `v0.2.0` pinned, and Review uses what it sends; before that the transactions pages).*
+*Last updated: 2026-12-28 (Import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.2.0`).*

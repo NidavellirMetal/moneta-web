@@ -227,6 +227,12 @@ export function formatMinor(amountMinor: number, locale: Locale, { signed = fals
   return `${sign}€${body}.${cents}`;
 }
 
+/** An amount of a file, which can be in another currency. */
+export function formatMoney(amountMinor: number, currency: string | null, locale: Locale): string {
+  const euros = formatMinor(amountMinor, locale);
+  return currency === null || currency === "EUR" ? euros : `${euros.replace("€", "").trimEnd()}${NBSP}${currency}`;
+}
+
 /** Whole euros, for the steps of an axis. */
 export function formatEuros(amountMinor: number, locale: Locale): string {
   return formatMinor(amountMinor, locale).replace(/[.,]\d{2}(?=\D*$)/, "");
