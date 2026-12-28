@@ -6,6 +6,8 @@ set -eu
 ROOT="$(git rev-parse --show-toplevel)"
 cd "${ROOT}"
 sh scripts/check-submodule-pins.sh
+# This job also runs for Dependabot, so a hold that ran out stops its pull requests too.
+sh scripts/check-review-dates.sh
 
 # Peeled commit for annotated tag github-scaffold 1.23.0.
 SCAFFOLD_TAG="1.23.0"

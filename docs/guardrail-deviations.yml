@@ -8,7 +8,16 @@
 #
 # Being stricter than the org default is always allowed and needs no entry here.
 
-deviations: []
+deviations:
+  - id: SC-DEP-003
+    why: >-
+      TypeScript stays at 6.0. typescript-eslint requires a version below 6.1, so npm refuses
+      TypeScript 7, and the monthly update failed as a whole. Patch and security updates still
+      arrive. scripts/check-review-dates.sh fails after the review date.
+    epic: MW-011
+    owner: pirlruc
+    approved_by: Engineering Lead
+    review: 2027-01-28
 
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.

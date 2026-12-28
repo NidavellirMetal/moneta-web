@@ -748,3 +748,39 @@ milestones:
               - The container workflow passes on the pull request
             guardrail_refs:
               - DOCKER-SEC-001
+      - id: MW-011
+        status: open
+        title: Hold TypeScript below 6.1 until typescript-eslint supports it
+        overview:
+          problem: >-
+            typescript-eslint requires a TypeScript below 6.1, so npm cannot
+            install TypeScript 7. The monthly update holds all packages in one
+            pull request, and that failed as a whole.
+          goal: >-
+            The other updates arrive, and nobody can forget the hold.
+        decision: >-
+          In the context of a monthly update in one pull request, facing one
+          package that cannot be installed yet, we decided to leave out its
+          minor and major versions for one month, to achieve updates that can
+          be merged, accepting that every pipeline fails after 2027-01-28 until
+          the hold is removed or renewed.
+        acceptance_criteria:
+          - Patch and security updates of TypeScript still arrive
+          - A check fails on every pull request after the review date
+          - The hold and its deviation are removed together
+        guardrail_refs:
+          - SC-DEP-003
+        tasks:
+          - id: MW-011-T1
+            status: open
+            title: Take TypeScript 7 and remove the hold
+            instructions:
+              files:
+                - package.json
+                - .github/dependabot.yml
+                - docs/guardrail-deviations.yml
+            verification:
+              - npm view typescript-eslint peerDependencies.typescript allows the new version
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - SC-DEP-003
