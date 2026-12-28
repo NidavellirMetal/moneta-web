@@ -146,7 +146,7 @@ void test("reports, cashback, and cash render under the shell", async () => {
     await Promise.resolve();
   });
   assert.equal(textByTestId(reports.host, "page-title"), instance.t("nav.reports"));
-  assert.equal(textByTestId(reports.host, "reports-empty"), instance.t("report.none"));
+  assert.equal(textByTestId(reports.host, "reports-empty"), instance.t("reports.no_spending"));
   reports.unmount();
   const cashback = await renderWithLocale(
     createElement(App, { instance, api, user, path: "/cashback", theme: "light" }),

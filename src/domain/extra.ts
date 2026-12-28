@@ -1,81 +1,10 @@
-import { reportWindow, type ReportWindow } from "./household.ts";
-
-/** Tabs the engine can fill. A beneficiary list is not one of them. */
-export const REPORT_TABS = ["annual", "trends", "tags", "cards"] as const;
-
-export type ReportTab = (typeof REPORT_TABS)[number];
-
-/** Trend axes the engine accepts. */
-export const TREND_DIMENSIONS = ["category", "subcategory", "tag", "beneficiary", "merchant"] as const;
-
-export type TrendDimension = (typeof TREND_DIMENSIONS)[number];
+import type { ReportWindow } from "./household.ts";
+import { num, record, text } from "./json.ts";
 
 interface Bilingual {
   readonly pt: string;
   readonly en: string;
 }
-
-interface AmountRow {
-  readonly code: string;
-  readonly label: Bilingual;
-  readonly amountMinor: number;
-}
-
-interface AnnualYear {
-  readonly year: number;
-  readonly totalMinor: number;
-  readonly categories: readonly AmountRow[];
-}
-
-export interface AnnualReport {
-  readonly pendingCount: number;
-  readonly pendingMinor: number;
-  readonly years: readonly AnnualYear[];
-}
-
-interface TrendPoint {
-  readonly period: string;
-  readonly amountMinor: number;
-}
-
-export interface TrendReport {
-  readonly pendingCount: number;
-  readonly pendingMinor: number;
-  readonly points: readonly TrendPoint[];
-}
-
-interface TagTotal {
-  readonly name: string;
-  readonly kind: string;
-  readonly totalMinor: number;
-  readonly first: string;
-  readonly last: string;
-}
-
-export interface TagReport {
-  readonly pendingCount: number;
-  readonly pendingMinor: number;
-  readonly tags: readonly TagTotal[];
-}
-
-interface CardStatement {
-  readonly id: string;
-  readonly status: string;
-  readonly differenceMinor: number;
-  readonly debitedMinor: number;
-}
-
-export interface CardReport {
-  readonly pendingCount: number;
-  readonly pendingMinor: number;
-  readonly statements: readonly CardStatement[];
-}
-
-export type ReportBundle =
-  | { readonly tab: "annual"; readonly report: AnnualReport }
-  | { readonly tab: "trends"; readonly report: TrendReport }
-  | { readonly tab: "tags"; readonly report: TagReport }
-  | { readonly tab: "cards"; readonly report: CardReport };
 
 interface CashbackStatement {
   readonly id: string;
@@ -179,12 +108,6 @@ export interface CashBody {
   readonly allocations: CashAllocation[];
 }
 
-export interface TrendQuery {
-  readonly window: ReportWindow;
-  readonly dimension: TrendDimension;
-  readonly key: string;
-}
-
 export interface CashbackQuery {
   readonly year: number;
   /** The code of a programme. Empty asks for the first one. */
@@ -208,62 +131,12 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FIRST_YEAR = 2000;
 const LAST_YEAR = 2100;
 
-/** The report tab. `/reports` is the annual history. */
-export function reportTab(path: string): ReportTab {
-  const value = bare(path);
-  if (value === "/reports/trends") {
-    return "trends";
-  }
-  if (value === "/reports/tags") {
-    return "tags";
-  }
-  if (value === "/statements") {
-    return "cards";
-  }
-  return "annual";
-}
-
-/** Dimension, or category when the query is not one the engine accepts. */
-export function trendDimension(value: string): TrendDimension {
-  for (const item of TREND_DIMENSIONS) {
-    if (item === value) {
-      return item;
-    }
-  }
-  return "category";
-}
-
-/** The trend request. An empty key is not sent. */
-export function trendQuery(path: string, now: Date): TrendQuery {
-  return {
-    window: reportWindow(path, now),
-    dimension: trendDimension(param(path, "dimension")),
-    key: param(path, "key"),
-  };
-}
-
 /** Cashback year and programme. */
 export function cashbackQuery(path: string, now: Date): CashbackQuery {
   return {
     year: cashbackYear(param(path, "year"), now.getFullYear()),
     program: param(path, "program"),
   };
-}
-
-/** Annual and card pages ignore the span. Trends and tags keep it. */
-export function reportsHref(
-  tab: ReportTab,
-  window: ReportWindow,
-  dimension: TrendDimension,
-  key: string,
-): string {
-  if (tab === "annual") {
-    return "/reports/annual";
-  }
-  if (tab === "cards") {
-    return "/statements";
-  }
-  return spannedHref(tab, window, dimension, key);
 }
 
 /** Cashback address. */
@@ -318,50 +191,6 @@ export function isoDate(now: Date): string {
   return `${String(now.getFullYear())}-${month}-${day}`;
 }
 
-/** Annual history. Years without an expense are absent. */
-export function readAnnual(value: unknown): AnnualReport | null {
-  const body = record(value);
-  const pending = body === null ? null : pendingOf(body.pending);
-  if (body === null || pending === null || !Array.isArray(body.years)) {
-    return null;
-  }
-  return { pendingCount: pending.count, pendingMinor: pending.total, years: body.years.flatMap(readYear) };
-}
-
-/** One monthly series. */
-export function readTrend(value: unknown): TrendReport | null {
-  const body = record(value);
-  const pending = body === null ? null : pendingOf(body.pending);
-  if (body === null || pending === null || !Array.isArray(body.points)) {
-    return null;
-  }
-  return { pendingCount: pending.count, pendingMinor: pending.total, points: body.points.flatMap(readPoint) };
-}
-
-/** Tag totals for the span. */
-export function readTags(value: unknown): TagReport | null {
-  const body = record(value);
-  const pending = body === null ? null : pendingOf(body.pending);
-  if (body === null || pending === null || !Array.isArray(body.tags)) {
-    return null;
-  }
-  return { pendingCount: pending.count, pendingMinor: pending.total, tags: body.tags.flatMap(readTag) };
-}
-
-/** Card statements and how they sit against the ledger. */
-export function readCards(value: unknown): CardReport | null {
-  const body = record(value);
-  const pending = body === null ? null : pendingOf(body.pending);
-  if (body === null || pending === null || !Array.isArray(body.statements)) {
-    return null;
-  }
-  return {
-    pendingCount: pending.count,
-    pendingMinor: pending.total,
-    statements: body.statements.flatMap(readCard),
-  };
-}
-
 /** One programme for one year. */
 export function readCashback(value: unknown): CashbackReport | null {
   const body = record(value);
@@ -414,18 +243,6 @@ export function readCashCatalog(accounts: unknown, scopes: unknown, categories: 
   };
 }
 
-function spannedHref(tab: ReportTab, window: ReportWindow, dimension: TrendDimension, key: string): string {
-  const params = new URLSearchParams();
-  params.set("from", window.from);
-  params.set("to", window.to);
-  if (tab === "trends") {
-    params.set("dimension", dimension);
-    params.set("key", key);
-    return `/reports/trends?${params.toString()}`;
-  }
-  return `/reports/tags?${params.toString()}`;
-}
-
 function entryReady(draft: CashDraft, amount: number | null): boolean {
   if (amount === null || draft.accountId === "" || draft.currency === "" || draft.scopeCode === "") {
     return false;
@@ -462,59 +279,6 @@ function clampYear(year: number): number {
     return LAST_YEAR;
   }
   return year;
-}
-
-function readYear(value: unknown): AnnualYear[] {
-  const body = record(value);
-  const year = body === null ? null : num(body.year);
-  const total = body === null ? null : num(body.total_minor);
-  if (body === null || year === null || total === null || !Array.isArray(body.categories)) {
-    return [];
-  }
-  return [{ year, totalMinor: total, categories: body.categories.flatMap(readAmount) }];
-}
-
-function readAmount(value: unknown): AmountRow[] {
-  const body = record(value);
-  const amount = body === null ? null : num(body.amount_minor);
-  if (body === null || amount === null || typeof body.code !== "string") {
-    return [];
-  }
-  return [{ code: body.code, label: labelOf(body.label), amountMinor: amount }];
-}
-
-function readPoint(value: unknown): TrendPoint[] {
-  const body = record(value);
-  const amount = body === null ? null : num(body.amount_minor);
-  if (body === null || amount === null || typeof body.period !== "string") {
-    return [];
-  }
-  return [{ period: body.period, amountMinor: amount }];
-}
-
-function readTag(value: unknown): TagTotal[] {
-  const body = record(value);
-  const total = body === null ? null : num(body.total_minor);
-  if (body === null || total === null || typeof body.name !== "string") {
-    return [];
-  }
-  return [{
-    name: body.name,
-    kind: text(body.kind),
-    totalMinor: total,
-    first: text(body.first),
-    last: text(body.last),
-  }];
-}
-
-function readCard(value: unknown): CardStatement[] {
-  const body = record(value);
-  const difference = body === null ? null : num(body.difference_minor);
-  const debited = body === null ? null : num(body.amount_debited_minor);
-  if (body === null || difference === null || debited === null || typeof body.id !== "string") {
-    return [];
-  }
-  return [{ id: body.id, status: text(body.status), differenceMinor: difference, debitedMinor: debited }];
 }
 
 function cashbackHead(body: Record<string, unknown> | null): Omit<CashbackReport, "statements" | "months"> | null {
@@ -660,30 +424,8 @@ function labelOf(value: unknown): Bilingual {
   return { pt: text(body["pt-PT"]), en: text(body.en) };
 }
 
-function bare(path: string): string {
-  return path.split("?")[0] ?? path;
-}
-
 function param(path: string, name: string): string {
   const mark = path.indexOf("?");
   const query = new URLSearchParams(mark < 0 ? "" : path.slice(mark));
   return query.get(name) ?? "";
-}
-
-function record(value: unknown): Record<string, unknown> | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return null;
-  }
-  return Object.fromEntries(Object.entries(value));
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
-function num(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isInteger(value)) {
-    return null;
-  }
-  return value;
 }

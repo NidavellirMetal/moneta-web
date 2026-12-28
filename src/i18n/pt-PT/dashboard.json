@@ -1,6 +1,5 @@
 {
   "dash": {
-    "pending": "Existem {{count}} movimentos por confirmar neste período; os totais podem mudar. {{amount}}",
     "what": "o mês",
     "pending_month_one": "{{count}} movimento por confirmar neste mês ({{amount}}). Os totais podem mudar.",
     "pending_month_other": "{{count}} movimentos por confirmar neste mês ({{amount}}). Os totais podem mudar.",

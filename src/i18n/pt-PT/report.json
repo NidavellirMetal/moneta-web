@@ -1,7 +1,5 @@
 {
   "report": {
-    "previous": "Ano anterior",
-    "next": "Ano seguinte",
     "month": "Mensal",
     "semester": "Semestral",
     "year": "Anual",

@@ -63,7 +63,9 @@
     "rule": "Editar regra",
     "run": "Pré-visualização de regras",
     "document": "{{page}} · {{app}}",
-    "template": "Modelo de divisão"
+    "template": "Modelo de divisão",
+    "statement": "Extrato do cartão",
+    "report_tags": "Gastos por etiqueta"
   },
   "remote": {
     "loading": "A carregar",

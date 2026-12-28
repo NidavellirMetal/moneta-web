@@ -45,7 +45,6 @@ interface Options {
 async function open(context: TestContext, { path = "/cash", locale = "en", load, save }: Options = {}) {
   const visited: string[] = [];
   const actions: ExtraActions = {
-    loadReport: () => Promise.resolve(refused(409, "not_found")),
     loadCashback: () => Promise.resolve(refused(409, "not_found")),
     loadCashPage: load ?? (() => Promise.resolve(page)),
     saveCash: save ?? (() => Promise.resolve(null)),
