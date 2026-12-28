@@ -163,10 +163,12 @@ export function withLabels(parts: readonly ReviewPart[], index: number, labels: 
 
 /**
  * A purchase with other parts, and its fees as they will be. The engine gives
- * them the same labels in the same ratio when the purchase is saved.
+ * them the same labels in the same ratio when the purchase is saved. A fee that
+ * a person edits by itself, because its purchase is no longer pending, stops
+ * following it: only a line that does not follow is saved.
  */
 export function withParts(cards: readonly ReviewCard[], card: ReviewCard, parts: readonly ReviewPart[]): readonly ReviewCard[] {
-  return [{ ...card, parts }, ...cards.filter((item) => item.followsId === card.id).map((fee) => ({ ...fee, parts: copied(fee, parts) }))];
+  return [{ ...card, followsId: undefined, parts }, ...cards.filter((item) => item.followsId === card.id).map((fee) => ({ ...fee, parts: copied(fee, parts) }))];
 }
 
 function copied(fee: ReviewCard, parts: readonly ReviewPart[]): readonly ReviewPart[] {

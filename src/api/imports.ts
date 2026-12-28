@@ -1,44 +1,82 @@
 import type { Client } from "openapi-fetch";
 
-import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
-import { catalogFrom, readBatch, readProfileId, revertCounts, type Reverted } from "../domain/importRead.ts";
-import type { ImportCatalog, ProfileDraft } from "../domain/importWizard.ts";
-import type { ImportActions } from "../ui/ImportScreen.tsx";
+import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import {
+  readAccounts,
+  readImport,
+  readImports,
+  readProfile,
+  readProfiles,
+  readUploaded,
+  revertCounts,
+  type ImportCatalog,
+  type ImportRow,
+  type Profile,
+  type Reverted,
+  type Uploaded,
+} from "../domain/importRead.ts";
+import type { CSV_PARSER, CsvOptions } from "../domain/csvOptions.ts";
+import { readCursor } from "../domain/reclassify.ts";
 import type { paths } from "../generated/schema.ts";
+import type { Page } from "../ui/usePages.ts";
 
-type Staged = {
-  readonly batchId: string;
-  readonly pending: number;
-  readonly skipped: number;
-  readonly possibleDuplicates: number;
-};
+/** A way to read a CSV, as it is stored. */
+export interface ProfileDraft {
+  readonly code: string;
+  readonly name: string;
+  readonly parser: typeof CSV_PARSER;
+  readonly options: CsvOptions;
+  readonly account_id: string | null;
+}
 
-/** Engine calls for the wizard. An upload is staged and is not registered. */
+/** What the import page asks the engine to do. None of these registers a line. */
+export interface ImportActions {
+  readonly catalog: () => Promise<ImportCatalog | Failure>;
+  /** Imports, newest first. */
+  readonly history: (cursor: string | null) => Promise<Page<ImportRow> | Failure>;
+  readonly read: (id: string) => Promise<ImportRow | Failure>;
+  /** `profileId` names the saved columns of a CSV. */
+  readonly upload: (accountId: string, file: File, profileId: string | null) => Promise<Uploaded | Failure>;
+  /** `force` also removes lines that were changed after they were registered. */
+  readonly revert: (id: string, force: boolean) => Promise<Reverted | Failure>;
+  /** Store a new profile, or replace the one with this id. */
+  readonly saveProfile: (draft: ProfileDraft, id: string | null) => Promise<Profile | Failure>;
+  /** The imports that used the profile stay. */
+  readonly removeProfile: (id: string) => Promise<{ readonly ok: true } | Failure>;
+}
+
 export function importActions(api: Client<paths>): ImportActions {
   return {
-    load: () => loadCatalog(api),
-    upload: (accountId, file) => uploadFile(api, accountId, file),
-    saveProfile: (draft) => saveProfile(api, draft),
-    revert: (batchId) => revertBatch(api, batchId),
+    catalog: () => loadCatalog(api),
+    history: (cursor) => loadHistory(api, cursor),
+    read: async (id) => parsed(await outcome(api.GET("/api/v1/imports/{batch_id}", { params: { path: { batch_id: id } } })), readImport),
+    upload: (accountId, file, profileId) => uploadFile(api, accountId, file, profileId),
+    revert: (id, force) => revertImport(api, id, force),
+    saveProfile: (draft, id) => saveProfile(api, draft, id),
+    removeProfile: async (id) => failureOf(await outcome(api.DELETE("/api/v1/import-profiles/{profile_id}", { params: { path: { profile_id: id } } }))) ?? { ok: true },
   };
 }
 
-/** Read the three lists. */
-export async function loadCatalog(api: Client<paths>): Promise<ImportCatalog | Failure> {
-  const accounts = await outcome(api.GET("/api/v1/accounts"));
-  const profiles = await outcome(api.GET("/api/v1/import-profiles"));
-  const history = await outcome(api.GET("/api/v1/imports"));
-  return firstFailure(accounts, profiles, history)
-    ?? catalogFrom(dataOf(accounts), dataOf(profiles), dataOf(history));
+const ALL = { params: { query: { limit: 200 } } } as const;
+
+async function loadCatalog(api: Client<paths>): Promise<ImportCatalog | Failure> {
+  const accounts = await outcome(api.GET("/api/v1/accounts", ALL));
+  const profiles = await outcome(api.GET("/api/v1/import-profiles", ALL));
+  return firstFailure(accounts, profiles) ?? { accounts: readAccounts(dataOf(accounts)), profiles: readProfiles(dataOf(profiles)) };
 }
 
-/** Stage one file. The response counts are not a registration. */
-export async function uploadFile(api: Client<paths>, accountId: string, file: File): Promise<Staged | Failure> {
+async function loadHistory(api: Client<paths>, cursor: string | null): Promise<Page<ImportRow> | Failure> {
+  const query = { limit: 50, ...(cursor === null ? {} : { cursor }) };
+  return parsed(await outcome(api.GET("/api/v1/imports", { params: { query } })), (data) => ({ rows: readImports(data), next: readCursor(data) }));
+}
+
+/** Stage one file. The name, the bytes, and the choices go to the engine and nowhere else. */
+async function uploadFile(api: Client<paths>, accountId: string, file: File, profileId: string | null): Promise<Uploaded | Failure> {
   const sent = await outcome(api.POST("/api/v1/imports", {
-    body: { account_id: accountId, file },
+    body: { account_id: accountId, file, ...(profileId === null ? {} : { profile_id: profileId }) },
     bodySerializer: formOf,
   }));
-  return parsed(sent, (data) => stagedOf(data, file.name));
+  return parsed(sent, readUploaded);
 }
 
 function formOf(body: Readonly<Record<string, string | File>> = {}): FormData {
@@ -49,33 +87,14 @@ function formOf(body: Readonly<Record<string, string | File>> = {}): FormData {
   return form;
 }
 
-/** Store a CSV mapping. */
-export async function saveProfile(
-  api: Client<paths>,
-  draft: ProfileDraft,
-): Promise<{ readonly id: string } | Failure> {
-  const sent = await outcome(api.POST("/api/v1/import-profiles", { body: draft }));
-  return parsed(sent, (data) => {
-    const id = readProfileId(data);
-    return id === null ? null : { id };
-  });
-}
-
-/** Discard one batch. */
-export async function revertBatch(api: Client<paths>, batchId: string): Promise<Reverted | Failure> {
-  const sent = await outcome(api.POST("/api/v1/imports/{batch_id}:revert", { params: { path: { batch_id: batchId } } }));
+async function revertImport(api: Client<paths>, id: string, force: boolean): Promise<Reverted | Failure> {
+  const sent = await outcome(api.POST("/api/v1/imports/{batch_id}:revert", { params: { path: { batch_id: id }, query: { force } } }));
   return isFailure(sent) ? sent : revertCounts(sent.data);
 }
 
-function stagedOf(body: unknown, fileName: string): Staged | null {
-  const batch = readBatch(body, fileName);
-  if (batch === null) {
-    return null;
-  }
-  return {
-    batchId: batch.id,
-    pending: batch.pending,
-    skipped: batch.skipped,
-    possibleDuplicates: batch.possibleDuplicates,
-  };
+async function saveProfile(api: Client<paths>, draft: ProfileDraft, id: string | null): Promise<Profile | Failure> {
+  const body = { ...draft, options: { ...draft.options } };
+  return parsed(id === null
+    ? await outcome(api.POST("/api/v1/import-profiles", { body }))
+    : await outcome(api.PUT("/api/v1/import-profiles/{profile_id}", { params: { path: { profile_id: id } }, body })), readProfile);
 }
