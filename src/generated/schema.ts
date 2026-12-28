@@ -8323,6 +8323,7 @@ export interface operations {
                 merchant_key?: string | null;
                 q?: string | null;
                 confirmed_by?: string | null;
+                batch_id?: string | null;
                 account_ids?: string[] | null;
                 scope_ids?: string[] | null;
                 category_ids?: string[] | null;

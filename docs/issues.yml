@@ -607,3 +607,16 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - WEB-A11Y-001
+          - id: MW-009-T20
+            status: done
+            title: Pin the engine 0.3.0 contract, and open the lines of one import
+            instructions:
+              files:
+                - vendor/moneta
+                - src/domain/filters.ts
+                - src/domain/csvOptions.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The link of an import lists the lines it registered, and no other
+            guardrail_refs:
+              - APP-HTTP-005

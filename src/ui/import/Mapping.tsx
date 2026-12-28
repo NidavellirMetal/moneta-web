@@ -141,17 +141,17 @@ function ColumnPick({ label, empty, value, choices, onChange }: {
 export function FormatFields({ options, onChange }: { readonly options: CsvOptions; readonly onChange: (options: CsvOptions) => void }) {
   const { t } = useTranslation();
   const decimals: readonly Option[] = [{ value: ",", label: t("import.comma") }, { value: ".", label: t("import.point") }];
-  const groups: readonly Option[] = [{ value: "", label: t("import.no_groups") }, { value: ".", label: t("import.point") }, { value: " ", label: t("import.space") }];
+  const groups: readonly (Option & { readonly value: CsvOptions["thousands_separator"] })[] = [{ value: "", label: t("import.no_groups") }, { value: ".", label: t("import.point") }, { value: ",", label: t("import.comma") }, { value: " ", label: t("import.space") }];
   const signs: readonly Option[] = [{ value: "as_is", label: t("import.sign_as_is") }, { value: "invert", label: t("import.sign_invert") }];
   return (
     <div className="import-fields">
       <Pick label={t("import.date_format")} value={options.date_format} choices={DATE_FORMATS.map((value) => ({ value, label: formatExample(value) }))} onChange={(date_format) => { onChange({ ...options, date_format }); }} />
-      <Pick label={t("import.decimal")} value={options.decimal_separator} choices={decimals} onChange={(value) => { onChange(value === "." ? withPoint(options) : { ...options, decimal_separator: "," }); }} />
+      <Pick label={t("import.decimal")} value={options.decimal_separator} choices={decimals} onChange={(value) => { onChange(withDecimal(options, value === "." ? value : ",")); }} />
       <Pick
         label={t("import.thousands")}
         value={options.thousands_separator}
         choices={groups.filter((choice) => choice.value !== options.decimal_separator)}
-        onChange={(value) => { onChange({ ...options, thousands_separator: value === "." || value === " " ? value : "" }); }}
+        onChange={(value) => { onChange({ ...options, thousands_separator: groups.find((choice) => choice.value === value)?.value ?? "" }); }}
       />
       <Pick label={t("import.sign")} value={options.amount_sign} choices={signs} onChange={(value) => { onChange({ ...options, amount_sign: value === "invert" ? value : "as_is" }); }} />
       <Field label={t("import.default_currency")}>
@@ -161,7 +161,8 @@ export function FormatFields({ options, onChange }: { readonly options: CsvOptio
   );
 }
 
-/** A point cannot mark the cents and the thousands. */
-function withPoint(options: CsvOptions): CsvOptions {
-  return { ...options, decimal_separator: ".", thousands_separator: options.thousands_separator === "." ? "" : options.thousands_separator };
+/** One character cannot mark the cents and the thousands, so the thousands take the other one. */
+function withDecimal(options: CsvOptions, decimal: CsvOptions["decimal_separator"]): CsvOptions {
+  const other = decimal === "," ? "." : ",";
+  return { ...options, decimal_separator: decimal, thousands_separator: options.thousands_separator === decimal ? other : options.thousands_separator };
 }

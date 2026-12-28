@@ -49,7 +49,7 @@ void test("the profiles are the ones of the account, and the only one of its own
 
 void test("the addresses of an import", () => {
   assert.deepEqual(["/import", "/import/history?x=1", "/import/profiles", "/import/other"].map(importTab), ["file", "history", "profiles", "file"]);
-  assert.equal(linesHref({ accountId: "a", from: "2026-11-01", to: "" }), "/transactions?from=2026-11-01&account=a");
+  assert.equal(linesHref({ id: "b1" }), "/transactions?import=b1");
   assert.deepEqual([importHref({ id: "b 1", pending: 1 }), importHref({ id: "b1", pending: 0 })], ["/review?batch=b%201", "/import/history"]);
 });
 

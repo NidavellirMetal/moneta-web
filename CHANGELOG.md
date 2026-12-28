@@ -74,6 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bank debit of a statement can be chosen, changed, and removed.
 - Accounts and members is a new page. It adds and closes accounts, says which one has no default scope and refuses imports, keeps the members, and sets what each adult pays of the joint scope and from which day.
 - Categories shows each category with its subcategories and its chart colour, and edits one at a time in a form that makes the code from the name. A merge says how many transactions move, and an archive names the rules it turns off.
+- "See transactions" of an import opens exactly the lines it registered. The filter can be taken away like the others.
+- The columns of a CSV can say that a comma groups the thousands, as in `1,234.50`.
 - The old names of the workbook are mapped by choosing a subcategory and tags by name.
 - Settings changes the password, keeps the reference incomes with an undo, and shows how often the classifier is right. It can learn again from there.
 
@@ -128,7 +130,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
-- **Breaking:** the client needs engine `0.2.0`. The OpenAPI document is pinned to its release `v0.2.0`.
+- **Breaking:** the client needs engine `0.3.0`. The OpenAPI document is pinned to its release `v0.3.0`.
 - A label that a person picks in Review is saved as manual, so a later run of the rules leaves it alone.
 - A line with a subcategory can be edited. Saving its parts keeps the subcategory and the person.
 - The engine contract is pinned in `vendor/moneta/contract.lock.json`.

@@ -146,8 +146,8 @@ void test("another way to cut or to read the file changes the preview, which mar
   await pick("Date format", "%d-%m-%Y");
   await pick("Decimal", ".");
   const thousands = byRole(view.host, "combobox", "Thousands") as HTMLSelectElement;
-  assert.deepEqual([...thousands.options].map((option) => option.value), ["", " "]);
-  assert.equal(thousands.value, "");
+  assert.deepEqual([...thousands.options].map((option) => option.value), ["", ",", " "]);
+  assert.equal(thousands.value, ",");
   assert.ok(rowsOf(view.host).at(1)?.includes("-1.084,60 · amount not readable"));
   await pick("Decimal", ",");
   await pick("Thousands", ".");
