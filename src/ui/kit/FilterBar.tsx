@@ -116,7 +116,11 @@ function FoldedFields<Filters>({ value, fields, more, count, onChange }: {
 /** How long a search waits for the next letter. */
 const PAUSE_MS = 300;
 
-/** A search text that is reported once the person stops writing, presses Enter, or leaves the field. */
+/**
+ * A search text that is reported once the person stops writing, presses Enter,
+ * or leaves the field. The spaces around it do not count, so they are not
+ * reported, and they stay in the field while the person writes on.
+ */
 export function SearchField({ label, value, testId, onSearch }: {
   readonly label: string;
   readonly value: string;
@@ -124,18 +128,19 @@ export function SearchField({ label, value, testId, onSearch }: {
   readonly onSearch: (text: string) => void;
 }) {
   const [text, setText] = useState(value);
-  const told = useRef(value);
+  const told = useRef(value.trim());
   const report = useRef(onSearch);
   useLayoutEffect(() => {
     report.current = onSearch;
   }, [onSearch]);
   useEffect(() => {
-    if (value !== told.current) {
-      told.current = value;
+    if (value.trim() !== told.current) {
+      told.current = value.trim();
       setText(value);
     }
   }, [value]);
-  const tell = (next: string) => {
+  const tell = (typed: string) => {
+    const next = typed.trim();
     if (next !== told.current) {
       told.current = next;
       report.current(next);

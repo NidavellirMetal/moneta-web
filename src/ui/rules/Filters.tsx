@@ -49,7 +49,7 @@ export function RuleFilters({ query, groups, onChange }: {
       onChange={onChange}
       fields={(value, set) => (
         <>
-          <SearchField label={t("rule.search")} testId={SEARCH} value={value.q} onSearch={(text) => { set({ ...value, q: text.trim() }); }} />
+          <SearchField label={t("rule.search")} testId={SEARCH} value={value.q} onSearch={(text) => { set({ ...value, q: text }); }} />
           <PickField label={t("rule.group")} value={value.groupId} options={groups} onPick={(groupId) => { set({ ...value, groupId }); }} />
           <PickField label={t("rule.state")} value={value.state} options={STATES.map((id) => ({ id, name: t(STATE_TEXT[id]) }))} onPick={(state) => { set({ ...value, state }); }} />
           <PickField label={t("rule.lint")} value={value.lint} options={LINTS.map((id: Lint) => ({ id, name: t(LINT_TEXT[id]) }))} onPick={(lint) => { set({ ...value, lint }); }} />

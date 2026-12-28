@@ -36,7 +36,7 @@ export function LinePicker({ name, day, among = EVERY_LINE, arrange, lines, chos
   const [text, setText] = useState("");
   return (
     <>
-      <SearchField label={t("txn.link_search")} value={text} onSearch={(next) => { setText(next.trim()); onChoose(""); }} />
+      <SearchField label={t("txn.link_search")} value={text} onSearch={(next) => { setText(next); onChoose(""); }} />
       <Offered name={name} day={day} among={among} arrange={arrange} lines={lines} text={text} chosen={chosen} onChoose={onChoose} />
     </>
   );

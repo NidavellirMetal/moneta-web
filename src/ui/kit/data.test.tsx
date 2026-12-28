@@ -287,6 +287,32 @@ void test("a search is told once the person stops writing", async () => {
   view.unmount();
 });
 
+void test("the space between two words stays while the person writes on", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const told: string[] = [];
+  let clear: () => void = () => undefined;
+  /** The address keeps the text without the spaces around it. */
+  function Page() {
+    const [value, setValue] = useState("");
+    clear = () => { setValue(""); };
+    return <SearchField label={TITLE} value={value.trim()} onSearch={(text) => { told.push(text); setValue(text); }} />;
+  }
+  const view = await renderWithLocale(<Page />, "en");
+  const field = byRole(view.host, "textbox", TITLE) as HTMLInputElement;
+  const pause = async () => { await act(async () => { context.mock.timers.tick(350); await Promise.resolve(); }); };
+  await write(field, "pingo ");
+  await pause();
+  assert.equal(field.value, "pingo ");
+  await write(field, "pingo doce");
+  await pause();
+  await write(field, "pingo doce ");
+  await pause();
+  assert.deepEqual(told, ["pingo", "pingo doce"]);
+  act(() => { clear(); });
+  assert.equal(field.value, "");
+  view.unmount();
+});
+
 void test("on a phone the filters wait in a dialog until they are applied", async () => {
   const instance = await createI18n("pt-PT");
   const told: Filters[] = [];
