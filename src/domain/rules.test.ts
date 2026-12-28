@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  actionLabel,
   byPriority,
   canReorder,
   ruleEditorId,
   listQuery,
+  mergeOrder,
   moveId,
   moveKey,
   ordered,
@@ -32,7 +32,8 @@ function row(patch: Partial<RuleRow> & Pick<RuleRow, "id" | "name">): RuleRow {
     overridden: 0,
     lint: [],
     rulesetVersion: 1,
-    action: "",
+    match: null,
+    action: null,
     ...patch,
   };
 }
@@ -45,28 +46,23 @@ void test("the editor path is the rule id", () => {
 });
 
 void test("the list path and its filters round-trip", () => {
-  const query = ruleQuery("/rules?q=Regra&group=g1&enabled=true&archived=1&origin=manual&lint=shadow");
-  assert.equal(query.q, "Regra");
-  assert.equal(query.archived, true);
-  assert.equal(query.enabled, "true");
-  assert.equal(ruleHref(query).includes("archived=1"), true);
+  const query = ruleQuery("/rules?q=Regra&group=g1&state=archived&origin=manual&lint=conflict");
+  assert.deepEqual(query, { q: "Regra", groupId: "g1", state: "archived", origin: "manual", lint: "conflict" });
+  assert.deepEqual(ruleQuery(ruleHref(query)), query);
   assert.equal(ruleHref(ruleQuery("/rules")), "/rules");
-  assert.equal(ruleQuery("/rules?enabled=maybe&origin=nope").enabled, "");
-  assert.equal(ruleQuery("/rules?origin=nope").origin, "");
+  assert.deepEqual(ruleQuery("/rules?state=maybe&origin=nope&lint=shadow"), ruleQuery("/rules"));
   assert.equal(canReorder(ruleQuery("/rules")), true);
   assert.equal(canReorder(query), false);
 });
 
-void test("the engine query sends a cursor and archived only when asked", () => {
-  const open = listQuery(ruleQuery("/rules?q= Regra &enabled=false"), "");
-  assert.equal(open.q, "Regra");
-  assert.equal(open.enabled, false);
-  assert.equal("archived" in open, false);
-  assert.equal("cursor" in open, false);
-  const closed = listQuery(ruleQuery("/rules?archived=1&origin=imported&lint=shadow&group=g1"), "c1");
-  assert.equal(closed.archived, true);
-  assert.equal(closed.cursor, "c1");
-  assert.equal(closed.origin, "imported");
+void test("the engine query has only what the filters ask for", () => {
+  assert.deepEqual(listQuery(ruleQuery("/rules"), ""), { limit: 200 });
+  assert.deepEqual(listQuery(ruleQuery("/rules?q= Regra &state=off"), ""), { limit: 200, q: "Regra", enabled: false });
+  assert.deepEqual(listQuery(ruleQuery("/rules?state=on"), ""), { limit: 200, enabled: true });
+  assert.deepEqual(
+    listQuery(ruleQuery("/rules?state=archived&origin=imported&lint=conflict&group=g1"), "c1"),
+    { limit: 200, group_id: "g1", archived: true, origin: "imported", lint_code: "conflict", cursor: "c1" },
+  );
 });
 
 void test("priority order puts a missing priority last", () => {
@@ -96,15 +92,15 @@ void test("reorder swaps neighbours and stops at the ends", () => {
   assert.deepEqual(ordered(rules, ["b", "missing"]).map((item) => item.id), ["b"]);
 });
 
-void test("an action label and an override rate stay inside the document", () => {
-  assert.equal(actionLabel({ type: "classify", category_code: "varias" }), "varias");
-  assert.equal(actionLabel({ type: "tag", tags: ["viagemteste", 1, ""] }), "viagemteste");
-  assert.equal(actionLabel({ type: "split" }), "split");
-  assert.equal(actionLabel({ type: 1 }), "");
-  assert.equal(actionLabel(null), "");
-  assert.equal(actionLabel([]), "");
-  assert.equal(overridePercent(1, 4), 25);
-  assert.equal(overridePercent(1, 0), null);
+void test("the override rate counts the proposals that were kept and the changed ones", () => {
+  assert.equal(overridePercent(1, 3), 25);
+  assert.equal(overridePercent(1, 0), 100);
+  assert.equal(overridePercent(0, 0), null);
+});
+
+void test("an order that is not saved yet stays when the rules are read again", () => {
+  const rules = ["a", "b", "d"].map((id) => row({ id, name: id }));
+  assert.deepEqual(mergeOrder(["c", "b", "a"], rules), ["b", "a", "d"]);
 });
 
 void test("a rule page skips a row that is not a rule", () => {
@@ -123,7 +119,7 @@ void test("a rule page skips a row that is not a rule", () => {
   assert.equal(page.items.length, 3);
   const first = page.items[0];
   assert.ok(first !== undefined);
-  assert.equal(first.action, "varias");
+  assert.deepEqual(first.action, { type: "classify", category_code: "varias" });
   assert.equal(first.hits30, 2);
   assert.equal(first.lint.length, 1);
   assert.equal(page.next, "c1");

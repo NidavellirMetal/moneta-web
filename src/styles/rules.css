@@ -1,0 +1,149 @@
+@layer components {
+  /* The sentences of a rule take the lines that they need. */
+  .rule-text {
+    display: block;
+    min-width: 6rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .rule-marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    white-space: normal;
+  }
+
+  .rule-text + .rule-marks {
+    margin-top: var(--space-1);
+  }
+
+  .rule-cards {
+    display: grid;
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .rule-card {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+
+  .rule-card-head,
+  .rule-card-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .rule-card-head > a {
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: var(--weight-bold);
+  }
+
+  .rule-card-foot {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    font-size: var(--text-sm);
+  }
+
+  /* A panel of the last rule needs room under the list. */
+  :is(.rules-table, .rule-cards):has(.menu-panel) {
+    padding-bottom: 25rem;
+  }
+
+  .switch-list {
+    padding: 0;
+    list-style: none;
+  }
+
+  .switch-list > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--row-h);
+    overflow-wrap: anywhere;
+  }
+
+  /* The editor: a frame for each group of conditions, and a line for each condition */
+  .rule-group {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+  }
+
+  .rule-group > legend {
+    padding-inline: var(--space-1);
+    font-weight: var(--weight-bold);
+  }
+
+  .rule-leaf {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rule-leaf > .actions {
+    grid-column: 1 / -1;
+  }
+
+  .editor-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    align-items: start;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  details > .editor-fields {
+    margin-block: var(--space-2) var(--space-3);
+  }
+
+  /* The labels of a line before and after a run */
+  .diff {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .diff > div {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .diff dt {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .diff dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-normal);
+  }
+
+  .diff-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+}

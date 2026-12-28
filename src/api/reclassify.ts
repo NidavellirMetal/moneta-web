@@ -1,30 +1,28 @@
 import type { Client } from "openapi-fetch";
 
-import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { loadCatalog } from "./ledger.ts";
+import { isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import {
   readCursor,
   readRows,
   readRun,
-  readScopes,
+  readRuns,
   type DiffRow,
   type RunView,
   type RunWindow,
-  type ScopeChoice,
 } from "../domain/reclassify.ts";
+import type { TxnCatalog } from "../domain/txnRead.ts";
 import type { components, paths } from "../generated/schema.ts";
 
 type ApplyBody = components["schemas"]["ApplyBody"];
 
-interface AccountChoice {
-  readonly id: string;
-  readonly name: string;
-}
-
 export interface RunPage {
   readonly run: RunView;
+  /** The rule that ran alone, by name. */
+  readonly ruleName: string | null;
   readonly rows: readonly DiffRow[];
-  readonly scopes: readonly ScopeChoice[];
-  readonly accounts: readonly AccountChoice[];
+  readonly catalog: TxnCatalog;
+  /** False when the preview has more lines than one page reads. */
   readonly complete: boolean;
 }
 
@@ -36,7 +34,11 @@ export interface ApplyOutcome {
 
 /** Preview, read, apply, and undo. Applying queues a job. It does not register an import. */
 export interface RunActions {
-  readonly preview: (value: RunWindow) => Promise<{ readonly id: string } | Failure>;
+  /** With a rule, only that rule runs. */
+  readonly preview: (value: RunWindow, ruleId?: string) => Promise<{ readonly id: string } | Failure>;
+  readonly list: () => Promise<{ readonly items: readonly RunView[]; readonly complete: boolean } | Failure>;
+  /** The preview without its lines, for a page that waits for the apply. */
+  readonly state: (id: string) => Promise<RunView | Failure>;
   readonly load: (id: string) => Promise<RunPage | Failure>;
   readonly apply: (id: string, hash: string, body: ApplyBody) => Promise<ApplyOutcome | Failure>;
   readonly revert: (id: string) => Promise<{ readonly reverted: number; readonly skipped: number } | Failure>;
@@ -47,7 +49,9 @@ const CAP = 5;
 /** Engine calls for a reclassify preview. */
 export function runActions(api: Client<paths>): RunActions {
   return {
-    preview: (value) => previewRun(api, value),
+    preview: (value, ruleId) => previewRun(api, value, ruleId),
+    list: () => loadRuns(api),
+    state: (id) => readOne(api, id),
     load: (id) => loadRun(api, id),
     apply: (id, hash, body) => applyRun(api, id, hash, body),
     revert: (id) => revertRun(api, id),
@@ -55,38 +59,60 @@ export function runActions(api: Client<paths>): RunActions {
 }
 
 /** Store a preview of the current rules. Registered lines stay as they are. */
-export async function previewRun(api: Client<paths>, value: RunWindow): Promise<{ readonly id: string } | Failure> {
-  const sent = await outcome(api.POST("/api/v1/reclassify-runs", { body: { kind: "ruleset", filter: filterOf(value) } }));
+export async function previewRun(api: Client<paths>, value: RunWindow, ruleId?: string): Promise<{ readonly id: string } | Failure> {
+  const which = ruleId === undefined ? { kind: "ruleset" as const } : { kind: "rule" as const, rule_id: ruleId };
+  const sent = await outcome(api.POST("/api/v1/reclassify-runs", { body: { ...which, filter: filterOf(value) } }));
   return parsed(sent, (data) => {
     const run = readRun(data);
     return run === null ? null : { id: run.id };
   });
 }
 
-/** One preview, its lines, and the scope codes those lines name. */
+/** One preview, its lines, and the names of what those lines have. */
 export async function loadRun(api: Client<paths>, id: string): Promise<RunPage | Failure> {
-  const sent = await outcome(api.GET("/api/v1/reclassify-runs/{run_id}", { params: { path: { run_id: id } } }));
-  const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
-  const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
-  const failed = firstFailure(sent, scopes, accounts);
-  if (failed !== null) {
-    return failed;
-  }
-  const run = parsed(sent, readRun);
+  const [run, catalog, page] = await Promise.all([readOne(api, id), loadCatalog(api), loadRows(api, id)]);
   if (isFailure(run)) {
     return run;
   }
-  const page = await loadRows(api, id);
+  if (isFailure(catalog)) {
+    return catalog;
+  }
   if (isFailure(page)) {
     return page;
   }
-  return {
-    run,
-    rows: page.rows,
-    scopes: readScopes(dataOf(scopes)),
-    accounts: readAccounts(dataOf(accounts)),
-    complete: page.complete,
-  };
+  return { run, ruleName: await nameOf(api, run.ruleId), rows: page.rows, catalog, complete: page.complete };
+}
+
+async function readOne(api: Client<paths>, id: string): Promise<RunView | Failure> {
+  return parsed(await outcome(api.GET("/api/v1/reclassify-runs/{run_id}", { params: { path: { run_id: id } } })), readRun);
+}
+
+/** The name is an extra, so the page opens without it. */
+async function nameOf(api: Client<paths>, ruleId: string | null): Promise<string | null> {
+  if (ruleId === null) {
+    return null;
+  }
+  const sent = await outcome(api.GET("/api/v1/rules/{rule_id}", { params: { path: { rule_id: ruleId } } }));
+  return sent.kind === "ok" ? sent.data.name : null;
+}
+
+/** The previews that the engine still has. */
+async function loadRuns(api: Client<paths>): Promise<{ readonly items: readonly RunView[]; readonly complete: boolean } | Failure> {
+  const items: RunView[] = [];
+  let cursor = "";
+  for (let page = 0; page < CAP; page += 1) {
+    const sent = await outcome(api.GET("/api/v1/reclassify-runs", { params: { query: itemQuery(cursor) } }));
+    if (sent.kind !== "ok") {
+      return sent;
+    }
+    items.push(...readRuns(sent.data));
+    const next = readCursor(sent.data);
+    if (next === null) {
+      return { items, complete: true };
+    }
+    cursor = next;
+  }
+  return { items, complete: false };
 }
 
 /** Queue the accepted lines when the preview hash still matches. */
@@ -169,23 +195,6 @@ function readRevert(value: unknown): { readonly reverted: number; readonly skipp
     return null;
   }
   return { reverted, skipped };
-}
-
-function readAccounts(value: unknown): readonly AccountChoice[] {
-  const body = record(value);
-  if (body === null || !Array.isArray(body.items)) {
-    return [];
-  }
-  return body.items.flatMap(readAccount);
-}
-
-function readAccount(value: unknown): AccountChoice[] {
-  const body = record(value);
-  if (body === null || typeof body.id !== "string" || body.id === "") {
-    return [];
-  }
-  const name = typeof body.name === "string" && body.name !== "" ? body.name : body.id;
-  return [{ id: body.id, name }];
 }
 
 function record(value: unknown): Record<string, unknown> | null {

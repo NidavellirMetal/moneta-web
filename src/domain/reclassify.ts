@@ -3,7 +3,13 @@
 export interface Part {
   readonly scope: string;
   readonly category: string;
+  /** Empty when the part has none. */
+  readonly subcategory: string;
+  readonly beneficiaryId: string | null;
+  readonly tags: readonly string[];
   readonly amount: number;
+  /** Where the labels come from, such as `manual`. */
+  readonly source: string;
 }
 
 export interface DiffRow {
@@ -16,6 +22,10 @@ export interface DiffRow {
 
 export interface RunView {
   readonly id: string;
+  /** The rule that ran alone, or null when all of them ran. */
+  readonly ruleId: string | null;
+  /** The version of the rules that ran. */
+  readonly rulesetVersion: number;
   readonly status: string;
   readonly hash: string;
   readonly wouldChange: number;
@@ -23,6 +33,8 @@ export interface RunView {
   readonly unchanged: number;
   readonly skippedManual: number;
   readonly skippedLinked: number;
+  /** Lines that somebody changed after the preview, so the apply left them. */
+  readonly skippedModified: number;
 }
 
 export interface RunWindow {
@@ -101,25 +113,45 @@ export function labelRows(rows: readonly DiffRow[]): readonly DiffRow[] {
   return rows.filter((row) => !row.scopeChange);
 }
 
+/** True when a row has labels that a person chose. */
+export function hasManual(rows: readonly DiffRow[]): boolean {
+  return rows.some((row) => row.before.some((part) => part.source === "manual"));
+}
+
+/** One page of previews. A bad one is dropped. */
+export function readRuns(value: unknown): readonly RunView[] {
+  const items = record(value)?.items;
+  return Array.isArray(items) ? items.map(readRun).filter((run) => run !== null) : [];
+}
+
+/**
+ * The previews with the newest rules first. The engine gives no time, so two
+ * previews of the same rules stay in its order.
+ */
+export function byRuleset(runs: readonly RunView[]): readonly RunView[] {
+  return [...runs].sort((left, right) => right.rulesetVersion - left.rulesetVersion);
+}
+
 /** The preview document. A missing hash or count is not a preview. */
 export function readRun(value: unknown): RunView | null {
   const body = record(value);
-  if (body === null) {
+  const counts = countsFrom(record(body?.counts));
+  if (body === null || counts === null) {
     return null;
   }
-  const counts = countsOf(body);
-  if (counts === null || typeof body.id !== "string" || typeof body.status !== "string" || typeof body.result_hash !== "string") {
-    return null;
-  }
-  return {
-    id: body.id,
-    status: body.status,
-    hash: body.result_hash,
+  const [id, status, hash] = [text(body.id), text(body.status), text(body.result_hash)];
+  return [id, status, hash].includes("") ? null : {
+    id,
+    ruleId: textOrNull(body.rule_id),
+    rulesetVersion: whole(body.ruleset_version) ?? 0,
+    status,
+    hash,
     wouldChange: counts.would,
     scopeChanges: counts.scopes,
     unchanged: counts.same,
     skippedManual: counts.manuals,
     skippedLinked: counts.linked,
+    skippedModified: counts.modified,
   };
 }
 
@@ -138,15 +170,6 @@ export function readCursor(value: unknown): string | null {
   return body !== null && typeof body.next_cursor === "string" ? body.next_cursor : null;
 }
 
-/** Scope choices. A row without a code is skipped. */
-export function readScopes(value: unknown): readonly ScopeChoice[] {
-  const body = record(value);
-  if (body === null || !Array.isArray(body.items)) {
-    return [];
-  }
-  return body.items.flatMap(readScope);
-}
-
 /** The summary for the lines that will be written. Null when a scope code is unknown. */
 export function attestChosen(
   rows: readonly DiffRow[],
@@ -163,11 +186,7 @@ export function attestChosen(
   return body === null ? { kind: "missing" } : { kind: "ready", body };
 }
 
-function countsOf(body: Record<string, unknown>): { readonly would: number; readonly scopes: number; readonly same: number; readonly manuals: number; readonly linked: number } | null {
-  return countsFrom(record(body.counts));
-}
-
-function countsFrom(counts: Record<string, unknown> | null): { readonly would: number; readonly scopes: number; readonly same: number; readonly manuals: number; readonly linked: number } | null {
+function countsFrom(counts: Record<string, unknown> | null): { readonly would: number; readonly scopes: number; readonly same: number; readonly manuals: number; readonly linked: number; readonly modified: number } | null {
   if (counts === null) {
     return null;
   }
@@ -176,7 +195,7 @@ function countsFrom(counts: Record<string, unknown> | null): { readonly would: n
   if (head === null || tail === null) {
     return null;
   }
-  return { would: head.left, scopes: head.right, same: tail.same, manuals: tail.manuals, linked: tail.linked };
+  return { would: head.left, scopes: head.right, same: tail.same, manuals: tail.manuals, linked: tail.linked, modified: whole(counts.skipped_modified) ?? 0 };
 }
 
 function pair(left: number | null, right: number | null): { readonly left: number; readonly right: number } | null {
@@ -209,14 +228,6 @@ function readRow(value: unknown): DiffRow[] {
   }];
 }
 
-function readScope(value: unknown): ScopeChoice[] {
-  const body = record(value);
-  if (body === null || typeof body.id !== "string" || typeof body.code !== "string" || body.code === "") {
-    return [];
-  }
-  return [{ id: body.id, code: body.code }];
-}
-
 function partsOf(value: unknown): readonly Part[] {
   if (!Array.isArray(value)) {
     return [];
@@ -230,7 +241,15 @@ function readPart(value: unknown): Part[] {
   if (body === null || amount === null) {
     return [];
   }
-  return [{ scope: text(body.scope_code), category: text(body.category_code), amount }];
+  return [{
+    scope: text(body.scope_code),
+    category: text(body.category_code),
+    subcategory: text(body.subcategory_code),
+    beneficiaryId: text(body.beneficiary_id) || null,
+    tags: Array.isArray(body.tags) ? body.tags.filter((tag) => typeof tag === "string") : [],
+    amount,
+    source: text(body.source),
+  }];
 }
 
 function picked(rows: readonly DiffRow[], acceptLabels: boolean, scopeIds: readonly string[]): readonly DiffRow[] {
@@ -285,6 +304,10 @@ function record(value: unknown): Record<string, unknown> | null {
     return null;
   }
   return Object.fromEntries(Object.entries(value));
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
 }
 
 function text(value: unknown): string {

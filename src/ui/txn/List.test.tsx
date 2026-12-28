@@ -239,6 +239,8 @@ void test("the rules run again over a period that the person chooses", async () 
       asked.push(window);
       return Promise.resolve({ id: "r1" });
     },
+    list: no,
+    state: no,
     load: no,
     apply: no,
     revert: no,

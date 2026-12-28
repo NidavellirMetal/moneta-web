@@ -1,8 +1,16 @@
-/** Rules workbench pages. None of these register a line. */
+/** The parts of the rules page. None of these register a line. */
+export const RULE_TABS = ["list", "suggestions", "diagnostics", "runs", "merchants", "exchange"] as const;
 
-const PAGES = ["suggestions", "diagnostics", "merchants", "exchange"] as const;
+export type RuleTab = (typeof RULE_TABS)[number];
 
-export type BenchPage = (typeof PAGES)[number];
+export const RULE_TAB_HREF: Readonly<Record<RuleTab, string>> = {
+  list: "/rules",
+  suggestions: "/rules/suggestions",
+  diagnostics: "/rules/diagnostics",
+  runs: "/rules/runs",
+  merchants: "/rules/merchants",
+  exchange: "/rules/exchange",
+};
 
 export interface Suggestion {
   readonly id: string;
@@ -10,12 +18,18 @@ export interface Suggestion {
   readonly sign: string;
   readonly support: number;
   readonly shareBp: number;
+  /** The day it comes back, or an empty text when nobody put it off. */
+  readonly snoozeUntil: string;
 }
 
 export interface Finding {
   readonly id: string;
   readonly ruleId: string;
   readonly code: string;
+  /** What it points at: the other rule, the labels people chose, or the codes that are gone. */
+  readonly refs: readonly string[];
+  /** The version of the rules that was checked. */
+  readonly rulesetVersion: number;
 }
 
 export interface Alias {
@@ -30,10 +44,16 @@ export interface Revision {
   readonly version: number;
   readonly note: string;
   readonly at: string;
+  /** The id of the person who changed it. */
+  readonly by: string;
   readonly fields: readonly string[];
+  /** The condition and the action of this version. */
+  readonly match: unknown;
+  readonly action: unknown;
 }
 
-interface Step {
+/** One entry of the file and what the import does with it. */
+export interface PlanStep {
   readonly op: string;
   readonly name: string;
   readonly source: string;
@@ -45,10 +65,10 @@ interface PlanError {
 }
 
 export interface ImportPlan {
-  readonly groups: readonly Step[];
-  readonly rules: readonly Step[];
-  readonly templates: readonly Step[];
-  readonly aliases: readonly Step[];
+  readonly groups: readonly PlanStep[];
+  readonly rules: readonly PlanStep[];
+  readonly templates: readonly PlanStep[];
+  readonly aliases: readonly PlanStep[];
   readonly errors: readonly PlanError[];
 }
 
@@ -61,17 +81,6 @@ export interface RuleFile {
   readonly split_templates: readonly Record<string, unknown>[];
   readonly merchant_aliases: readonly Record<string, unknown>[];
 }
-
-const FIX = {
-  unreachable: "bench.unreachable",
-  conflict: "bench.conflict_code",
-  never_matched: "bench.never_matched",
-  high_override: "bench.high_override",
-  stale_reference: "bench.stale_reference",
-  broad_match: "bench.broad_match",
-} as const;
-
-type FixKey = (typeof FIX)[keyof typeof FIX] | "bench.finding";
 
 let held: unknown = null;
 
@@ -87,11 +96,15 @@ export function takeProposal(): unknown {
   return value;
 }
 
-/** `/rules/suggestions` and the other workbench tabs. */
-export function workbenchOf(path: string): BenchPage | null {
-  const id = segment(path);
-  const found = PAGES.find((page) => page === id);
-  return found ?? null;
+/** The part of the rules page that an address opens. */
+export function ruleTab(path: string): RuleTab {
+  return RULE_TABS.find((tab) => RULE_TAB_HREF[tab] === address(path)) ?? "list";
+}
+
+/** The suggestions of today, and the ones a person put off. */
+export function bySnooze(items: readonly Suggestion[], today: string): { readonly open: readonly Suggestion[]; readonly later: readonly Suggestion[] } {
+  const waits = (item: Suggestion) => item.snoozeUntil > today;
+  return { open: items.filter((item) => !waits(item)), later: items.filter(waits) };
 }
 
 /** `/rules/:id/history`. */
@@ -108,25 +121,6 @@ export function historyId(path: string): string | null {
   return id;
 }
 
-/** The suggested fix for a known lint code. */
-export function findingKey(code: string): FixKey {
-  if (code === "unreachable" || code === "conflict" || code === "never_matched" || code === "high_override" || code === "stale_reference" || code === "broad_match") {
-    return FIX[code];
-  }
-  return "bench.finding";
-}
-
-/** Debit, credit, or an unknown sign. */
-export function signKey(sign: string): "bench.sign_debit" | "bench.sign_credit" | "bench.sign_unknown" {
-  if (sign === "debit") {
-    return "bench.sign_debit";
-  }
-  if (sign === "credit") {
-    return "bench.sign_credit";
-  }
-  return "bench.sign_unknown";
-}
-
 /** Share in whole percent. Basis points stay an integer. */
 export function sharePercent(shareBp: number): number {
   return Math.trunc(shareBp / 100);
@@ -137,19 +131,29 @@ export function exportName(day: string): string {
   return `moneta-rules-${day}.moneta-rules.json`;
 }
 
-/** UTC day, which is what the filename uses. */
-export function dayOf(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
 /** Group findings by code, in first-seen order. */
 export function grouped(items: readonly Finding[]): readonly { readonly code: string; readonly items: readonly Finding[] }[] {
-  const order: string[] = [];
-  const map = new Map<string, Finding[]>();
-  for (const item of items) {
-    place(order, map, item);
+  const codes = [...new Set(items.map((item) => item.code))];
+  return codes.map((code) => ({ code, items: items.filter((item) => item.code === code) }));
+}
+
+/** The parts of a rules file, with the text that names one of them. */
+const NAMED = { groups: "name", rules: "name", split_templates: "name", merchant_aliases: "pattern" } as const;
+
+type FilePart = keyof typeof NAMED;
+
+/** What a pointer such as `/rules/3/match` names in the file, or null when it names nothing there. */
+export function pointed(file: RuleFile, pointer: string): { readonly part: FilePart; readonly name: string } | null {
+  const [, list = "", index = ""] = pointer.split("/");
+  if (!isPart(list) || index === "") {
+    return null;
   }
-  return order.map((code) => ({ code, items: map.get(code) ?? [] }));
+  const name = text(file[list][Number(index)]?.[NAMED[list]]);
+  return name === "" ? null : { part: list, name };
+}
+
+function isPart(value: string): value is FilePart {
+  return Object.hasOwn(NAMED, value);
 }
 
 /** Open suggestions. A bad row is dropped. */
@@ -217,25 +221,6 @@ export function readDocument(value: unknown): RuleFile | null {
   };
 }
 
-function place(order: string[], map: Map<string, Finding[]>, item: Finding): void {
-  const list = map.get(item.code);
-  if (list === undefined) {
-    order.push(item.code);
-    map.set(item.code, [item]);
-    return;
-  }
-  list.push(item);
-}
-
-function segment(path: string): string {
-  const bare = address(path);
-  if (!bare.startsWith("/rules/")) {
-    return "";
-  }
-  const id = bare.slice("/rules/".length);
-  return id.includes("/") ? "" : id;
-}
-
 function address(path: string): string {
   return path.split("?")[0] ?? path;
 }
@@ -252,7 +237,7 @@ function readSuggestion(value: unknown): Suggestion[] {
   if (body === null || typeof body.id !== "string" || typeof body.merchant_key !== "string" || support === null || share === null) {
     return [];
   }
-  return [{ id: body.id, merchant: body.merchant_key, sign: text(body.sign), support, shareBp: share }];
+  return [{ id: body.id, merchant: body.merchant_key, sign: text(body.sign), support, shareBp: share, snoozeUntil: text(body.snooze_until) }];
 }
 
 function readFinding(value: unknown): Finding[] {
@@ -260,7 +245,7 @@ function readFinding(value: unknown): Finding[] {
   if (body === null || typeof body.id !== "string" || typeof body.rule_id !== "string" || typeof body.code !== "string") {
     return [];
   }
-  return [{ id: body.id, ruleId: body.rule_id, code: body.code }];
+  return [{ id: body.id, ruleId: body.rule_id, code: body.code, refs: names(record(body.detail)?.refs), rulesetVersion: whole(body.ruleset_version) ?? 0 }];
 }
 
 function aliasOf(value: unknown): Alias[] {
@@ -278,17 +263,26 @@ function readRevision(value: unknown): Revision[] {
   if (body === null || version === null) {
     return [];
   }
-  return [{ version, note: text(body.change_note), at: text(body.changed_at), fields: names(body.changed_fields) }];
+  const snapshot = record(body.snapshot);
+  return [{
+    version,
+    note: text(body.change_note),
+    at: text(body.changed_at),
+    by: text(body.changed_by),
+    fields: names(body.changed_fields),
+    match: snapshot?.match,
+    action: snapshot?.action,
+  }];
 }
 
-function steps(value: unknown): readonly Step[] {
+function steps(value: unknown): readonly PlanStep[] {
   if (!Array.isArray(value)) {
     return [];
   }
   return value.flatMap(readStep);
 }
 
-function readStep(value: unknown): Step[] {
+function readStep(value: unknown): PlanStep[] {
   const body = record(value);
   if (body === null || typeof body.op !== "string" || typeof body.name !== "string") {
     return [];

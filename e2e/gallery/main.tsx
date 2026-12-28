@@ -8,6 +8,7 @@ import "../../src/styles/base.css";
 import "../../src/styles/layout.css";
 import "../../src/styles/components.css";
 import "../../src/styles/charts.css";
+import "../../src/styles/rules.css";
 import { ToastProvider } from "../../src/ui/kit/Toast.tsx";
 import { Basics } from "./Basics.tsx";
 import { Data } from "./Data.tsx";

@@ -26,7 +26,7 @@ const BESIDE = "(min-width: 1200px)";
 
 const NO_RUNS = () => Promise.resolve(refused(404, "not_found"));
 
-const IDLE_RUNS: RunActions = { preview: NO_RUNS, load: NO_RUNS, apply: NO_RUNS, revert: NO_RUNS };
+const IDLE_RUNS: RunActions = { preview: NO_RUNS, list: NO_RUNS, state: NO_RUNS, load: NO_RUNS, apply: NO_RUNS, revert: NO_RUNS };
 
 interface TxnProps {
   readonly path: string;

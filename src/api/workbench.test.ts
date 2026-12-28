@@ -31,7 +31,7 @@ void test("accept, dismiss, lint, and a document round trip", async () => {
   assert.deepEqual(queued, { jobId: "j1" });
   const quiet = await benchActions(client(202, {})).lint();
   assert.equal(codeOf(quiet), "invalid_body");
-  const created = await api.createAlias({ pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 1, is_regex: false });
+  const created = await api.saveAlias(null, { pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 1, is_regex: false });
   assert.ok(!("code" in created));
   const removed = await api.deleteAlias("a1");
   assert.deepEqual(removed, { ok: true });
@@ -51,10 +51,10 @@ void test("accept, dismiss, lint, and a document round trip", async () => {
   assert.equal(codeOf(await closed.accept("s1")), "conflict");
   assert.equal(codeOf(await closed.dismiss("s1", false)), "conflict");
   assert.equal(codeOf(await closed.lint()), "conflict");
-  assert.equal(codeOf(await closed.createAlias({ pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 1, is_regex: true })), "conflict");
+  assert.equal(codeOf(await closed.saveAlias(null, { pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 1, is_regex: true })), "conflict");
   assert.equal(codeOf(await closed.exportRules()), "conflict");
   assert.equal(codeOf(await closed.restore("r1", 1)), "conflict");
-  const unreadable = await benchActions(client(200, {})).createAlias({ pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 0, is_regex: false });
+  const unreadable = await benchActions(client(200, {})).saveAlias(null, { pattern: "LOJA CASA*", canonical: "LOJA CASA", priority: 0, is_regex: false });
   assert.equal(codeOf(unreadable), "invalid_body");
   const restored = await api.restore("r1", 2);
   assert.deepEqual(restored, { ok: true });
@@ -105,4 +105,20 @@ void test("an imported rule file keeps its groups and fills what they omit", asy
     ["Grupo teste", 2, true],
     ["Parado", 0, false],
   ]);
+});
+
+void test("a job is over when it is done, and it failed only when the engine gave up", async () => {
+  const states = { queued: "waiting", running: "waiting", failed: "waiting", done: "done", dead: "dead" };
+  for (const [status, state] of Object.entries(states)) {
+    assert.deepEqual(await benchActions(client(200, { id: "j1", kind: "lint", status })).job("j1"), { state }, status);
+  }
+  assert.equal(codeOf(await benchActions(client(404, { code: "not_found" })).job("j1")), "not_found");
+});
+
+void test("a stored alias is replaced as a whole", async () => {
+  const seen: Seen[] = [];
+  const body = { pattern: "LOJA*", canonical: "Loja", priority: 1, is_regex: false };
+  const saved = await benchActions(record(client(200, { id: "a1", ...body }), seen)).saveAlias("a1", body);
+  assert.equal("canonical" in saved ? saved.canonical : "", "Loja");
+  assert.deepEqual([seen[0]?.method, seen[0]?.body], ["PATCH", body]);
 });

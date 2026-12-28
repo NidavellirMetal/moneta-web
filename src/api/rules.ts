@@ -5,7 +5,6 @@ import {
   readGroups,
   readRules,
   readUpdated,
-  ruleQuery,
   type BulkOp,
   type RuleGroup,
   type RuleQuery,
@@ -20,46 +19,31 @@ export interface RuleList {
   readonly complete: boolean;
 }
 
-interface RuleBundle {
-  readonly rules: RuleList;
-  readonly groups: readonly RuleGroup[];
-}
-
 /** List, groups, reorder, and bulk. None of these register a ledger line. */
 export interface RulesActions {
-  readonly load: (path: string) => Promise<RuleBundle | Failure>;
+  readonly list: (query: RuleQuery) => Promise<RuleList | Failure>;
+  readonly groups: () => Promise<{ readonly items: readonly RuleGroup[] } | Failure>;
   readonly reorder: (version: number, ids: readonly string[]) => Promise<Failure | null>;
   readonly bulk: (op: BulkOp, ids: readonly string[], groupId: string) => Promise<{ readonly updated: number } | Failure>;
   readonly setGroupEnabled: (id: string, enabled: boolean) => Promise<Failure | null>;
   readonly createGroup: (name: string) => Promise<Failure | null>;
   readonly duplicate: (id: string) => Promise<Failure | null>;
-  readonly archive: (id: string) => Promise<Failure | null>;
+  /** Put an archived rule back. The engine gives it the last place. */
+  readonly restore: (id: string) => Promise<Failure | null>;
 }
 
 /** Engine calls for the rules list. */
 export function rulesActions(api: Client<paths>): RulesActions {
   return {
-    load: (path) => loadBundle(api, path),
+    list: (query) => loadRules(api, query),
+    groups: () => loadGroups(api),
     reorder: (version, ids) => reorderRules(api, version, ids),
     bulk: (op, ids, groupId) => bulkRules(api, op, ids, groupId),
     setGroupEnabled: (id, enabled) => setGroupEnabled(api, id, enabled),
     createGroup: (name) => createGroup(api, name),
     duplicate: (id) => duplicateRule(api, id),
-    archive: (id) => archiveRule(api, id),
+    restore: (id) => restoreRule(api, id),
   };
-}
-
-/** Every page of rules for the current filters, plus the groups. */
-async function loadBundle(api: Client<paths>, path: string): Promise<RuleBundle | Failure> {
-  const rules = await loadRules(api, ruleQuery(path));
-  if (isFailure(rules)) {
-    return rules;
-  }
-  const groups = await loadGroups(api);
-  if (isFailure(groups)) {
-    return groups;
-  }
-  return { rules, groups: groups.items };
 }
 
 /** Follow the cursor. A repeated cursor stops the walk. */
@@ -134,9 +118,9 @@ export async function duplicateRule(api: Client<paths>, id: string): Promise<Fai
   return failureOf(await outcome(api.POST("/api/v1/rules/{rule_id}:duplicate", { params: { path: { rule_id: id } } })));
 }
 
-/** Archive a rule. There is no hard delete. */
-export async function archiveRule(api: Client<paths>, id: string): Promise<Failure | null> {
-  return failureOf(await outcome(api.POST("/api/v1/rules/{rule_id}:archive", { params: { path: { rule_id: id } } })));
+/** Take a rule out of the archive. */
+async function restoreRule(api: Client<paths>, id: string): Promise<Failure | null> {
+  return failureOf(await outcome(api.POST("/api/v1/rules/{rule_id}:restore", { params: { path: { rule_id: id } } })));
 }
 
 async function onePage(
