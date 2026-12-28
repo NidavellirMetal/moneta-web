@@ -137,7 +137,7 @@ test.describe("signed in", () => {
 
     await expect(page.getByTestId("import-counts")).toContainText("3 linhas");
     await accessible(page);
-    await page.getByRole("link", { name: "Rever 3 linhas" }).click();
+    await page.getByTestId("import-review").click();
     await expect(page).toHaveURL(/\/review\?batch=/);
     await settled(page);
     await expect(page.getByTestId("page-title")).toHaveText("Rever");
@@ -150,7 +150,8 @@ test.describe("signed in", () => {
     await page.getByTestId("import-revert-confirm").click();
     await expect(page.getByTestId("import-effects")).toContainText(STATEMENT.name);
     await expect(page.getByRole("row", { name: STATEMENT.name })).toContainText("Anulada");
-    expect(await countInLedger(page, "INVENTADA")).toBe(0);
+    await page.goto("/transactions?q=INVENTADA");
+    await expect(page.getByTestId("txn-no-result")).toBeVisible();
 
     // The profile of the account is chosen by itself.
     await chooseStatement(page);
