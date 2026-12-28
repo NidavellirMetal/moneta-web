@@ -341,13 +341,12 @@ const ANNUAL = "annual";
 const TABS = ["annual", "trends", "tags", "cards"].map((id) => ({ id, label: id, href: `/reports/${id}`, count: id === "cards" ? 3 : 0 }));
 
 void test("tabs are links, and a menu on a phone", async () => {
-  const instance = await createI18n("pt-PT");
   const paths: string[] = [];
   const width = window.innerWidth;
   const view = await renderWithLocale(<Tabs label={TITLE} items={TABS} current={TAGS} onNavigate={(path) => { paths.push(path); }} />, "pt-PT");
   const bar = byRole(view.host, "navigation", TITLE);
   assert.deepEqual(allByRole(bar, "link").map((link) => link.getAttribute("aria-current")), [null, null, "page", null]);
-  await click(byRole(bar, "link", `cards${instance.t("kit.count.pending", { count: 3 })}`));
+  await click(byRole(bar, "link", "cards 3"));
   await resize(320);
   const menu = byRole(view.host, "combobox", TITLE);
   assert.ok(menu instanceof HTMLSelectElement);

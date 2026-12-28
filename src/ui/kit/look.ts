@@ -61,6 +61,7 @@ export const ICON = {
   review: "M9 6H5.5v14.5h13V6H15M9 4h6v4H9V4Zm0 10 2.2 2.2 4-4.4",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4.5 4.5",
   remove: "m7 7 10 10M17 7 7 17",
+  more: "M12 6h.01M12 12h.01M12 18h.01",
 } as const;
 
 export type IconName = keyof typeof ICON;
