@@ -36,7 +36,7 @@ async function open(context: TestContext, path: string, load: Partial<StatementA
     detail: () => Promise.resolve(detail()),
     pay: () => Promise.resolve(detail()),
     unpay: () => Promise.resolve(null),
-    lines: () => Promise.resolve({ rows: [], next: null, totals: null }),
+    debits: () => Promise.resolve({ rows: [], next: null }),
     ...load,
   };
   const { ui, go } = routed(path, (at) => createElement(StatementsScreen, { path: at, now: new Date(2099, 3, 2), actions, onNavigate: (to: string) => { visited.push(to); } }));
@@ -142,20 +142,25 @@ void test("a debit is chosen among the money that left a bank account near its d
   const paid: string[] = [];
   const { host, t } = await open(context, "/statements/s1", {
     detail: () => Promise.resolve(detail({ status: "missing_debit", debit: null })),
-    lines: (query) => {
-      asked.push(query);
-      return Promise.resolve({ rows: [
-        line({ id: "far", description: "OUTRA", amountMinor: -900 }),
-        line({ id: "card", description: "NO CARTAO", accountId: "card-1", amountMinor: -5000 }),
-        line({ id: "near", description: "DEBITO CARTAO", amountMinor: -5000 }),
-      ], next: null, totals: null });
+    debits: (query, debitedMinor) => {
+      asked.push([query, debitedMinor]);
+      const near = line({ id: "near", description: "DEBITO CARTAO", amountMinor: -5000 });
+      return Promise.resolve(query.cursor === undefined
+        ? { rows: [near, line({ id: "far", description: "OUTRA", amountMinor: -900 })], next: "two" }
+        : { rows: [line({ id: "between", description: "MAIS UMA", amountMinor: -4000 }), near], next: null });
     },
     pay: (id, txnId) => { paid.push(`${id} ${txnId}`); return Promise.resolve(detail()); },
   });
   await click(byRole(host, "button", t("statements.choose_debit")));
   const dialog = byRole(document, "dialog");
-  assert.deepEqual(asked, [{ limit: 20, from: "2099-04-13", to: "2099-04-27", amount_max: -1 }]);
-  assert.deepEqual(allByRole(dialog, "radio").map((item) => item.getAttribute("value")), ["near", "far"]);
+  const days = { limit: 20, from: "2099-04-13", to: "2099-04-27" };
+  const offered = () => allByRole(dialog, "radio").map((item) => item.getAttribute("value"));
+  assert.deepEqual(asked, [[days, 5000]]);
+  assert.deepEqual(offered(), ["near", "far"]);
+  await click(byRole(dialog, "button", t("kit.rows.more")));
+  assert.deepEqual(asked.at(-1), [{ ...days, cursor: "two" }, 5000]);
+  assert.deepEqual(offered(), ["near", "between", "far"]);
+  assert.equal(document.activeElement?.getAttribute("value"), "between");
   const [near] = allByRole(dialog, "radio");
   assert.ok(near !== undefined);
   await click(near);
@@ -168,7 +173,7 @@ void test("a debit is chosen among the money that left a bank account near its d
 void test("a refused debit keeps the window open, and a removal asks first", async (context) => {
   let removed = 0;
   const { host, t } = await open(context, "/statements/s1", {
-    lines: () => Promise.resolve({ rows: [line({ id: "near" })], next: null, totals: null }),
+    debits: () => Promise.resolve({ rows: [line({ id: "near" })], next: null }),
     pay: () => Promise.resolve(refused(409, "conflict")),
     unpay: () => { removed += 1; return Promise.resolve(null); },
   });

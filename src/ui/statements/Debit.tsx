@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { StatementActions } from "../../api/statements.ts";
-import { EVERY_LINE, lineHref } from "../../domain/filters.ts";
+import { EVERY_LINE, lineHref, type LineQuery } from "../../domain/filters.ts";
 import { formatDay, formatMinor } from "../../domain/format.ts";
 import type { StatementDetail } from "../../domain/statements.ts";
 import type { TxnRow } from "../../domain/txnRead.ts";
@@ -23,8 +23,6 @@ const SAVE = "statement-debit-save";
 const REMOVE = "statement-debit-remove";
 const REMOVING = "statement-debit-removing";
 const FOUND = "statement-debit-found";
-/** A debit is money out of a bank account. */
-const MONEY_OUT = { ...EVERY_LINE, max: "-1" };
 
 interface DebitProps {
   readonly statement: StatementDetail;
@@ -74,6 +72,8 @@ function ChooseDialog({ statement, actions, onPaid, onClose }: DebitProps & { re
   const toast = useToast();
   const [chosen, setChosen] = useState("");
   const saving = useAction(statement.id);
+  const { debits } = actions;
+  const lines = useCallback((query: LineQuery) => debits(query, statement.debitedMinor), [debits, statement.debitedMinor]);
   const save = () => {
     saving.run(() => actions.pay(statement.id, chosen), (next) => {
       onClose();
@@ -93,9 +93,8 @@ function ChooseDialog({ statement, actions, onPaid, onClose }: DebitProps & { re
       <LinePicker
         name={FOUND}
         day={statement.due || statement.to}
-        among={MONEY_OUT}
         arrange={(rows) => likely(rows, statement)}
-        lines={actions.lines}
+        lines={lines}
         chosen={chosen}
         onChoose={setChosen}
       />
@@ -104,10 +103,10 @@ function ChooseDialog({ statement, actions, onPaid, onClose }: DebitProps & { re
   );
 }
 
-/** A card never pays itself. The line with the nearest amount comes first. */
-function likely(rows: readonly TxnRow[], { accountId, debitedMinor }: StatementDetail): readonly TxnRow[] {
+/** The line with the nearest amount comes first. */
+function likely(rows: readonly TxnRow[], { debitedMinor }: StatementDetail): readonly TxnRow[] {
   const gap = (row: TxnRow) => Math.abs(Math.abs(row.amountMinor) - debitedMinor);
-  return rows.filter((row) => row.accountId !== accountId).sort((a, b) => gap(a) - gap(b));
+  return [...rows].sort((a, b) => gap(a) - gap(b));
 }
 
 function RemoveDialog({ statement, actions, onUnpaid, onClose }: DebitProps & { readonly onClose: () => void }) {
