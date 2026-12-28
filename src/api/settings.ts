@@ -12,7 +12,8 @@ export interface SettingsActions {
   readonly incomes: () => Promise<readonly Income[] | Failure>;
   /** The list takes the place of the one that is kept. */
   readonly saveIncomes: (incomes: readonly Income[]) => Promise<Failure | null>;
-  readonly exportCsv: (query: ExportQuery) => Promise<{ readonly text: string } | Failure>;
+  /** The bytes as the engine sent them. Read as a text, they would lose their byte order mark. */
+  readonly exportCsv: (query: ExportQuery) => Promise<{ readonly file: Blob } | Failure>;
   /** `active` is null until the engine has learned from enough lines. */
   readonly classifier: () => Promise<{ readonly active: Classifier | null } | Failure>;
   readonly retrain: () => Promise<{ readonly jobId: string } | Failure>;
@@ -25,8 +26,8 @@ export function settingsActions(api: Client<paths>): SettingsActions {
     incomes: async () => parsed(await outcome(api.GET("/api/v1/settings/reference-income")), readIncomes),
     saveIncomes: async (incomes) => failureOf(await outcome(api.PUT("/api/v1/settings/reference-income", { body: { items: incomes.map(incomeBody) } }))),
     exportCsv: async (query) => {
-      const sent = await outcome(api.GET("/api/v1/exports/transactions.csv", { params: { query }, parseAs: "text" }));
-      return isFailure(sent) ? sent : { text: typeof sent.data === "string" ? sent.data : "" };
+      const sent = await outcome(api.GET("/api/v1/exports/transactions.csv", { params: { query }, parseAs: "blob" }));
+      return isFailure(sent) ? sent : { file: sent.data ?? new Blob([]) };
     },
     classifier: () => loadClassifier(api),
     retrain: async () => {

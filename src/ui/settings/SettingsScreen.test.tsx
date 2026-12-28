@@ -166,7 +166,8 @@ void test("the export asks for the days and names the file after them", async (c
   };
   const create = HTMLAnchorElement.prototype.click.bind(HTMLAnchorElement.prototype);
   HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) { follow({ target: this } as unknown as Event); };
-  URL.createObjectURL = () => "blob:test";
+  const given: unknown[] = [];
+  URL.createObjectURL = (file) => { given.push(file); return "blob:test"; };
   URL.revokeObjectURL = () => undefined;
   context.after(() => {
     HTMLAnchorElement.prototype.click = create;
@@ -174,7 +175,8 @@ void test("the export asks for the days and names the file after them", async (c
     URL.revokeObjectURL = kept.revoke;
   });
   const asked: unknown[] = [];
-  const { host, t } = await open(context, "/settings/inputs", { exportCsv: (query) => { asked.push(query); return Promise.resolve({ text: "a,b\n" }); } });
+  const file = new Blob(["a,b\n"], { type: "text/csv" });
+  const { host, t } = await open(context, "/settings/inputs", { exportCsv: (query) => { asked.push(query); return Promise.resolve({ file }); } });
   await write(byRole(host, "textbox", t("set.to")), "2098-01-01");
   await click(byRole(host, "button", t("set.download")));
   assert.deepEqual(asked, []);
@@ -183,6 +185,7 @@ void test("the export asks for the days and names the file after them", async (c
   await click(byRole(host, "button", t("set.download")));
   assert.deepEqual(asked, [{ from: "2099-01-01", to: "2099-06-30", lang: "en", dialect: "rfc4180" }]);
   assert.deepEqual(names, ["moneta-2099-01-01-2099-06-30.csv"]);
+  assert.ok(given[0] === file);
 });
 
 void test("the classifier says how often it is right, and learns again", async (context) => {
