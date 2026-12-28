@@ -248,4 +248,50 @@ test.describe("signed in", () => {
     await expect(debit.getByRole("link")).toHaveText(paid);
     await expect(page.getByTestId("statement-facts")).not.toContainText("Falta o débito");
   });
+
+  test("a rule is written, moved with the keyboard, applied to registered lines, and taken back", async ({ page }) => {
+    const name = "Regra inventada";
+    await page.goto("/rules/new");
+    await settled(page);
+    await page.getByLabel("Valor").fill("LOJA DE ROUPA");
+    await page.getByLabel("Categoria", { exact: true }).selectOption({ label: "Várias" });
+    await page.getByLabel("Âmbito", { exact: true }).selectOption({ label: "Ada" });
+    await page.getByTestId("editor-name").fill(name);
+    await expect(page.getByTestId("editor-summary")).toContainText("Quando descrição contém «LOJA DE ROUPA» → Ada › Várias");
+    await page.getByTestId("editor-save").click();
+    await expect(page).toHaveURL(/\/rules\/[0-9a-f-]{36}$/);
+
+    await page.goto("/rules");
+    await settled(page);
+    const rows = page.getByTestId("rules-table").locator("tbody tr");
+    const before = await rows.count();
+    await expect(rows.last()).toContainText(name);
+    const link = page.getByRole("link", { name, exact: true });
+    await link.focus();
+    await page.keyboard.press("Alt+ArrowUp");
+    await expect(rows.nth(before - 2)).toContainText(name);
+    await expect(link).toBeFocused();
+    await page.getByRole("button", { name: "Guardar ordem" }).click();
+    await expect(page.getByTestId("rules-order")).toHaveCount(0);
+    await page.reload();
+    await expect(rows.nth(before - 2)).toContainText(name);
+
+    await page.getByRole("button", { name: `Ações de ${name}` }).click();
+    await page.getByRole("button", { name: "Aplicar a movimentos" }).click();
+    await page.getByTestId("run-from").fill("2000-01-01");
+    await page.getByTestId("run-to").fill("2099-12-31");
+    await page.getByTestId("run-manual").check();
+    await page.getByTestId("run-preview").click();
+    await expect(page).toHaveURL(/\/rules\/runs\//);
+    await page.getByTestId("run-scopes").getByRole("checkbox").first().check();
+    const ask = await page.getByText(/^Escreva \d+ para confirmar$/).innerText();
+    await page.getByTestId("run-typed").fill(ask.replace(/\D/g, ""));
+    await accessible(page);
+    await page.getByTestId("run-apply").click();
+    await page.getByTestId("run-attest").getByRole("button", { name: "Aplicar" }).click();
+    await expect(page.getByTestId("run-facts")).toContainText("Aplicada");
+    await page.getByTestId("run-undo").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Anular" }).click();
+    await expect(page.getByTestId("run-facts")).toContainText("Anulada");
+  });
 });
