@@ -44,7 +44,7 @@ export function SeriesFields({ query, groups, onNavigate }: {
         )}
       </Field>
       {query.dimension === "merchant"
-        ? <SearchField label={name} testId={KEY} value={query.key} onSearch={(text) => { go({ key: text.trim() }); }} />
+        ? <SearchField label={name} testId={KEY} value={query.key} onSearch={(text) => { go({ key: text }); }} />
         : <Series label={name} value={query.key} groups={groups} onPick={(key) => { go({ key }); }} />}
       <ToggleGroup
         label={t("reports.compare")}

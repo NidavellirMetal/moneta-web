@@ -23,7 +23,8 @@ export function SaveDialog<Body>({ title, description, testId, dirty, body, done
   /** What the message says after it is saved. */
   readonly done: string;
   readonly onSave: (body: Body) => Promise<Failure | null>;
-  readonly onSaved: () => void;
+  /** It gets what was saved. */
+  readonly onSaved: (body: Body) => void;
   readonly onClose: () => void;
   /** `need` is the error of a field that is empty, once the person tried to save. */
   readonly children: (need: (empty: boolean, text?: string) => string | null) => ReactNode;
@@ -40,7 +41,7 @@ export function SaveDialog<Body>({ title, description, testId, dirty, body, done
     }
     action.run(() => onSave(body), () => {
       onClose();
-      onSaved();
+      onSaved(body);
       toast({ text: done });
     });
   };

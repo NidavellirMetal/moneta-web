@@ -30,10 +30,17 @@ void test("the incomes are saved as one list", async () => {
   assert.deepEqual(seen[1]?.body, { items: [INCOME] });
 });
 
-void test("the export is text, and a refusal stays one", async () => {
+void test("the export keeps every byte, and a refusal stays one", async () => {
   const query = { from: "2099-01-01", to: "2099-12-31", lang: "en", dialect: "rfc4180" } as const;
-  const csv = settingsActions(fakeApi(() => new Response("a,b\n", { headers: { "content-type": "text/csv" } })));
-  assert.deepEqual(await csv.exportCsv(query), { text: "a,b\n" });
+  // Excel reads the letters with an accent right only with the byte order mark in front.
+  const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x3b, 0xc3, 0xa7, 0x0a]);
+  const csv = settingsActions(fakeApi(() => new Response(bytes, { headers: { "content-type": "text/csv" } })));
+  const sent = await csv.exportCsv(query);
+  assert.ok("file" in sent);
+  assert.deepEqual(new Uint8Array(await sent.file.arrayBuffer()), bytes);
+  const nothing = await settingsActions(fakeApi(() => answer(200))).exportCsv(query);
+  assert.ok("file" in nothing);
+  assert.equal(nothing.file.size, 0);
   assert.equal(codeOf(await engine({}).exportCsv(query)), "not_found");
 });
 

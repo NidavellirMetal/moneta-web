@@ -8,7 +8,7 @@ import type { StatementActions } from "../../api/statements.ts";
 import { readStatementDetail, readStatements, type CardStatement, type StatementDetail } from "../../domain/statements.ts";
 import type { TxnRow } from "../../domain/txnRead.ts";
 import { createI18n } from "../../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, resize, write } from "../../test/roles.ts";
 import { STATEMENT, STATEMENT_DETAIL } from "../../test/statements.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
@@ -36,15 +36,15 @@ async function open(context: TestContext, path: string, load: Partial<StatementA
     detail: () => Promise.resolve(detail()),
     pay: () => Promise.resolve(detail()),
     unpay: () => Promise.resolve(null),
-    lines: () => Promise.resolve({ rows: [], next: null, totals: null }),
+    debits: () => Promise.resolve({ rows: [], next: null }),
     ...load,
   };
-  const screen = createElement(StatementsScreen, { path, now: new Date(2099, 3, 2), actions, onNavigate: (to: string) => { visited.push(to); } });
-  const view = await renderWithLocale(createElement(ToastProvider, null, screen), "en");
+  const { ui, go } = routed(path, (at) => createElement(StatementsScreen, { path: at, now: new Date(2099, 3, 2), actions, onNavigate: (to: string) => { visited.push(to); } }));
+  const view = await renderWithLocale(createElement(ToastProvider, null, ui), "en");
   context.after(() => { act(() => { view.unmount(); }); });
   await act(async () => { await Promise.resolve(); });
   const { t } = await createI18n("en");
-  return { host: view.host, t, visited };
+  return { host: view.host, t, visited, go };
 }
 
 void test("each statement says what is still open, and opens", async (context) => {
@@ -83,6 +83,16 @@ void test("two cards are a choice, and each row names its own", async (context) 
   await resize(360);
   assert.equal(allByRole(host, "table").length, 0);
   assert.ok(byRole(host, "list", t("statements.of_year", { year: "2098" })).textContent.includes("Cartão Teste"));
+});
+
+void test("the statements of a year keep its name and its links while another year loads", async (context) => {
+  await resize(1024);
+  const { host, t, go } = await open(context, "/statements?year=2099", {
+    list: ({ year }) => year === "2099" ? Promise.resolve({ rows: [row()], cards: CARDS }) : new Promise(() => undefined),
+  });
+  await go("/statements?year=2098");
+  const table = byRole(byRole(host, "region", t("statements.of_year", { year: "2099" })), "table");
+  assert.equal(byRole(table, "link").getAttribute("href"), "/statements/s1?year=2099");
 });
 
 void test("a year without statements leads to the import, and a failed list can be tried again", async (context) => {
@@ -132,20 +142,25 @@ void test("a debit is chosen among the money that left a bank account near its d
   const paid: string[] = [];
   const { host, t } = await open(context, "/statements/s1", {
     detail: () => Promise.resolve(detail({ status: "missing_debit", debit: null })),
-    lines: (query) => {
-      asked.push(query);
-      return Promise.resolve({ rows: [
-        line({ id: "far", description: "OUTRA", amountMinor: -900 }),
-        line({ id: "card", description: "NO CARTAO", accountId: "card-1", amountMinor: -5000 }),
-        line({ id: "near", description: "DEBITO CARTAO", amountMinor: -5000 }),
-      ], next: null, totals: null });
+    debits: (query, debitedMinor) => {
+      asked.push([query, debitedMinor]);
+      const near = line({ id: "near", description: "DEBITO CARTAO", amountMinor: -5000 });
+      return Promise.resolve(query.cursor === undefined
+        ? { rows: [near, line({ id: "far", description: "OUTRA", amountMinor: -900 })], next: "two" }
+        : { rows: [line({ id: "between", description: "MAIS UMA", amountMinor: -4000 }), near], next: null });
     },
     pay: (id, txnId) => { paid.push(`${id} ${txnId}`); return Promise.resolve(detail()); },
   });
   await click(byRole(host, "button", t("statements.choose_debit")));
   const dialog = byRole(document, "dialog");
-  assert.deepEqual(asked, [{ limit: 20, from: "2099-04-13", to: "2099-04-27", amount_max: -1 }]);
-  assert.deepEqual(allByRole(dialog, "radio").map((item) => item.getAttribute("value")), ["near", "far"]);
+  const days = { limit: 20, from: "2099-04-13", to: "2099-04-27" };
+  const offered = () => allByRole(dialog, "radio").map((item) => item.getAttribute("value"));
+  assert.deepEqual(asked, [[days, 5000]]);
+  assert.deepEqual(offered(), ["near", "far"]);
+  await click(byRole(dialog, "button", t("kit.rows.more")));
+  assert.deepEqual(asked.at(-1), [{ ...days, cursor: "two" }, 5000]);
+  assert.deepEqual(offered(), ["near", "between", "far"]);
+  assert.equal(document.activeElement?.getAttribute("value"), "between");
   const [near] = allByRole(dialog, "radio");
   assert.ok(near !== undefined);
   await click(near);
@@ -158,7 +173,7 @@ void test("a debit is chosen among the money that left a bank account near its d
 void test("a refused debit keeps the window open, and a removal asks first", async (context) => {
   let removed = 0;
   const { host, t } = await open(context, "/statements/s1", {
-    lines: () => Promise.resolve({ rows: [line({ id: "near" })], next: null, totals: null }),
+    debits: () => Promise.resolve({ rows: [line({ id: "near" })], next: null }),
     pay: () => Promise.resolve(refused(409, "conflict")),
     unpay: () => { removed += 1; return Promise.resolve(null); },
   });

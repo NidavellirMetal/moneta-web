@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: node-quality required
-# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke image-checks publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder eol-node browser
+# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke image-checks publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder mutation eol-node browser
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -202,6 +202,7 @@ skipped scorecard "needs the GitHub API and runs on the default branch"
 skipped rescan "weekly: scans the published image and uploads to code scanning"
 skipped rescan-packages "weekly: reads the report of rescan"
 skipped deviation-reminder "weekly: writes issues"
+skipped mutation "weekly: takes about 15 minutes. Run it with: npm run test:mutation"
 skipped eol-node "weekly: reads endoflife.date and writes issues"
 
 echo "==> every job of the workflows is run or named above"

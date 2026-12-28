@@ -67,6 +67,34 @@ test.describe("a session", () => {
   });
 });
 
+test.describe("a session that ends under a dialog", () => {
+  test.use({ storageState: STATE.ada, refused: ["401 /api/v1/accounts"] });
+
+  test("the sign-in form can be used, and the dialog comes back with what was typed", async ({ page, context }) => {
+    await page.goto("/accounts");
+    await settled(page);
+    await page.getByTestId("accounts-new").click();
+    await page.getByTestId("account-name").fill("Conta por guardar");
+    await page.getByTestId("account-bank").fill("Banco Teste");
+
+    await context.clearCookies();
+    await page.getByTestId("account-save").click();
+    await expect(page.getByTestId("login-expired")).not.toBeEmpty();
+    await expect(page.getByTestId("account")).toBeHidden();
+    await expect(page.getByTestId("login-username")).toBeFocused();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByTestId("login-username")).toBeFocused();
+    await accessible(page);
+
+    await signIn(page, "ada");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId("account-name")).toHaveValue("Conta por guardar");
+    await expect(page.getByTestId("account-bank")).toHaveValue("Banco Teste");
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+  });
+});
+
 test.describe("signed in", () => {
   test.use({ storageState: STATE.ada });
 

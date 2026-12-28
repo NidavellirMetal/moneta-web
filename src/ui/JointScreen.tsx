@@ -13,7 +13,7 @@ import { ButtonLink } from "./kit/Button.tsx";
 import { EmptyState } from "./kit/EmptyState.tsx";
 import { useLocale } from "./kit/useLocale.ts";
 import { PendingNotice } from "./PendingNotice.tsx";
-import { useLoad } from "./remote.ts";
+import { readFor, useLoad } from "./remote.ts";
 import { Reloaded, Waiting } from "./Remote.tsx";
 
 const JOINT = "joint";
@@ -34,20 +34,20 @@ export function JointScreen({ path, actions, onNavigate, now = new Date() }: {
   const asked = reportWindow(path, now);
   const window = householdWindow(asked.to.slice(0, 4), asked.group);
   const { from, to, group } = window;
-  const read = useCallback(() => actions.loadJoint({ from, to, group }), [actions, from, to, group]);
+  const read = useCallback(() => readFor({ from, to, group }, actions.loadJoint({ from, to, group })), [actions, from, to, group]);
   const loaded = useLoad(read, { keep: true });
   const what = t("joint.what");
   return (
     <>
       <PeriodBar prefix={JOINT} window={window} latest={today.slice(0, 4)} href={jointHref} onNavigate={onNavigate} />
-      <PendingNotice prefix={JOINT} report={loaded.value?.report ?? null} onNavigate={onNavigate} />
+      <PendingNotice prefix={JOINT} report={loaded.value?.page.report ?? null} onNavigate={onNavigate} />
       {loaded.value === null
         ? <Waiting prefix={JOINT} what={what} failure={loaded.failure} onRetry={loaded.reload} />
         : (
           <>
             <Reloaded prefix={JOINT} what={what} load={loaded} />
-            <SettlementCard page={loaded.value} actions={actions} last={to} today={today} onChanged={loaded.reload} />
-            <Periods page={loaded.value} group={group} onNavigate={onNavigate} />
+            <SettlementCard page={loaded.value.page} actions={actions} last={loaded.value.query.to} today={today} onChanged={loaded.reload} />
+            <Periods page={loaded.value.page} group={loaded.value.query.group} onNavigate={onNavigate} />
           </>
         )}
     </>

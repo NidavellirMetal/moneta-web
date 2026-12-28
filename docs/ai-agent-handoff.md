@@ -34,7 +34,7 @@
 | P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 is `done` with the browser suite of MW-008. `docs/continuous-improvement.md` is the reviewer prompt. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 | MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. |
-| MW-007-T3 | The image has no shell: nginx, its libraries, the apk package list, and the static probe `/usr/bin/moneta-healthcheck` (`docker/healthcheck.c`). Cache headers, compression, five security headers on every answer, and a log without the query. Branch `feature-image-probe`, stacked on `feature-real-errors` (PR #69). No release has this image yet. |
+| MW-007-T3 | The image has no shell: nginx, its libraries, the apk package list, and the static probe `/usr/bin/moneta-healthcheck` (`docker/healthcheck.c`). Cache headers, compression, five security headers on every answer, and a log without the query. Branch `feature-image-probe`, stacked on `feature-real-errors` (PR #69). `v0.2.0` is the first release with this image. |
 | MW-009-T1, kit | Design tokens, base styles, and the first components are in `src/styles` and `src/ui/kit`. The pages keep their markup and get their look from `base.css` and `layout.css` until each one is rebuilt. |
 | MW-009-T1, layers | `Dialog`, `Toast`, and `Shortcuts` are in `src/ui/kit`. The palette and the summary before a bulk confirmation use them. No page sends a toast or lists its keys yet. |
 | MW-009-T1, data | `DataTable`, `RowList`, `LoadMore`, `FilterBar`, `MonthPicker`, `Tabs`, and `ToggleGroup` are in `src/ui/kit`, `usePages` in `src/ui`, and `BarList`, `Columns`, and `Lines` in `src/ui/charts`. The dashboard uses the month picker, the row list, and the charts. |
@@ -42,7 +42,7 @@
 | MW-009-T1, shell | The sidebar, the bar and menu of a phone, the menu of the person, the skip link, the number of lines that wait, and the sign-in form are in. |
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
-| MW-009-T10, T20 | The contract is engine `v0.3.0`, so the client needs that engine. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
+| MW-009-T10, T20 | The contract is engine `v0.3.1`. The client needs `v0.3.0` or later. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
 | MW-009-T3 | Import is `src/ui/import/`: file, columns of a CSV, result, history, and profiles. `src/domain/csvPreview.ts` reads the start of a CSV as the engine does, and `csvGuess.ts` proposes the options. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
 | MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
@@ -50,6 +50,8 @@
 | MW-009-T15 | Card statements is `src/ui/statements/`. The engine finds the debit by itself, and `PUT` or `DELETE /statements/{id}/settlement` corrects it. `LinePicker.tsx` in `src/ui/txn/` is shared with the links of a line. |
 | MW-009-T16 | Rules is `src/ui/rules/`: the list, the five parts, the editor, the page of a run, and the history. `sentences.ts` writes a rule in words for all of them. `src/api/ruleCatalog.ts` reads the names. |
 | MW-009-T17 to T19 | Setup is `src/ui/accounts/`, `src/ui/taxonomy/`, and `src/ui/settings/`. `SaveDialog.tsx` is the form over a page, `RetireDialog.tsx` names the rules a removal turns off, and `useJob.ts` follows a job of the worker for a minute. The engine keeps the reference incomes as one list, so each change sends all of them. |
+| MW-009 | Done, all tasks. Released as `v0.2.0`. |
+| MW-009-T21 | The defects of the final review are fixed, each with a test. The pitfalls below name the rules that came out of it. |
 
 ## Commands
 
@@ -79,7 +81,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 - `e2e/tests/pages.spec.ts` opens each entry of `ROUTES` in four looks, so a new page needs no test there. A new path with `:id` needs an id in `e2e/tests/setup.ts`.
 - `test` of `e2e/tests/browser.ts` fails on a console error, a failed request, and an answer of 400 or more. A test that provokes one names it in `refused`.
-- The engine takes five sign-ins a minute from one address, so the suite signs in four times. Use the stored sessions for new tests.
+- The engine takes five sign-ins a minute from one address, and the suite signs in five times. Use the stored sessions for new tests.
 - The version of `@playwright/test` and the one of the image in `e2e.yml` move together.
 - Unit tests need Node 24. `docker run` with `node:24-bookworm` helps where the host has an older one.
 
@@ -97,7 +99,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - `COPY --chmod=644` gives a directory that it creates the mode 644. The Dockerfile makes `conf.d` first.
 - A location with its own `add_header` inherits none. Include `nginx/security-headers.conf` in it, and keep `error_log` at `crit`: lower messages quote the query.
 - The probe tests run inside the image build (`RUN --network=none`), for each platform.
-- **The weekly `rescan-packages` job fails until a release after `v0.1.0` is published**, because `v0.1.0` has no package list. The catalog pin of `v0.1.0` still calls `/usr/bin/wget`; move the pin and the health check together.
+- The image of `v0.1.0` has no package list, so a scan of it finds nothing to read. A stack that pins `v0.1.0` calls `/usr/bin/wget` for its health check; move the pin and the check together.
 - Publish smoke is `/usr/sbin/nginx -t`, run as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
 - The tests load TypeScript through `scripts/test-loader.mjs`, which keeps the lines of the source. `tsx` joins its output into one line, and Node then counted imports, constants and types as code that never ran: 94.96 instead of 99.29. Do not load the tests with `tsx`.
 - Gate runs from two worktrees share `moneta-web:local`, `moneta-web:smoke`, the Compose project, and port 18088. `check-ci-local.sh` now takes a lock, but a branch without this change does not.
@@ -106,7 +108,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - `package.json` has two `overrides`: `openapi-typescript` 7.13 declares a TypeScript 5 peer, and `eslint-plugin-react` 7.37.5 stops at ESLint 9. Remove each one when the package catches up. Only `react/no-danger` is on from that plugin; check that it still reports after an update.
 - TypeScript 7 is not usable yet: `typescript-eslint` requires a version below 6.1. Node 25 is not an LTS line, so the image stays on 24.
 - Secrets and SAST, and the release supply chain, run in a public job image, because this repository cannot pull the private `ci-lint` and `ci-supply-chain` packages.
-- There is no mutation gate (NODE-TEST-005). `src/domain` and `src/api` give about 7,300 mutants, and one run of their tests takes about 25 s, so the StrykerJS command runner does not finish in a hosted job.
+- The weekly mutation run (NODE-TEST-005) covers `cut.ts`, `format.ts`, `split.ts`, and `templates.ts` of `src/domain`: 941 mutants, about 15 minutes, a score above 81, and a floor of 70. All of `src/domain` and `src/api` is 7,341 mutants and does not finish in a hosted job. A new file needs its fast tests in `stryker.config.json` too.
 - There is no formatter (NODE-RUN-002); `node-quality` prints a warning.
 - The coverage floor reads every `DA` line of `coverage/lcov.info`, so a type comment that Node lists as uncovered counts too.
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
@@ -134,6 +136,13 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - A new password ends every session of the person, so `Password.tsx` shows the sign-in form after it. A wrong current password is a 401 that does not end the session: `src/api/client.ts` tells it apart by its code and path.
 - The client calls `onUnauthorized` for every 401 except the login request. The shell stays mounted, hidden, behind the sign-in form, so a half-filled form survives; another account gets a new shell.
 - A new `load` function identity means new inputs to `useLoad`, so wrap it in `useCallback`. `useAction` runs one request at a time per scope and ignores a second click while it is pending.
+- `replace` of `useLoad` drops a read that is still on its way, and does nothing for inputs that are not on screen any more.
+- With `keep: true`, `value` can belong to the inputs from before. Load it through `readFor(query, read)` and take every label, link, and permission from the `query` in the value, never from the address.
+- While a save runs, the person can go on typing. Clear a field afterwards only when it still holds what was sent, and build the next change from the saved value, not from the list on screen.
+- A page behind the expired sign-in is hidden, not gone. `Behind` (`src/ui/kit/behind.ts`) is true there: `Modal` closes and opens again, and a shortcut on `window` or `document` must not be bound.
+- `everyPage` (`src/api/pages.ts`) reads all pages of a list. Use it for a catalog, because an id that is missing from a catalog is dropped from a save.
+- A comparison of a typed text with a stored one ignores the spaces at its ends. `SearchField` reports the trimmed text and leaves the visible one alone.
+- `routed()` in `src/test/render.tsx` mounts a page with an address that a test can change.
 - A new engine error code needs a line in both `errors.json` files and in `ERROR_KEYS`. Without it the page shows the status only. The engine answers 422 `invalid_body` without field errors.
 - The tests need Node 24. Node 22 fails in jsdom with `ERR_VM_MODULE_LINK_FAILURE`. Without Node 24 on the host, run one command in the image: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w node:24-alpine npm run -s test`. `scripts/check-ci-local.sh` already uses that version.
 - fast-check 5 returns a promise from `fc.assert`. A property test without `await` checks nothing. The lint rule `no-floating-promises` catches it.
@@ -174,7 +183,10 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Suggested next work
 
-1. Release the image of PR #70, and move the homelab pin and health check together.
-2. Do not register an imported line without confirmation.
+1. Move the homelab stack to `v0.2.0` and engine `v0.3.1`, with the new health check.
+2. The first script of the page is about 800 kB before compression. Load the pages of the setup group on demand.
+3. Conditions on an account, a type, a currency, or a day cannot be changed in the rule editor. It keeps them.
+4. The list of transactions is not virtual. Look at it again if a long list becomes slow.
+5. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Rules, accounts, categories, and settings rebuilt; before that the reports and card statements, import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.3.0`).*
+*Last updated: 2026-12-28 (Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { act } from "react";
+
 import { refused } from "../../api/outcome.ts";
 import { createI18n } from "../../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, nameOf, press, resize, write } from "../../test/roles.ts";
 import { benchOf, ruleRow, rulesOf, runsOf, says, settle, THREE } from "../../test/rules.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
@@ -170,6 +172,32 @@ void test("the order does not change while a filter hides some rules", async () 
   view.unmount();
 });
 
+void test("a filtered list is not the whole order while the rules without the filter are read", async () => {
+  const sent: unknown[] = [];
+  let answer: (rules: { items: typeof THREE; version: number; complete: true }) => void = () => undefined;
+  const [bench, runs] = [benchOf(), runsOf()];
+  const actions = rulesOf(THREE, {
+    list: (query) => query.lint === "" ? new Promise((resolve) => { answer = resolve; }) : Promise.resolve({ items: THREE.slice(0, 2), version: 4, complete: true }),
+    reorder: (_version, ids) => { sent.push(ids); return Promise.resolve(null); },
+  });
+  const { ui, go } = routed("/rules?lint=conflict", (path) => <ToastProvider><RulesScreen path={path} actions={actions} bench={bench} runs={runs} onNavigate={() => undefined} /></ToastProvider>);
+  const view = await renderWithLocale(ui, "pt-PT");
+  await settle();
+  const { t } = await createI18n("pt-PT");
+  const move = () => press(byRole(view.host, "link", "Renda"), "ArrowDown", { altKey: true });
+  await go(LIST);
+  await settle();
+  await move();
+  assert.equal(allByRole(view.host, "group", t("rule.order")).length, 0);
+  await act(async () => { answer({ items: THREE, version: 4, complete: true }); await Promise.resolve(); });
+  await settle();
+  await move();
+  await click(byRole(view.host, "button", t("rule.order_save")));
+  await settle();
+  assert.deepEqual(sent, [["r2", "r1", "r3"]]);
+  view.unmount();
+});
+
 void test("a filter goes to the address, and a list without a match can be cleared", async () => {
   const asked: unknown[] = [];
   const view = await open(rulesOf([], { list: (query) => { asked.push(query); return Promise.resolve({ items: [], version: 0, complete: true }); } }), "/rules?state=off");
@@ -270,6 +298,20 @@ void test("one rule runs over a period from its menu", async () => {
   await settle();
   assert.deepEqual(asked, [[{ from: "2099-01-01", to: "2099-01-31", accountId: "", includeManual: false }, "r2"]]);
   assert.deepEqual(view.visited, ["/rules/runs/p1?from=2099-01-01&to=2099-01-31&manual=0"]);
+  view.unmount();
+});
+
+void test("the name of the next group can be written while this one is created", async () => {
+  let answer: (value: null) => void = () => undefined;
+  const view = await open({ ...rulesOf(), createGroup: () => new Promise((resolve) => { answer = resolve; }) });
+  await click(byRole(view.host, "button", view.t("rule.groups")));
+  const name = byRole(view.host, "textbox", view.t("rule.group_new")) as HTMLInputElement;
+  await write(name, "Casa");
+  await click(byRole(view.host, "button", view.t("rule.group_create")));
+  await write(name, "Carro");
+  await act(async () => { answer(null); await Promise.resolve(); });
+  await settle();
+  assert.equal(name.value, "Carro");
   view.unmount();
 });
 

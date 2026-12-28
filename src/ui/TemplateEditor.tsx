@@ -262,7 +262,7 @@ function Sample({ parts, catalog, actions }: {
     <div className="line-form">
       <MoneyField label={t("txn.template_sample")} testId={SAMPLE} text={text} onText={setText} />
       <Alert failure={tried.failure} onRetry={tried.reload} />
-      {tried.value === null || parts === null ? null : (
+      {tried.value === null || tried.failure !== null || parts === null ? null : (
         <ul className="lines" aria-label={t("txn.template_result")}>
           {tried.value.shares.map((share, index) => (
             <li key={String(index)}>

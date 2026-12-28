@@ -1,6 +1,7 @@
-# containerdevops 6.27.0 and commondevops v6.33.0 (CI-034). A finding, a review date, or an end of
+# containerdevops 6.27.0, nodedevops 1.11.0, and commondevops v6.33.0 (CI-034). A finding, a review date, or an end of
 # life can arrive without a change to the code. Every week this scans the newest published image,
-# checks its signature, and opens an issue for a deviation or a Node release that is close to its date.
+# checks its signature, and opens an issue for a deviation or a Node release that is close to its date. It also measures how
+# many small faults in the money code the tests find (NODE-TEST-005).
 
 name: weekly
 
@@ -55,6 +56,17 @@ jobs:
       contents: read
       issues: write
     uses: pirlruc/commondevops/.github/workflows/common-deviation-reminder.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+
+  # The money and the splitting of a line. All of src/domain and src/api takes about 12 hours.
+  mutation:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
+    with:
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
+      timeout_minutes: 45
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   eol-node:
     permissions:

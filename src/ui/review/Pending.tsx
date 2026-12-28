@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewCatalog } from "../../api/review.ts";
@@ -13,12 +13,9 @@ import { CardView } from "./Card.tsx";
 import { Upcoming } from "./Decided.tsx";
 import { confirmOne, type Desk } from "./decisions.ts";
 import { editedGroup, editLabels, editParts } from "./edit.ts";
-import type { QueueList } from "./useQueue.ts";
+import { useReadAhead, type QueueList } from "./useQueue.ts";
 
 const MODE = "review-mode";
-
-/** Under this many lines, the next page is read before the person runs out. */
-const FEW = 20;
 
 type Mode = "cards" | "table";
 
@@ -134,14 +131,4 @@ function usePlace(groups: readonly ReviewCard[]) {
 function placeOf(groups: readonly ReviewCard[], held: { readonly at: number; readonly id: string }): number {
   const found = groups.findIndex((item) => item.id === held.id);
   return found < 0 ? Math.max(0, Math.min(held.at, groups.length - 1)) : found;
-}
-
-function useReadAhead(list: QueueList, shown: number): void {
-  const { end, moreBusy, moreFailure, more } = list.pages;
-  const short = shown < FEW && !end && !moreBusy && moreFailure === null;
-  useEffect(() => {
-    if (short) {
-      more();
-    }
-  }, [short, more]);
 }

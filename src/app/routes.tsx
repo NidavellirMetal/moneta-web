@@ -82,7 +82,7 @@ export interface Route {
   readonly titleKey: TitleKey;
   /** Set on the pages the navigation and the palette list. */
   readonly testId?: string;
-  /** The page that this address opens something over. That page moves the focus itself. */
+  /** The page that this address continues or opens something over. That page moves the focus itself. */
   readonly within?: string;
   readonly render: (page: PageContext) => ReactElement;
 }
@@ -211,7 +211,8 @@ export const ROUTES: readonly Route[] = [
     titleKey: "bench.history",
     render: (page) => <History path={page.path} actions={page.actions.bench} names={page.actions.rules} onNavigate={page.onNavigate} />,
   },
-  { ...EDITOR, path: "/rules/:id", titleKey: "title.rule" },
+  /* A rule that was just created stays in its form, so the focus stays in the field. */
+  { ...EDITOR, path: "/rules/:id", titleKey: "title.rule", within: "/rules/new" },
   { ...CATEGORIES, path: "/categories", titleKey: "nav.categories", testId: "nav-categories" },
   { ...CATEGORIES, path: "/categories/tags", titleKey: "tax.tags" },
   { ...CATEGORIES, path: "/categories/legacy", titleKey: "tax.legacy" },

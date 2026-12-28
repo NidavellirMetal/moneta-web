@@ -7,7 +7,7 @@ import { refused } from "../../api/outcome.ts";
 import type { EditorActions, RuleSave } from "../../api/ruleEditor.ts";
 import { holdProposal } from "../../domain/workbench.ts";
 import { createI18n } from "../../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, descriptionOf, write } from "../../test/roles.ts";
 import { editorOf, REPORT, says, settle } from "../../test/rules.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
@@ -95,6 +95,48 @@ void test("what is typed while the save runs stays, and the next save has it", a
   await answer(5);
   assert.deepEqual([name.value, note.value], ["Farmácia da praça", ""], "the note that was sent goes");
   assert.deepEqual(saved.map((body) => [body.name, body.note, body.version]), [["Farmácia", "Primeira", 3], ["Farmácia da rua", "Segunda", 4]]);
+  view.unmount();
+});
+
+void test("a new rule keeps what is typed while it is created, and is the stored rule from then on", async () => {
+  const { t } = await createI18n("pt-PT");
+  const sent: { readonly name: string; readonly ruleId: string | null; readonly version: number | null }[] = [];
+  const tested: unknown[] = [];
+  let answer: (rule: { id: string; version: number; priority: number }) => void = () => undefined;
+  const actions = stored({ id: "r9", name: "Guardada" }, {
+    createRule: ({ name, ruleId, version }) => { sent.push({ name, ruleId, version }); return new Promise((resolve) => { answer = resolve; }); },
+    saveRule: ({ name, ruleId, version }) => { sent.push({ name, ruleId, version }); return Promise.resolve(refused(409, "rule_version_conflict", { rule: { ...STORED, id: "r9", version: 2 } })); },
+    testRule: (body) => { tested.push(body.priority); return Promise.resolve(REPORT); },
+  });
+  const { ui, go } = routed("/rules/new", (path, navigate) => <ToastProvider><Editor path={path} actions={actions} onNavigate={navigate} /></ToastProvider>);
+  const view = await renderWithLocale(ui, "pt-PT");
+  await settle();
+  const name = () => byRole(view.host, "textbox", t("rule.name")) as HTMLInputElement;
+  const push = async (label: string) => { await click(byRole(view.host, "button", label)); await settle(); };
+  const [leaf] = allByRole(view.host, "group", t("rule.condition"));
+  assert.ok(leaf !== undefined);
+  await write(byRole(leaf, "textbox", t("rule.value")), "LOJA");
+  await write(byRole(view.host, "combobox", t("txn.category")), "varias");
+  await write(name(), "Loja");
+  await push(t("rule.save"));
+  const field = name();
+  await write(field, "Loja da rua");
+  await act(async () => { answer({ id: "r9", version: 1, priority: 40 }); await Promise.resolve(); });
+  await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 450); }); });
+  assert.ok(name() === field);
+  assert.equal(field.value, "Loja da rua");
+  assert.equal(tested.at(-1), 39);
+  assert.equal(view.host.querySelector("[data-testid='editor-history']")?.getAttribute("href"), "/rules/r9/history");
+  await push(t("rule.save"));
+  assert.deepEqual(sent, [{ name: "Loja", ruleId: null, version: null }, { name: "Loja da rua", ruleId: "r9", version: 1 }]);
+  await push(t("rule.discard"));
+  assert.equal(name().value, "Guardada");
+  await go("/rules/new");
+  await settle();
+  assert.equal(name().value, "");
+  await go("/rules/r9");
+  await settle();
+  assert.equal(name().value, "Guardada");
   view.unmount();
 });
 

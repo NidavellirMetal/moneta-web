@@ -137,6 +137,25 @@ void test("an income that was removed can be put back", async (context) => {
   assert.match(textByTestId(none.host, "incomes"), /no reference income yet/u);
 });
 
+void test("each change of the incomes starts from the list that was saved last", async (context) => {
+  // The list is not read again in time.
+  let reads = 0;
+  const { host, t, log } = await open(context, "/settings/inputs", {
+    incomes: () => { reads += 1; return reads === 1 ? Promise.resolve([NEXT, OLD]) : new Promise(() => undefined); },
+  });
+  const remove = (name: string) => click(byRole(host, "button", t("set.remove_name", { name })));
+  await click(byRole(host, "button", t("set.edit_name", { name: OLD.label })));
+  await write(byRole(host, "textbox", t("set.income_months")), "13");
+  await click(byRole(host, "button", t("kit.save")));
+  await remove("Rendimento B");
+  assert.deepEqual(log.at(-1), [{ ...OLD, months: 13 }]);
+  await click(byRole(host, "button", t("set.undo")));
+  assert.deepEqual(log.at(-1), [NEXT, { ...OLD, months: 13 }]);
+  await remove("Rendimento A");
+  await remove("Rendimento B");
+  assert.deepEqual(log.slice(-2), [[NEXT], []]);
+});
+
 void test("the export asks for the days and names the file after them", async (context) => {
   const kept = { create: URL.createObjectURL.bind(URL), revoke: URL.revokeObjectURL.bind(URL) };
   const names: string[] = [];
@@ -147,7 +166,8 @@ void test("the export asks for the days and names the file after them", async (c
   };
   const create = HTMLAnchorElement.prototype.click.bind(HTMLAnchorElement.prototype);
   HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) { follow({ target: this } as unknown as Event); };
-  URL.createObjectURL = () => "blob:test";
+  const given: unknown[] = [];
+  URL.createObjectURL = (file) => { given.push(file); return "blob:test"; };
   URL.revokeObjectURL = () => undefined;
   context.after(() => {
     HTMLAnchorElement.prototype.click = create;
@@ -155,7 +175,8 @@ void test("the export asks for the days and names the file after them", async (c
     URL.revokeObjectURL = kept.revoke;
   });
   const asked: unknown[] = [];
-  const { host, t } = await open(context, "/settings/inputs", { exportCsv: (query) => { asked.push(query); return Promise.resolve({ text: "a,b\n" }); } });
+  const file = new Blob(["a,b\n"], { type: "text/csv" });
+  const { host, t } = await open(context, "/settings/inputs", { exportCsv: (query) => { asked.push(query); return Promise.resolve({ file }); } });
   await write(byRole(host, "textbox", t("set.to")), "2098-01-01");
   await click(byRole(host, "button", t("set.download")));
   assert.deepEqual(asked, []);
@@ -164,6 +185,7 @@ void test("the export asks for the days and names the file after them", async (c
   await click(byRole(host, "button", t("set.download")));
   assert.deepEqual(asked, [{ from: "2099-01-01", to: "2099-06-30", lang: "en", dialect: "rfc4180" }]);
   assert.deepEqual(names, ["moneta-2099-01-01-2099-06-30.csv"]);
+  assert.ok(given[0] === file);
 });
 
 void test("the classifier says how often it is right, and learns again", async (context) => {

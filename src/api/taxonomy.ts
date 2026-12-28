@@ -17,6 +17,7 @@ import {
 } from "../domain/taxonomy.ts";
 import { readTotals } from "../domain/txnRead.ts";
 import { failureOf, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { everyPage } from "./pages.ts";
 import type { paths } from "../generated/schema.ts";
 
 interface CategorySave {
@@ -173,12 +174,12 @@ async function loadUnder(api: Client<paths>, id: string, cursor: string | null =
 }
 
 async function loadTags(api: Client<paths>): Promise<{ readonly items: readonly TaxTag[] } | Failure> {
-  const items = parsed(await outcome(api.GET("/api/v1/tags", ALL)), readTags);
+  const items = parsed(await everyPage((query) => outcome(api.GET("/api/v1/tags", { params: { query } }))), readTags);
   return isFailure(items) ? items : { items };
 }
 
 async function loadLegacy(api: Client<paths>): Promise<LegacyPage | Failure> {
-  const [sent, tree, tags] = await Promise.all([outcome(api.GET("/api/v1/legacy-label-map", ALL)), loadTree(api), loadTags(api)]);
+  const [sent, tree, tags] = await Promise.all([everyPage((query) => outcome(api.GET("/api/v1/legacy-label-map", { params: { query } }))), loadTree(api), loadTags(api)]);
   const rows = parsed(sent, readLegacy);
   if (isFailure(rows)) {
     return rows;

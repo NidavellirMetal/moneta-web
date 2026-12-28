@@ -9,6 +9,8 @@ type TestBody = components["schemas"]["TestBody"];
 export interface SavedRule {
   readonly id: string;
   readonly version: number;
+  /** Its place in the order, when the engine says so. */
+  readonly priority?: number | null;
 }
 
 /** One registered line that the draft matches. */
@@ -149,7 +151,7 @@ function readSaved(value: unknown): SavedRule | null {
   if (body === null || typeof body.id !== "string" || version === null) {
     return null;
   }
-  return { id: body.id, version };
+  return { id: body.id, version, priority: whole(body.priority) };
 }
 
 function readSample(value: unknown): TestSample[] {

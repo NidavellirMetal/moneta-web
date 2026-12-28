@@ -53,7 +53,7 @@ export function LineFilters({ filter, catalog, actions, today, onChange }: {
           <PeriodFields filter={value} today={today} onChange={set} />
           <PickField label={t("txn.scope")} value={value.scope} options={labels(catalog.scopes)} onPick={(scope) => { set({ ...value, scope }); }} />
           <PickField label={t("txn.category")} value={value.category} options={labels(catalog.categories)} onPick={(category) => { set({ ...value, category, subcategory: "" }); }} />
-          <SearchField label={t("txn.search")} testId={SEARCH} value={value.q} onSearch={(text) => { set({ ...value, q: text.trim() }); }} />
+          <SearchField label={t("txn.search")} testId={SEARCH} value={value.q} onSearch={(text) => { set({ ...value, q: text }); }} />
         </>
       )}
       more={(value, set) => (

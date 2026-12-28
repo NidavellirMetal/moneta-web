@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Failure } from "../api/outcome.ts";
@@ -31,6 +31,13 @@ export function LoginForm({
   const { t } = useTranslation();
   useDocumentTitle("login.submit");
   const form = useRef<HTMLFormElement>(null);
+  const start = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (expired) {
+      // The page that had the focus is hidden now.
+      start.current?.focus();
+    }
+  }, [expired]);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +59,7 @@ export function LoginForm({
           {(control) => (
             <input
               {...control}
+              ref={start}
               data-testid="login-username"
               name="username"
               autoComplete="username"

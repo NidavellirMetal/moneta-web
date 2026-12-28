@@ -61,11 +61,16 @@ export function readIncomes(value: unknown): readonly Income[] | null {
     const [monthlyMinor, months] = [num(row.monthly_minor), num(row.months_per_year)];
     return monthlyMinor === null || months === null || text(row.valid_from) === "" ? null : { label: text(row.label), monthlyMinor, months, from: text(row.valid_from) };
   });
-  return [...rows].sort((a, b) => b.from.localeCompare(a.from));
+  return newestFirst(rows);
 }
 
 export function incomeBody({ label, monthlyMinor, months, from }: Income): IncomeBody {
   return { label, monthly_minor: monthlyMinor, months_per_year: months, valid_from: from };
+}
+
+/** The order of the list on the page. */
+export function newestFirst(incomes: readonly Income[]): readonly Income[] {
+  return [...incomes].sort((a, b) => b.from.localeCompare(a.from));
 }
 
 /** The list with `next` in the place of the income that started on `before`. Empty for a new one. */

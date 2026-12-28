@@ -19,6 +19,7 @@ import { LoginForm } from "../ui/LoginForm.tsx";
 import { NotFound } from "../ui/NotFound.tsx";
 import { Shell } from "../ui/Shell.tsx";
 import { ErrorBoundary } from "../ui/ErrorBoundary.tsx";
+import { Behind } from "../ui/kit/behind.ts";
 import { Restored } from "../ui/remote.ts";
 
 /** Where the recovery view leads. */
@@ -87,13 +88,15 @@ interface SignedInProps {
   readonly actions: ShellView["actions"];
 }
 
-/** The shell stays mounted while expired, so a half-filled form survives. */
+/** The shell stays mounted while expired, so a half-filled form survives, in a dialog too. */
 function SignedIn(props: SignedInProps) {
   return (
     <Restored value={props.screen.restored}>
-      <div hidden={props.screen.expired}>
-        <Frame {...props} />
-      </div>
+      <Behind value={props.screen.expired}>
+        <div hidden={props.screen.expired}>
+          <Frame {...props} />
+        </div>
+      </Behind>
     </Restored>
   );
 }

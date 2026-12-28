@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createI18n } from "../i18n/index.ts";
 import { answer, fakeApi } from "../test/api.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { press as key } from "../test/roles.ts";
 import { App } from "./App.tsx";
 import { Boot } from "./Boot.tsx";
 import { expireSession } from "./session.ts";
@@ -92,6 +93,68 @@ void test("parallel 401s show one form and keep what was typed", async () => {
   act(() => { expireSession(); });
   await submitSignIn(view.host);
   assert.equal(description(view.host).value, "");
+  view.unmount();
+});
+
+/** What the browser sends once a layer was closed. jsdom does not. */
+function closeEvent(dialog: Element): Promise<void> {
+  act(() => { dialog.dispatchEvent(new window.Event("close")); });
+  return settle();
+}
+
+void test("a dialog that is open when the session ends steps aside for the sign-in and comes back with its text", async () => {
+  let live = true;
+  const { view } = await shell("/accounts", (request) => {
+    live ||= request.url.endsWith("/auth/login");
+    if (!live) {
+      return answer(401, { code: "unauthenticated" });
+    }
+    return answer(200, request.url.includes("/auth/") ? wire : { items: [] });
+  });
+  await press(view.host, "accounts-new");
+  const dialog = element(view.host, "dialog");
+  const name = button(view.host, "account-name") as HTMLInputElement;
+  type(name, "Mealheiro");
+  type(button(view.host, "account-bank") as HTMLInputElement, "Banco Teste");
+  const save = element(dialog, "button[type='submit']") as HTMLElement;
+  save.focus();
+  live = false;
+  act(() => { save.click(); });
+  await settle();
+  assert.equal(dialog.hasAttribute("open"), false);
+  assert.ok(document.activeElement === button(view.host, "login-username"));
+  await closeEvent(dialog);
+  assert.equal(dialog.hasAttribute("open"), false);
+  await submitSignIn(view.host);
+  assert.ok(element(view.host, "dialog") === dialog);
+  assert.equal(dialog.hasAttribute("open"), true);
+  assert.equal(name.value, "Mealheiro");
+  assert.ok(document.activeElement === save);
+  await closeEvent(dialog);
+  assert.equal(view.host.querySelectorAll("[role='alert'] button").length, 0);
+  await key(name, "Escape");
+  await key(name, "Escape");
+  await press(view.host, "accounts-new");
+  assert.equal(view.host.querySelectorAll("dialog").length, 1);
+  view.unmount();
+});
+
+void test("no key opens a layer behind the sign-in form", async () => {
+  const card = { id: "s1", batch_id: "b1", status: "pending", value_date: "2099-01-02", description: "LOJA TESTE", amount_minor: -100 };
+  const { view } = await shell("/review?tab=decide", (request) => answer(200, request.url.includes("/auth/") ? wire : { items: request.url.includes("/staging") ? [card] : [] }));
+  localStorage.clear();
+  await key(document.body, "?");
+  assert.equal(view.host.querySelectorAll("dialog").length, 1);
+  await key(element(view.host, "dialog"), "Escape");
+  assert.equal(view.host.querySelectorAll("dialog").length, 0);
+  act(() => { expireSession(); });
+  assert.equal(await key(document.body, "?"), true);
+  assert.equal(await key(document.body, "k", { ctrlKey: true }), true);
+  assert.equal(view.host.querySelectorAll("dialog").length, 0);
+  await submitSignIn(view.host);
+  assert.equal(view.host.querySelectorAll("dialog").length, 0);
+  assert.equal(await key(document.body, "k", { ctrlKey: true }), false);
+  assert.equal(view.host.querySelectorAll("dialog").length, 1);
   view.unmount();
 });
 

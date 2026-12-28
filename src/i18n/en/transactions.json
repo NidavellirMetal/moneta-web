@@ -248,6 +248,7 @@
     "view_no_search": "The search text is not saved.",
     "view_remove": "Remove the view {{name}}",
     "view_saved": "View saved.",
-    "view_removed": "View removed."
+    "view_removed": "View removed.",
+    "cut_tag": "It has a tag that this page does not know. It is left out."
   }
 }

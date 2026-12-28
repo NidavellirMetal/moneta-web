@@ -1,11 +1,11 @@
 {
   "repository": "pirlruc/moneta-engine",
-  "tag": "v0.3.0",
+  "tag": "v0.3.1",
   "files": [
     {
       "source": "asset:openapi.json",
       "path": "vendor/moneta/openapi.json",
-      "sha256": "f6461193b13e47986ee600914809c71c3c51cce36e248aaaf46f5d4249f25ef1"
+      "sha256": "bd3a98b9aa095dfbdecc505e862dde8029e7b1a5a316482be47e4925ed115eda"
     }
   ]
 }

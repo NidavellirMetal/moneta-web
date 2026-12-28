@@ -32,8 +32,8 @@ export function Export({ actions, now }: { readonly actions: SettingsActions; re
   const [dialect, setDialect] = useState<ExportQuery["dialect"]>("excel-pt");
   const fault = from === "" || to === "" || from > to;
   const save = () => {
-    exporting.run(() => actions.exportCsv({ from, to, lang, dialect }), ({ text }) => {
-      download(text, `moneta-${from}-${to}.csv`);
+    exporting.run(() => actions.exportCsv({ from, to, lang, dialect }), ({ file }) => {
+      download(file, `moneta-${from}-${to}.csv`);
       toast({ text: t("set.exported") });
     });
   };
@@ -53,9 +53,9 @@ export function Export({ actions, now }: { readonly actions: SettingsActions; re
   );
 }
 
-/** Give the text to the browser as a file. */
-function download(text: string, name: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+/** Give the bytes to the browser as a file. */
+function download(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;

@@ -5,6 +5,7 @@ import { readCategories, readTags as readTagNames, type TaxCategory } from "../d
 import type { Subcategory, TxnCatalog } from "../domain/txnRead.ts";
 import { loadCatalog, loadSubcategories } from "./ledger.ts";
 import { isFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { everyPage } from "./pages.ts";
 import type { paths } from "../generated/schema.ts";
 
 /** Every year, and the categories for the colours. */
@@ -80,7 +81,7 @@ async function loadAnnual(api: Client<paths>): Promise<AnnualPage | Failure> {
 async function loadTags(api: Client<paths>, year: string): Promise<TagPage | Failure> {
   const [answer, names] = await Promise.all([
     outcome(api.GET("/api/v1/reports/tags", { params: { query: reportDays({ year, years: 1 }) } })),
-    outcome(api.GET("/api/v1/tags", ALL)),
+    everyPage((query) => outcome(api.GET("/api/v1/tags", { params: { query } }))),
   ]);
   const report = parsed(answer, readTags);
   const known = parsed(names, readTagNames);

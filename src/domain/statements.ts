@@ -123,6 +123,12 @@ export function readCards(value: unknown): readonly CreditCard[] | null {
     : null;
 }
 
+/** The ids of the accounts that can pay a card. The engine takes a debit from no other kind. */
+export function readPayers(value: unknown): readonly string[] | null {
+  const items = record(value)?.items;
+  return Array.isArray(items) ? listed(items, (row) => row.kind === "checking" ? text(row.id) : null) : null;
+}
+
 /** The amounts that every statement has, by their name in the document. */
 const AMOUNTS = {
   previousMinor: "previous_balance_minor",

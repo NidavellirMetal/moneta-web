@@ -36,7 +36,7 @@ export function Groups({ groups, actions, onChanged }: {
     if (typed !== "") {
       setTarget("");
       writing.run(async () => (await actions.createGroup(typed)) ?? { done: true }, () => {
-        setName("");
+        setName((now) => now === name ? "" : now);
         onChanged();
       });
     }

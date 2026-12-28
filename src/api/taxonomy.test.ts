@@ -41,6 +41,22 @@ void test("the tree reads the subcategories of every category, page by page", as
   assert.equal(asked, 2);
 });
 
+void test("the tags and the old names are read page after page", async () => {
+  const actions = taxonomyActions(fakeApi((request) => {
+    const url = new URL(request.url);
+    const [name, row] = url.pathname.endsWith("/tags") ? ["g", TAG] : ["l", MAP];
+    if (url.pathname.includes("/categories")) {
+      return answer(200, { items: [] });
+    }
+    return answer(200, url.searchParams.get("cursor") === null ? { items: [row], next_cursor: "2" } : { items: [{ ...row, id: `${name}2` }], next_cursor: null });
+  }));
+  const page = await actions.legacy();
+  assert.ok(!isFailure(page));
+  assert.deepEqual([page.tags.length, page.rows.length], [2, 2]);
+  const tags = await actions.tags();
+  assert.deepEqual(isFailure(tags) ? [] : tags.items.map(({ id }) => id), ["g1", "g2"]);
+});
+
 void test("a list that is missing is a failure", async () => {
   assert.ok(!isFailure(await engine(LISTS).legacy()));
   for (const missing of Object.keys(LISTS)) {

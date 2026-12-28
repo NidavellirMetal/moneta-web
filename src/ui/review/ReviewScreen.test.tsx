@@ -9,7 +9,7 @@ import type { ReviewCard } from "../../domain/review.ts";
 import { createI18n } from "../../i18n/index.ts";
 import { actions, answerTo, card, categories, change, finish, inbox, key, plain, press, recording, scopes, screen, settle, type Bundle, type Given } from "../../test/review.tsx";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
-import { byRole, nameOf, resize } from "../../test/roles.ts";
+import { allByRole, byRole, nameOf, resize, write } from "../../test/roles.ts";
 import { ToastProvider } from "../kit/Toast.tsx";
 import { SETTLE_MS } from "./Card.tsx";
 
@@ -586,6 +586,125 @@ void test("a line put aside is offered back, and the list of them restores it", 
   press(view.host, "review-restore-old");
   await finish();
   assert.deepEqual(reopened, ["old"]);
+  view.unmount();
+});
+
+void test("every line put aside can be reached, also once the ones that were read are restored", async () => {
+  const row = (id: string) => ({ ...plain(id), skipReason: "duplicate" });
+  const restored: string[] = [];
+  let answers = 0;
+  const given = actions({
+    page: (_batch, tab, cursor) => {
+      if (tab !== "aside") {
+        return Promise.resolve({ rows: [], next: null });
+      }
+      if (cursor === null) {
+        // A read that never comes back leaves the page with the rows it has.
+        answers += 1;
+        const rows = Array.from({ length: 20 }, (_, index) => row(`a${String(index)}`));
+        return answers > 1 ? new Promise(() => undefined) : Promise.resolve({ rows, next: "two" });
+      }
+      return Promise.resolve({ rows: [row(cursor)], next: cursor === "two" ? "three" : null });
+    },
+    reopen: (id) => {
+      restored.push(id);
+      return Promise.resolve({ ok: true });
+    },
+  });
+  const view = await renderWithLocale(screen(given, "/review?tab=aside"), "en");
+  await finish();
+  const more = () => allByRole(view.host, "button", "Load more");
+  assert.ok(view.host.querySelector("[data-testid='review-restore-two']") === null);
+  act(() => { more()[0]?.click(); });
+  await finish();
+  const second = view.host.querySelector("[data-testid='review-restore-two']");
+  assert.ok(second !== null && document.activeElement === second);
+  press(view.host, "review-restore-a0");
+  await finish();
+  press(view.host, "review-restore-two");
+  await finish();
+  assert.deepEqual(restored, ["a0", "two"]);
+  assert.ok(view.host.querySelector("[data-testid='review-restore-three']") !== null);
+  assert.equal(more().length, 0);
+  view.unmount();
+});
+
+void test("a group that is restored half way asks for the rest only", async () => {
+  const group = ["line", "fee", "tax"].map((id) => plain(id, "line"));
+  const asked: string[] = [];
+  let answers: Record<string, Failure> = { fee: refused(503, "database_unavailable"), tax: refused(409, "conflict") };
+  const view = await renderWithLocale(createElement(ToastProvider, null, screen(actions({
+    load: () => Promise.resolve({ cards: group, scopes, categories }),
+    reopen: (id) => {
+      asked.push(id);
+      return Promise.resolve(answers[id] ?? { ok: true });
+    },
+  }))), "en");
+  await settle();
+  key(view.host, "review-card", "x");
+  await finish();
+  assert.ok(view.host.querySelector("[data-testid='review-empty']") !== null);
+  const english = await createI18n("en");
+  const undo = () => { press(view.host, "review-undo-line"); return finish(); };
+  await undo();
+  assert.deepEqual(asked, ["line", "fee"]);
+  assert.equal(textByTestId(view.host, "review-card").includes(english.t("errors:database_unavailable")), true);
+  answers = { fee: refused(409, "conflict") };
+  await undo();
+  assert.deepEqual(asked, ["line", "fee", "fee", "tax"]);
+  assert.equal(view.host.textContent.includes(english.t("review.restored")), true);
+  assert.ok(view.host.querySelector("[data-testid='review-decided']") === null);
+  view.unmount();
+});
+
+void test("the last line leaves its offer of a rule, what was decided, and an undo that failed on the page", async () => {
+  const view = await renderWithLocale(createElement(ToastProvider, null, screen(actions({
+    load: () => Promise.resolve({ cards: [plain("one"), plain("two")], scopes, categories }),
+    confirm: () => Promise.resolve({ ok: true, txnIds: ["t1"] }),
+  }))), "en");
+  await settle();
+  for (let turn = 0; turn < 2; turn += 1) {
+    press(view.host, "review-scope-pessoal");
+    press(view.host, "review-confirm");
+    await finish();
+  }
+  assert.ok(view.host.querySelector("[data-testid='review-empty']") !== null);
+  assert.equal(textByTestId(view.host, "review-rule-offer").includes("loja casa"), true);
+  assert.equal(view.host.querySelectorAll("[data-testid='review-decided'] li").length, 2);
+  view.unmount();
+  const failing = await renderWithLocale(createElement(ToastProvider, null, screen(actions({
+    load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }),
+    reopen: () => Promise.resolve(refused(503, "database_unavailable")),
+  }))), "en");
+  await settle();
+  key(failing.host, "review-card", "x");
+  await finish();
+  press(failing.host, "toast-action");
+  await finish();
+  const english = await createI18n("en");
+  assert.equal(textByTestId(failing.host, "review-notice"), english.t("errors:database_unavailable"));
+  assert.ok(failing.host.querySelector("[data-testid='review-undo-line']") !== null);
+  failing.unmount();
+});
+
+void test("a split with an amount that cannot be read is not applied", async () => {
+  const view = await inbox(actions({ load: () => Promise.resolve({ cards: [plain("line")], scopes, categories }) }));
+  press(view.host, "review-split");
+  press(view.host, "review-split-add");
+  change(view.host, "review-split-scope-1", "pessoal");
+  press(view.host, "review-split-equal");
+  const field = view.host.querySelector<HTMLInputElement>("[data-testid='review-split-amount-0']");
+  assert.ok(field !== null);
+  const apply = () => view.host.querySelector("[data-testid='review-split-apply']")?.getAttribute("aria-disabled");
+  assert.equal(apply(), null);
+  for (const text of ["-7,x", ""]) {
+    await write(field, text);
+    assert.equal(apply(), "true", text);
+    press(view.host, "review-split-apply");
+    assert.ok(view.host.querySelector("[data-testid='review-split-form']") !== null);
+  }
+  await write(field, "-5.00");
+  assert.equal(apply(), null);
   view.unmount();
 });
 

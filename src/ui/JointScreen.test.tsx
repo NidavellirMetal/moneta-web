@@ -8,7 +8,7 @@ import { refused } from "../api/outcome.ts";
 import type { AdjustmentBody, JointPeriod } from "../domain/household.ts";
 import type { Locale } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
-import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { renderWithLocale, routed, textByTestId } from "../test/render.tsx";
 import { allByRole, byRole, click, descriptionOf, resize, write } from "../test/roles.ts";
 import { JointScreen } from "./JointScreen.tsx";
 import { ToastProvider } from "./kit/Toast.tsx";
@@ -57,11 +57,11 @@ async function open(context: TestContext, { path = "/joint", locale = "en", show
     removeAdjustment: () => Promise.resolve(null),
     ...actions,
   };
-  const screen = createElement(JointScreen, { path, now: new Date(2099, 3, 2), actions: all, onNavigate: (to) => { visited.push(to); } });
-  const view = await renderWithLocale(createElement(ToastProvider, null, screen), locale);
+  const { ui, go } = routed(path, (at) => createElement(JointScreen, { path: at, now: new Date(2099, 3, 2), actions: all, onNavigate: (to) => { visited.push(to); } }));
+  const view = await renderWithLocale(createElement(ToastProvider, null, ui), locale);
   context.after(() => { act(() => { view.unmount(); }); });
   const { t } = await createI18n(locale);
-  return { host: view.host, t, visited };
+  return { host: view.host, t, visited, go };
 }
 
 const withTransfer = (transferMinor: number): JointPage => ({
@@ -126,6 +126,17 @@ void test("a year has rates, or says what they need", async (context) => {
   const none = await open(context, { path, shown: { ...page, report: { ...page.report, periods: [period("2098", 1), period("2099", 1)] } } });
   await click(byRole(none.host, "link", none.t("joint.incomes")));
   assert.deepEqual(none.visited, ["/settings/inputs"]);
+});
+
+void test("the figures of a period keep their day and their columns while another period loads", async (context) => {
+  await resize(1024);
+  const { host, t, go } = await open(context, {
+    path: "/joint?from=2098-01-01&to=2098-12-31&group=month",
+    actions: { loadJoint: ({ group }) => group === "month" ? Promise.resolve(page) : new Promise(() => undefined) },
+  });
+  await go("/joint?from=2095-01-01&to=2099-12-31&group=year");
+  assert.ok(textByTestId(host, "joint-terms").includes(t("joint.until", { day: "December 31, 2098" })));
+  assert.equal(allByRole(host, "columnheader", t("report.fixed")).length, 0);
 });
 
 void test("an adjustment asks who owes, never who paid, and reads the page again", async (context) => {

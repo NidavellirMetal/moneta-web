@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { LedgerActions } from "../../api/ledger.ts";
 import { isFailure, type Failure } from "../../api/outcome.ts";
-import { cutBody, MOST_CUTS } from "../../domain/cut.ts";
+import { cutBody, MOST_CUTS, type CutBody } from "../../domain/cut.ts";
 import { formatMinor } from "../../domain/format.ts";
 import type { TemplateShare } from "../../domain/templates.ts";
 import { labelText, type TxnCatalog, type TxnDetail, type TxnRow } from "../../domain/txnRead.ts";
@@ -22,6 +22,12 @@ const SAVE = "txn-cut-save";
 
 /** What the template makes of each amount. An amount that it cannot cut has no parts. */
 type Tried = ReadonlyMap<number, readonly TemplateShare[] | null>;
+
+/** A line that can be cut, and what cuts it. */
+interface Ready {
+  readonly row: TxnRow;
+  readonly body: CutBody;
+}
 
 interface CutRun {
   readonly cut: readonly TxnDetail[];
@@ -60,8 +66,12 @@ export function CutDialog({ rows, catalog, actions, onClose, onSaved }: {
   const whole = rows.filter((row) => row.allocations.length === 1 && !cut.has(row.id));
   const split = rows.filter((row) => row.allocations.length > 1).length;
   const trial = useTrial(actions, whole);
-  const ready = whole.filter((row) => (trial.tried?.get(row.amountMinor) ?? null) !== null);
-  const cuts = useCuts(actions, catalog, trial.tried, (run) => {
+  const ready = whole.flatMap((row): Ready[] => {
+    const shares = trial.tried?.get(row.amountMinor) ?? null;
+    const body = shares === null ? null : cutBody(row, shares, catalog);
+    return body === null ? [] : [{ row, body }];
+  });
+  const cuts = useCuts(actions, (run) => {
     setCut(new Set([...cut, ...run.cut.map((row) => row.id)]));
     if (run.cut.length > 0) {
       onSaved(run.cut);
@@ -114,7 +124,7 @@ function useTrial(actions: LedgerActions, rows: readonly TxnRow[]) {
 }
 
 /** One request for each line, in order. It stops when the page closes. */
-function useCuts(actions: LedgerActions, catalog: TxnCatalog, tried: Tried | null, onEnd: (run: CutRun) => void) {
+function useCuts(actions: LedgerActions, onEnd: (run: CutRun) => void) {
   const { t } = useTranslation();
   const toast = useToast();
   const cutting = useAction();
@@ -125,12 +135,12 @@ function useCuts(actions: LedgerActions, catalog: TxnCatalog, tried: Tried | nul
     open.current = true;
     return () => { open.current = false; };
   }, []);
-  const work = async (rows: readonly TxnRow[]): Promise<CutRun> => {
+  const work = async (ready: readonly Ready[]): Promise<CutRun> => {
     const cut: TxnDetail[] = [];
     const failed: TxnRow[] = [];
     let reason: Failure | null = null;
-    for (const [index, row] of rows.entries()) {
-      const answer = await actions.save(row.id, cutBody(row, tried?.get(row.amountMinor) ?? [], catalog));
+    for (const [index, { row, body }] of ready.entries()) {
+      const answer = await actions.save(row.id, body);
       if (isFailure(answer)) {
         failed.push(row);
         reason = answer;
@@ -138,16 +148,16 @@ function useCuts(actions: LedgerActions, catalog: TxnCatalog, tried: Tried | nul
         cut.push(answer);
       }
       if (!open.current || (isFailure(answer) && stops(answer))) {
-        return { cut, failed: [...failed, ...rows.slice(index + 1)], reason };
+        return { cut, failed: [...failed, ...ready.slice(index + 1).map((next) => next.row)], reason };
       }
       setDone(index + 1);
     }
     return { cut, failed, reason };
   };
-  const start = (rows: readonly TxnRow[]) => {
+  const start = (ready: readonly Ready[]) => {
     setDone(0);
     setLast(null);
-    cutting.run(() => work(rows), (run) => {
+    cutting.run(() => work(ready), (run) => {
       setLast(run);
       if (run.cut.length > 0) {
         toast({ text: t("txn.changed", { count: run.cut.length }) });
@@ -195,8 +205,11 @@ function Results({ rows, tried, failed, catalog }: {
   const nameOf = (code: string) => labelText(catalog.scopes.find((scope) => scope.code === code)?.label ?? { pt: code, en: code }, locale);
   const textOf = (row: TxnRow) => {
     const shares = tried.get(row.amountMinor) ?? null;
-    return shares === null
-      ? t("txn.cut_unfit")
+    if (shares === null) {
+      return t("txn.cut_unfit");
+    }
+    return cutBody(row, shares, catalog) === null
+      ? t("txn.cut_tag")
       : shares.map((share) => `${nameOf(share.scopeCode)} ${formatMinor(share.amountMinor, locale, { signed: true })}`).join(" · ");
   };
   return (

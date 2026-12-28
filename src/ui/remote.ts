@@ -13,7 +13,7 @@ export interface Load<T> {
   /** Goes up with each new value, for a form that must start again. */
   readonly revision: number;
   readonly reload: () => void;
-  /** Store a value the server already returned, without another read. */
+  /** Store a value the server already returned, without another read. A read that is on its way is older, so it is dropped. */
   readonly replace: (value: T) => void;
 }
 
@@ -26,27 +26,36 @@ interface Held<T> {
   readonly revision: number;
 }
 
+/** One read, and whether its answer still counts. */
+interface Reading<T> {
+  readonly load: Loader<T>;
+  live: boolean;
+}
+
 /**
  * Read through `load`. A new `load` identity means new inputs, so wrap it in
  * `useCallback`. A response for earlier inputs, or one that arrives after the
  * screen closed, is dropped (APP-PAGE-003). With `keep`, the earlier value
- * stays up while the new inputs load. A null `load` does nothing.
+ * stays up while the new inputs load, so read it with `readFor` when the page
+ * says anything about its inputs. A null `load` does nothing.
  */
 export function useLoad<T extends object>(load: Loader<T>, { keep = false } = {}): Load<T> {
   const [held, setHeld] = useState<Held<T>>({ owner: null, value: null, failure: null, revision: 0 });
   const [attempt, setAttempt] = useState(0);
+  const reading = useRef<Reading<T> | null>(null);
   useEffect(() => {
     if (load === null) {
       return undefined;
     }
-    let live = true;
+    const mine: Reading<T> = { load, live: true };
+    reading.current = mine;
     void load().catch(() => OFFLINE).then((result) => {
-      if (live) {
+      if (mine.live) {
         setHeld((before) => arrived(before, load, result, keep));
       }
     });
     return () => {
-      live = false;
+      mine.live = false;
     };
   }, [load, keep, attempt]);
   const reload = useCallback(() => {
@@ -54,6 +63,11 @@ export function useLoad<T extends object>(load: Loader<T>, { keep = false } = {}
     setAttempt((value) => value + 1);
   }, []);
   const replace = useCallback((value: T) => {
+    if (reading.current?.load !== load) {
+      // The inputs changed since, so the value belongs to something else.
+      return;
+    }
+    reading.current.live = false;
     setHeld((before) => ({ owner: load, value, failure: null, revision: before.revision + 1 }));
   }, [load]);
   const current = load !== null && held.owner === load;
@@ -66,6 +80,18 @@ export function useLoad<T extends object>(load: Loader<T>, { keep = false } = {}
     reload,
     replace,
   };
+}
+
+/** What was read, and what it was read for. A page that keeps it takes its titles, links, and limits from there. */
+export interface ReadFor<Query, T> {
+  readonly query: Query;
+  readonly page: T;
+}
+
+/** Keep the inputs beside the answer. */
+export async function readFor<Query, T extends object>(query: Query, read: Promise<T | Failure>): Promise<ReadFor<Query, T> | Failure> {
+  const page = await read;
+  return isFailure(page) ? page : { query, page };
 }
 
 function arrived<T>(before: Held<T>, load: Loader<T>, result: T | Failure, keep: boolean): Held<T> {

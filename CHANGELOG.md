@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Added
 
 - The image answers its health check with `/usr/bin/moneta-healthcheck`, a static program that asks only `http://127.0.0.1:8080/`.
@@ -142,6 +144,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A preview without a change says that there is nothing to apply.
 - The open tab of a page can be read in high contrast mode. Its text had the colour of its background.
 - The count on a tab is read as a number. A screen reader said that the lines were waiting to be confirmed.
+- A session that ends while a window is open shows a sign-in form that works. The window comes back with what was typed. Ctrl+K and `?` do nothing until then.
+- Every line put aside in Review can be reached. The list stopped after the first 200.
+- A split in Review is not applied while one of its amounts cannot be read. It kept the amount from before.
+- Restoring a group in Review moves the lines that were restored, and a second try asks only for the rest.
+- After the last line of Review, the offer of a rule, the lines decided in this visit, and an Undo that failed stay on the page.
+- A space typed in a search field stays. "pingo doce" became "pingodoce" when the typing paused.
+- Two changes of the reference incomes in a row keep both. The second one brought back what the first had removed.
+- An older answer no longer replaces what was just saved.
+- Text typed while a save runs is kept, in the rule editor, the note of a line, the cash form, the saved views, the groups of rules, and the shares.
+- Joint, Card statements, and the test of a split template no longer show figures of one choice under the name of another while the next one loads.
+- The order of the rules can be changed only when the whole list is loaded, also right after a filter is removed.
+- Every tag is read, not only the first 200. A split of many lines leaves out a line with a tag that is not known, and names it.
+- The choice of the bank debit of a statement asks for the bank accounts only, finds the exact amount first, and can load more lines. The links of a line load more lines too.
+- The CSV export is saved exactly as the server sends it. A byte order mark at its start was lost, and Excel needs it.
 
 ### Changed
 
@@ -152,8 +168,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image runs as `101:102`, and its entrypoint is `nginx -e stderr`.
 - The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
+- A weekly run changes the money code in small ways and checks that the tests notice.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
-- **Breaking:** the client needs engine `0.3.0`. The OpenAPI document is pinned to its release `v0.3.0`.
+- **Breaking:** the client needs engine `0.3.0` or later, and is tested with `0.3.1`. The OpenAPI document is pinned to `v0.3.1`.
 - A label that a person picks in Review is saved as manual, so a later run of the rules leaves it alone.
 - A line with a subcategory can be edited. Saving its parts keeps the subcategory and the person.
 - The engine contract is pinned in `vendor/moneta/contract.lock.json`.

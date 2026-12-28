@@ -1,4 +1,4 @@
-import { act, createElement, type ReactElement } from "react";
+import { act, createElement, useState, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
@@ -28,6 +28,28 @@ export async function renderWithLocale(
     unmount() {
       root.unmount();
       host.remove();
+    },
+  };
+}
+
+/** A page behind an address, which the page can change with `navigate` and the test with `go`. */
+export function routed(
+  start: string,
+  page: (path: string, navigate: (path: string) => void) => ReactElement,
+): { readonly ui: ReactElement; readonly go: (path: string) => Promise<void> } {
+  let set: (path: string) => void = () => undefined;
+  function Routed() {
+    const [path, setPath] = useState(start);
+    set = setPath;
+    return page(path, setPath);
+  }
+  return {
+    ui: createElement(Routed),
+    go: async (path) => {
+      await act(async () => {
+        set(path);
+        await Promise.resolve();
+      });
     },
   };
 }

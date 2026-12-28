@@ -8,10 +8,20 @@ import type { TxnCatalog, TxnRow } from "./txnRead.ts";
 /** The most lines that a template cuts at once, because each one is a request. */
 export const MOST_CUTS = 50;
 
-/** What cuts a line as a template says. The line keeps its tags and the note of its part. */
-export function cutBody(row: TxnRow, shares: readonly TemplateShare[], catalog: TxnCatalog): AllocationSave & { readonly ok: true } {
+/** What the engine takes to cut a line. */
+export type CutBody = AllocationSave & { readonly ok: true };
+
+/**
+ * What cuts a line as a template says. The line keeps its tags and the note of
+ * its part. Null when one of its tags is not in the catalog, because the cut
+ * would take that tag away.
+ */
+export function cutBody(row: TxnRow, shares: readonly TemplateShare[], catalog: TxnCatalog): CutBody | null {
   const [part] = row.allocations;
-  const own = catalog.tags.filter((tag) => part?.tagIds.includes(tag.id) === true).map((tag) => tag.name);
+  const own = (part?.tagIds ?? []).flatMap((id) => catalog.tags.find((tag) => tag.id === id)?.name ?? []);
+  if (own.length !== (part?.tagIds.length ?? 0)) {
+    return null;
+  }
   const scopes = shares.map((share) => ({ scopeId: catalog.scopes.find((scope) => scope.code === share.scopeCode)?.id ?? "", amountMinor: share.amountMinor }));
   const summary = scopeSummary(scopes, row.amountMinor);
   return {

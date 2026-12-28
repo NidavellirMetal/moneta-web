@@ -304,7 +304,7 @@ milestones:
               - WEB-TEST-001
               - WEB-TEST-002
       - id: MW-009
-        status: open
+        status: done
         title: Reorganize the pages around the work of the household
         overview:
           problem: >-
@@ -373,7 +373,7 @@ milestones:
               - WEB-A11Y-001
               - APP-PAGE-003
           - id: MW-009-T4
-            status: open
+            status: done
             title: Add the household, analysis, and setup pages
             instructions:
               files:
@@ -639,3 +639,48 @@ milestones:
               - The link of an import lists the lines it registered, and no other
             guardrail_refs:
               - APP-HTTP-005
+          - id: MW-009-T21
+            status: done
+            title: Fix what the final review of the client found
+            instructions:
+              files:
+                - src/ui/kit/Modal.tsx
+                - src/ui/remote.ts
+                - src/ui/review
+                - src/ui/txn/LinePicker.tsx
+                - src/api/pages.ts
+                - e2e/tests/journeys.spec.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A dialog that is open when the session ends comes back with its text after the sign-in
+              - Each defect has a test that fails without its fix
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001
+          - id: MW-009-T22
+            status: done
+            title: Pin the engine 0.3.1 contract and release 0.2.0
+            instructions:
+              files:
+                - vendor/moneta
+                - package.json
+                - Dockerfile
+                - CHANGELOG.md
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The browser suite passes against the released engine 0.3.1
+            guardrail_refs:
+              - APP-HTTP-005
+          - id: MW-009-T23
+            status: done
+            title: Measure the tests of the money code with mutations each week
+            instructions:
+              files:
+                - stryker.config.json
+                - .github/workflows/weekly.yml
+                - src/domain/split.test.ts
+            verification:
+              - npm run test:mutation
+              - The score is above the floor of the pinned node profile
+            guardrail_refs:
+              - NODE-TEST-005

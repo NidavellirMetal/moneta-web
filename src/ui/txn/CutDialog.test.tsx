@@ -84,6 +84,18 @@ void test("each line shows its parts, and one request after the other cuts them"
   view.unmount();
 });
 
+void test("a line with a tag that is not known is named and left out", async () => {
+  const tagged = row({ id: "e", description: "LOJA ANTIGA", amountMinor: -1200, allocations: [part({ tagIds: ["gone"] })] });
+  const view = await open((id) => Promise.resolve(detail({ id })), {}, [...ROWS.slice(0, 1), tagged]);
+  await write(byRole(view.host, "combobox", view.t("txn.template")), "t1");
+  await settle();
+  assert.ok(allByRole(view.host, "listitem")[1]?.textContent.startsWith(`LOJA ANTIGA${view.t("txn.cut_tag")}`));
+  await click(byRole(view.host, "button", view.t("txn.cut_save", { count: 1 })));
+  await settle();
+  assert.deepEqual(view.saved, ["a:2:2"]);
+  view.unmount();
+});
+
 void test("a line that fails stays in the list, and only that one is sent again", async () => {
   let refuse = true;
   const view = await open((id) => Promise.resolve(id === "a" && refuse ? refused(409, "attestation_mismatch") : detail({ id })));
