@@ -180,6 +180,15 @@ void test("the shares start as equal parts, and are saved only when they add up"
   assert.deepEqual(changes()[0]?.args, ["s1", [{ member_id: "m1", share_bp: 6050, valid_from: "2099-04-01" }, { member_id: "m2", share_bp: 3950, valid_from: "2099-04-01" }]]);
 });
 
+void test("a share that is written while the others are saved stays", async (context) => {
+  const { host, t } = await open(context, "/accounts/shares");
+  const first = () => byRole(host, "textbox", t("accounts.percent_of", { name: ANA.name })) as HTMLInputElement;
+  act(() => { byRole(host, "button", t("accounts.share_save")).click(); });
+  await write(first(), "70");
+  await act(async () => { await Promise.resolve(); });
+  assert.equal(first().value, "70");
+});
+
 void test("the history marks the shares in force, and the form says when it replaces some", async (context) => {
   const parts = (from: string, bp: number) => [{ memberId: "m1", bp, from }, { memberId: "gone", bp: 10_000 - bp, from }];
   const sets = [{ from: "2099-09-01", parts: parts("2099-09-01", 7000) }, { from: "2099-04-01", parts: parts("2099-04-01", 5000) }];

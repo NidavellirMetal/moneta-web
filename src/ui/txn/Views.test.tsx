@@ -54,6 +54,19 @@ void test("a view keeps the filters without the search text", async () => {
   view.unmount();
 });
 
+void test("the name of the next view can be written while this one is saved", async () => {
+  let answer: (views: { rows: (typeof VIEW)[] }) => void = () => undefined;
+  const view = await open({ save: () => new Promise((resolve) => { answer = resolve; }) });
+  const name = byRole(view.host, "textbox", view.t("txn.view_name")) as HTMLInputElement;
+  await write(name, VIEW.name);
+  await click(byRole(view.host, "button", view.t("txn.view_save")));
+  await write(name, "Do Rui");
+  await act(async () => { answer({ rows: [VIEW] }); await Promise.resolve(); });
+  await settle();
+  assert.equal(name.value, "Do Rui");
+  view.unmount();
+});
+
 void test("a view is removed by its name, and a refusal stays in the dialog", async () => {
   const removed: string[] = [];
   const view = await open({

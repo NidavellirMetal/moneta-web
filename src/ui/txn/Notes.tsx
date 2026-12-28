@@ -31,7 +31,8 @@ export function Notes({ line, actions, onSaved }: {
   const save = () => {
     const kept = text.trim();
     saving.run(() => actions.note(line.id, kept === "" ? null : kept), (next) => {
-      setTyped(null);
+      // The person can go on typing while the save runs.
+      setTyped((now) => now === typed ? null : now);
       field.current?.focus();
       onSaved(next);
       toast({ text: t("txn.note_saved") });

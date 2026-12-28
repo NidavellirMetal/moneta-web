@@ -69,7 +69,12 @@ function Fields({ catalog, today, onSave, onSaved }: CashFormProps) {
   const set = (patch: Partial<Typed>) => { setTyped((now) => ({ ...now, ...patch })); };
   const body = bodyOf(typed, accounts, locale);
   const saving = useSaving({ body, form, onSave, done: () => {
-    set({ amount: BLANK, description: BLANK });
+    // What was typed while the save ran belongs to the next expense.
+    setTyped((now) => ({
+      ...now,
+      amount: now.amount === typed.amount ? BLANK : now.amount,
+      description: now.description === typed.description ? BLANK : now.description,
+    }));
     onSaved();
   } });
   const missing = (empty: boolean) => saving.tried && empty ? t("login.required") : null;

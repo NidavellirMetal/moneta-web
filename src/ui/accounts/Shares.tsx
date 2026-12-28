@@ -41,7 +41,7 @@ export function Shares({ scope, page, actions, now }: Props) {
         : (
           <>
             <Reloaded prefix={PREFIX} what={what} load={loaded} />
-            <Form key={loaded.revision} scope={scope} members={sharers(page.members, loaded.value)} sets={loaded.value} today={today} actions={actions} onSaved={loaded.reload} />
+            <Form scope={scope} members={sharers(page.members, loaded.value)} sets={loaded.value} today={today} actions={actions} onSaved={loaded.reload} />
             <History sets={loaded.value} members={page.members} today={today} />
           </>
         )}
@@ -77,6 +77,7 @@ function Form({ scope, members, sets, today, actions, onSaved }: {
     }
     const shares = members.map(({ id }, index) => ({ member_id: id, share_bp: parsePercent(typed[index] ?? "") ?? 0, valid_from: day }));
     action.run(() => actions.saveShares(scope.id, shares), () => {
+      attempt.forget();
       onSaved();
       toast({ text: t("accounts.share_saved") });
     });

@@ -113,6 +113,18 @@ void test("a typed expense is saved, and the next one starts at the amount", asy
   assert.equal(descriptionOf(amount), "");
 });
 
+void test("the next expense can be written while this one is saved", async (context) => {
+  let answer: (value: null) => void = () => undefined;
+  const shown = await open(context, { save: () => new Promise((resolve) => { answer = resolve; }) });
+  await fill(shown, "COMPRA LOJA CASA", "5.00");
+  await save(shown);
+  await write(box(shown, "cash.description"), "CAFE");
+  await act(async () => { answer(null); await Promise.resolve(); });
+  await settle();
+  assert.equal(Reflect.get(box(shown, "cash.description"), "value"), "CAFE");
+  assert.equal(Reflect.get(box(shown, "cash.amount"), "value"), "");
+});
+
 void test("an incomplete form names each empty field and goes to the first", async (context) => {
   let posts = 0;
   const shown = await open(context, {

@@ -261,6 +261,20 @@ void test("a note is saved without the spaces around it, and an empty one is rem
   view.unmount();
 });
 
+void test("what is written on a note while it is saved stays", async () => {
+  let answer: (line: TxnDetail) => void = () => undefined;
+  const view = await open({ note: () => new Promise((resolve) => { answer = resolve; }) });
+  const field = byRole(view.host, "textbox", view.t("txn.note")) as HTMLTextAreaElement;
+  await write(field, "Prenda");
+  await click(byRole(view.host, "button", view.t("txn.note_save")));
+  await write(field, "Prenda da Ana");
+  await act(async () => { answer(detail({ notes: "Prenda" })); await Promise.resolve(); });
+  await settle();
+  assert.equal(field.value, "Prenda da Ana");
+  assert.equal(allByRole(view.host, "button", view.t("txn.note_save")).length, 1);
+  view.unmount();
+});
+
 void test("the parts of a line are edited in place, and the list follows with its fees", async () => {
   await resize(1280);
   const saved: AllocationSave[] = [];

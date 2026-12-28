@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { act } from "react";
+
 import { refused } from "../../api/outcome.ts";
 import { createI18n } from "../../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
@@ -270,6 +272,20 @@ void test("one rule runs over a period from its menu", async () => {
   await settle();
   assert.deepEqual(asked, [[{ from: "2099-01-01", to: "2099-01-31", accountId: "", includeManual: false }, "r2"]]);
   assert.deepEqual(view.visited, ["/rules/runs/p1?from=2099-01-01&to=2099-01-31&manual=0"]);
+  view.unmount();
+});
+
+void test("the name of the next group can be written while this one is created", async () => {
+  let answer: (value: null) => void = () => undefined;
+  const view = await open({ ...rulesOf(), createGroup: () => new Promise((resolve) => { answer = resolve; }) });
+  await click(byRole(view.host, "button", view.t("rule.groups")));
+  const name = byRole(view.host, "textbox", view.t("rule.group_new")) as HTMLInputElement;
+  await write(name, "Casa");
+  await click(byRole(view.host, "button", view.t("rule.group_create")));
+  await write(name, "Carro");
+  await act(async () => { answer(null); await Promise.resolve(); });
+  await settle();
+  assert.equal(name.value, "Carro");
   view.unmount();
 });
 

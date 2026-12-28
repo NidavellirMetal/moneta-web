@@ -61,7 +61,7 @@ function ViewsDialog({ actions, filter, onClose, onOpen }: {
     if (problem === null) {
       writing.run(() => actions.save(name.trim(), query), (next) => {
         views.replace(next);
-        setName("");
+        setName((now) => now === name ? "" : now);
         toast({ text: t("txn.view_saved") });
       });
     }
