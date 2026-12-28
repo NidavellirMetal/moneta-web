@@ -1855,6 +1855,11 @@
     font-weight: var(--weight-normal);
   }
 
+  /* The days of an import are read in full. */
+  .cell-two:not(.cell-read) > :last-child {
+    white-space: normal;
+  }
+
   td > .import-actions {
     flex-wrap: nowrap;
     gap: 0;
