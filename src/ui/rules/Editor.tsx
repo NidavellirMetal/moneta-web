@@ -28,15 +28,35 @@ const NEW = "new";
 const LONGEST_NAME = 120;
 const LONGEST_NOTE = 200;
 
-/** Edit one rule. Saving it does not register a line. */
-export function Editor({ path, actions, onNavigate }: {
-  readonly path: string;
+interface EditorProps {
   readonly actions: EditorActions;
   readonly onNavigate: (path: string) => void;
+}
+
+/**
+ * Edit one rule. Saving it does not register a line. A new rule gets its own
+ * address with the first save. The form stays then, with what the person wrote
+ * while the save ran. Every other address opens a form of its own.
+ */
+export function Editor({ path, ...props }: EditorProps & { readonly path: string }) {
+  const id = ruleEditorId(path) ?? NEW;
+  const [seat, setSeat] = useState<{ readonly id: string; readonly form: number; readonly made: string | null }>({ id, form: 0, made: null });
+  if (seat.id !== id) {
+    setSeat({ id, form: seat.made === id ? seat.form : seat.form + 1, made: null });
+  }
+  return <OneRule key={seat.form} {...props} id={id} onMade={(made) => { setSeat((now) => ({ ...now, made })); }} />;
+}
+
+function OneRule({ id, actions, onMade, onNavigate }: EditorProps & {
+  /** The rule in the address. */
+  readonly id: string;
+  /** The first save gave the rule this id. */
+  readonly onMade: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const id = ruleEditorId(path) ?? NEW;
-  const loaded = useLoad(useCallback(() => openEditor(actions, id), [actions, id]));
+  /** What the form was filled from. A rule that was made here is not read again, unless the person asks for it. */
+  const [source, setSource] = useState(id);
+  const loaded = useLoad(useCallback(() => openEditor(actions, source), [actions, source]));
   const what = t("rule.what_rule");
   return (
     <>
@@ -50,12 +70,13 @@ export function Editor({ path, actions, onNavigate }: {
           <>
             <Reloaded prefix={PREFIX} what={what} load={loaded} />
             <Form
-              key={`${id}-${String(loaded.revision)}`}
+              key={`${source}-${String(loaded.revision)}`}
               initial={loaded.value.draft}
               catalog={loaded.value.catalog}
               actions={actions}
+              onMade={onMade}
               onNavigate={onNavigate}
-              onReload={loaded.reload}
+              onReload={() => { if (source === id) { loaded.reload(); } else { setSource(id); } }}
             />
           </>
         )}
@@ -63,10 +84,11 @@ export function Editor({ path, actions, onNavigate }: {
   );
 }
 
-function Form({ initial, catalog, actions, onNavigate, onReload }: {
+function Form({ initial, catalog, actions, onMade, onNavigate, onReload }: {
   readonly initial: Draft;
   readonly catalog: RuleCatalog;
   readonly actions: EditorActions;
+  readonly onMade: (id: string) => void;
   readonly onNavigate: (path: string) => void;
   readonly onReload: () => void;
 }) {
@@ -95,7 +117,8 @@ function Form({ initial, catalog, actions, onNavigate, onReload }: {
       (saved) => {
         toast({ text: t("rule.saved") });
         // The person can go on typing while the save runs. Only the note that was sent goes.
-        setDraft((now) => ({ ...now, note: now.note === draft.note ? "" : now.note, ruleId: saved.id, version: saved.version }));
+        setDraft((now) => ({ ...now, note: now.note === draft.note ? "" : now.note, ruleId: saved.id, version: saved.version, priority: saved.priority ?? now.priority }));
+        onMade(saved.id);
         onNavigate(`/rules/${saved.id}`);
       },
       (failure) => { setConflict(currentRule(failure)); },

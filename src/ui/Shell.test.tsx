@@ -14,15 +14,18 @@ const ADA = "Ada Exemplo";
 const PAGES = "Pages";
 const MAIN_PAGES = "Main pages";
 const ACCOUNT = "Account of Ada Exemplo";
+const SAVE = "Save";
 
 /** What the shell asked for, in order. */
 type Asked = [what: "go" | "theme" | "locale" | "palette" | "out", value?: string][];
 
-function Held({ start, asked, waiting, palette = false }: {
+function Held({ start, asked, waiting, palette = false, next }: {
   readonly start: string;
   readonly asked: Asked;
   readonly waiting: number;
   readonly palette?: boolean;
+  /** Where a button of the page leads. */
+  readonly next?: string | undefined;
 }): ReactNode {
   const [path, setPath] = useState(start);
   const [theme, setTheme] = useState<Theme>("system");
@@ -38,14 +41,16 @@ function Held({ start, asked, waiting, palette = false }: {
       onLocale={(next: Locale) => { asked.push(["locale", next]); }}
       onPalette={() => { asked.push(["palette"]); }}
       onSignOut={() => { asked.push(["out"]); }}
-    />
+    >
+      {next === undefined ? null : <button type="button" onClick={() => { setPath(next); }}>{SAVE}</button>}
+    </Shell>
   );
 }
 
-async function shell(start: string, given: { readonly waiting?: number; readonly palette?: boolean; readonly locale?: Locale } = {}) {
+async function shell(start: string, given: { readonly waiting?: number; readonly palette?: boolean; readonly locale?: Locale; readonly next?: string } = {}) {
   const { waiting = 0, palette = false, locale = "en" } = given;
   const asked: Asked = [];
-  const view = await renderWithLocale(<Held start={start} asked={asked} waiting={waiting} palette={palette} />, locale);
+  const view = await renderWithLocale(<Held start={start} asked={asked} waiting={waiting} palette={palette} next={given.next} />, locale);
   return { ...view, asked };
 }
 
@@ -104,6 +109,16 @@ void test("a line opens over its list, so the focus is not taken to the heading 
   assert.ok(document.activeElement === list);
   await click(byRole(byRole(view.host, "navigation", PAGES), "link", "Rules"));
   assert.ok(document.activeElement === view.host.querySelector("h1"));
+  view.unmount();
+});
+
+void test("a rule that gets its address with the first save leaves the focus in its form", async () => {
+  const view = await shell("/rules/new", { next: "/rules/r1" });
+  const field = byRole(view.host, "button", SAVE);
+  field.focus();
+  await click(field);
+  assert.equal(document.title.startsWith("Edit rule"), true);
+  assert.ok(document.activeElement === field);
   view.unmount();
 });
 
