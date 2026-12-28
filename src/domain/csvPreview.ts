@@ -89,14 +89,31 @@ function quotedAt(text: string, start: number): { readonly value: string; readon
   }
 }
 
-const PARTS: Readonly<Record<string, string>> = { "%d": "(?<day>\\d{1,2})", "%m": "(?<month>\\d{1,2})", "%Y": "(?<year>\\d{4})", "%y": "(?<short>\\d{2})" };
+/** What each part of a date format reads. Fixed patterns, because a format can come from a saved profile. */
+const PARTS: Readonly<Record<string, RegExp>> = { "%d": /^\d{1,2}/u, "%m": /^\d{1,2}/u, "%Y": /^\d{4}/u, "%y": /^\d{2}/u };
 
 /** A day as `YYYY-MM-DD`, or null when the text is not one in this format. */
 export function readDay(text: string, format: string): string | null {
-  const pattern = format.replace(/%[dmYy]|[^%\w]/gu, (part) => PARTS[part] ?? `\\u{${part.codePointAt(0)?.toString(16) ?? ""}}`);
-  const found = pattern.includes("%") ? undefined : new RegExp(`^${pattern}$`, "u").exec(text.trim())?.groups;
-  const stamp = found === undefined ? "" : stampOf(found);
-  return isDay(stamp) ? stamp : null;
+  const found: Record<string, string> = {};
+  let rest = text.trim();
+  for (const token of format.match(/%.?|[^%]/gsu) ?? []) {
+    const part = startOf(rest, token);
+    if (part === null) {
+      return null;
+    }
+    found[token] = part;
+    rest = rest.slice(part.length);
+  }
+  const stamp = stampOf({ short: found["%y"], year: found["%Y"], month: found["%m"], day: found["%d"] });
+  return rest === "" && isDay(stamp) ? stamp : null;
+}
+
+/** What one part of a format takes from the start of the text. */
+function startOf(rest: string, token: string): string | null {
+  if (token.startsWith("%")) {
+    return PARTS[token]?.exec(rest)?.[0] ?? null;
+  }
+  return rest.startsWith(token) ? token : null;
 }
 
 /** A short year follows the parser: 69 and later are in the last century, which the engine refuses. */
