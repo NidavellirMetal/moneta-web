@@ -84,7 +84,7 @@
   --chart-ink-12: #ffffff;
 
   --money-in: var(--ok);
-  --money-out: var(--text);
+  --money-out: var(--danger);
   --confidence-high: var(--ok);
   --confidence-medium: var(--accent);
   --confidence-low: var(--warn);

@@ -140,6 +140,10 @@
   .money {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    color: var(--text);
+  }
+
+  .money-out {
     color: var(--money-out);
   }
 
