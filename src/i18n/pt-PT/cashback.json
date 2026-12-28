@@ -3,9 +3,18 @@
     "eligible": "Compras elegíveis",
     "reported": "No extrato",
     "estimated": "Estimativa",
-    "cumulative": "Acumulado",
+    "cumulative": "Recebido no ano",
     "program": "Programa",
-    "inactive": "Mostrar programas antigos",
-    "show": "Mostrar"
+    "what": "o cashback",
+    "old": "{{name}} (antigo)",
+    "no_program": "Ainda não existe um programa de cashback.",
+    "no_statement": "Sem extratos do cartão em {{year}}.",
+    "by_month": "Cashback por mês",
+    "statements": "Extratos",
+    "period": "Mês",
+    "state": "Estado",
+    "even": "Como previsto",
+    "less": "{{amount}} a menos",
+    "more": "{{amount}} a mais"
   }
 }

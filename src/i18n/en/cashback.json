@@ -3,9 +3,18 @@
     "eligible": "Eligible purchases",
     "reported": "On the statement",
     "estimated": "Estimate",
-    "cumulative": "Cumulative",
+    "cumulative": "Received in the year",
     "program": "Programme",
-    "inactive": "Show older programmes",
-    "show": "Show"
+    "what": "the cashback",
+    "old": "{{name}} (old)",
+    "no_program": "There is no cashback programme yet.",
+    "no_statement": "No card statements in {{year}}.",
+    "by_month": "Cashback by month",
+    "statements": "Statements",
+    "period": "Month",
+    "state": "State",
+    "even": "As expected",
+    "less": "{{amount}} less",
+    "more": "{{amount}} more"
   }
 }

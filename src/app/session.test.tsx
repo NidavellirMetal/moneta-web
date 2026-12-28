@@ -73,7 +73,8 @@ void test("parallel 401s show one form and keep what was typed", async () => {
       live = true;
       return answer(200, { ...wire, id: account });
     }
-    return live ? answer(200, { pending: { count: 0, total_minor: 0 }, months: [], lines: [], items: [] }) : answer(401, { code: "unauthenticated" });
+    const items = [{ id: "cash-1", name: "Caixa teste", kind: "cash", currency: "EUR" }];
+    return live ? answer(200, { pending: { count: 0, total_minor: 0 }, months: [], lines: [], items }) : answer(401, { code: "unauthenticated" });
   });
   type(description(view.host), "coffee");
   live = false;
