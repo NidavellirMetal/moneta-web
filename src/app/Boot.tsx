@@ -5,6 +5,7 @@ import { I18nextProvider } from "react-i18next";
 
 import type { paths } from "../generated/schema.ts";
 import type { Theme } from "../domain/theme.ts";
+import { showLocale } from "../i18n/locale.ts";
 import { useLoad } from "../ui/remote.ts";
 import { Waiting } from "../ui/Remote.tsx";
 import { App } from "./App.tsx";
@@ -13,9 +14,18 @@ import { currentPath } from "./location.ts";
 
 const BOOT = "boot";
 
-/** Ask who is signed in, then render. A failed question can be asked again. */
+/**
+ * Ask who is signed in, then render in the language of that person. A failed
+ * question can be asked again.
+ */
 export function Boot({ instance, api, theme }: { readonly instance: i18n; readonly api: Client<paths>; readonly theme: Theme }) {
-  const load = useCallback(() => loadSession(api), [api]);
+  const load = useCallback(async () => {
+    const session = await loadSession(api);
+    if ("user" in session && session.user !== null) {
+      await showLocale(instance, session.user.locale);
+    }
+    return session;
+  }, [instance, api]);
   const session = useLoad(load);
   if (session.value === null) {
     return (

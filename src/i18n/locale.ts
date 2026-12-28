@@ -37,9 +37,13 @@ export function writePreLoginLocale(storage: Storage, locale: Locale): void {
   storage.setItem(PRE_LOGIN_LOCALE_KEY, locale);
 }
 
-/** Point the document at the active locale and its title. */
+/** Name the active language on the document. Each page sets its own title. */
 export function applyDocumentLocale(instance: i18n): void {
-  const lang = instance.language.toLowerCase().startsWith("en") ? "en" : "pt-PT";
-  document.documentElement.lang = lang;
-  document.title = instance.t("app.title");
+  document.documentElement.lang = instance.language.toLowerCase().startsWith("en") ? "en" : "pt-PT";
+}
+
+/** Speak a language from here on. */
+export async function showLocale(instance: i18n, locale: Locale): Promise<void> {
+  await instance.changeLanguage(locale);
+  applyDocumentLocale(instance);
 }

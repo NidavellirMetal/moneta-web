@@ -1,0 +1,44 @@
+# nodedevops 1.11.0 and commondevops v6.33.0. uses: and devops_ref are that tag's commit (CI-034).
+# The browser suite: the web image of this tree against the released engine, with synthetic data.
+
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  browser:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
+    with:
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
+      node_version: "24"
+      # The version of @playwright/test in package-lock.json.
+      playwright_image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      # The Secure session cookie needs TLS or localhost.
+      base_url: http://localhost:8080
+      compose_files: e2e/compose.yml
+      prepare_command: sh scripts/e2e.sh prepare
+      seed_command: sh scripts/e2e.sh seed
+      test_command: npx --no-install playwright test --config e2e/playwright.config.ts
+      test_env: E2E_PASSWORD
+
+  required:
+    if: always()
+    needs: [browser]
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      results: ${{ toJSON(needs) }}
