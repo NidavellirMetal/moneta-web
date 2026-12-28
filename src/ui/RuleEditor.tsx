@@ -165,6 +165,7 @@ function ConditionTree({
     <fieldset data-testid={`${EDITOR}-group-${node.id}`}>
       <select
         data-testid={`${EDITOR}-mode-${node.id}`}
+        aria-label={t("rule.mode_label")}
         value={node.mode}
         onChange={(event) => { onChange(reduceDraft(draft, { type: "mode", id: node.id, mode: event.currentTarget.value === "any" ? "any" : "all" })); }}
       >
@@ -204,6 +205,7 @@ function LeafRow({
     <div data-testid={`${EDITOR}-leaf-${node.id}`}>
       <select
         data-testid={`${EDITOR}-field-${node.id}`}
+        aria-label={t("rule.field_label")}
         value={node.field}
         onChange={(event) => { onChange(reduceDraft(draft, { type: "leaf", id: node.id, field: fieldOf(event.currentTarget.value) })); }}
       >
@@ -211,6 +213,7 @@ function LeafRow({
       </select>
       <select
         data-testid={`${EDITOR}-op-${node.id}`}
+        aria-label={t("rule.op_label")}
         value={node.op}
         onChange={(event) => { onChange(reduceDraft(draft, { type: "leaf", id: node.id, op: event.currentTarget.value })); }}
       >
@@ -218,6 +221,7 @@ function LeafRow({
       </select>
       <input
         data-testid={`${EDITOR}-value-${node.id}`}
+        aria-label={t("rule.value_label")}
         value={node.value}
         onChange={(event) => { onChange(reduceDraft(draft, { type: "leaf", id: node.id, value: event.currentTarget.value })); }}
         onBlur={() => { if (node.op === "regex") { onValidate(draft); } }}
@@ -243,6 +247,7 @@ function ActionFields({
     <div>
       <select
         data-testid={`${EDITOR}-action`}
+        aria-label={t("rule.action_label")}
         value={draft.action.type}
         onChange={(event) => { onChange(reduceDraft(draft, { type: "action", action: actionKind(event.currentTarget.value) })); }}
       >
@@ -333,7 +338,7 @@ function TestPane({
   const matched = adhoc?.scope === scope ? adhoc.matched : null;
   return (
     <section>
-      <select data-testid={`${EDITOR}-period`} value={live.period} onChange={(event) => { live.setPeriod(periodOf(event.currentTarget.value)); }}>
+      <select data-testid={`${EDITOR}-period`} aria-label={t("rule.period_label")} value={live.period} onChange={(event) => { live.setPeriod(periodOf(event.currentTarget.value)); }}>
         {PERIODS.map((period) => <option key={period} value={period}>{t(periodKey(period))}</option>)}
       </select>
       <Alert testId={`${EDITOR}-test-error`} retryTestId={`${EDITOR}-test-retry`} failure={live.failure} onRetry={live.reload} />
@@ -346,11 +351,11 @@ function TestPane({
         {t("rule.amount")}
         <input data-testid={`${EDITOR}-adhoc-amount`} value={amount} onChange={(event) => { setAmount(event.currentTarget.value); }} />
       </label>
-      <select data-testid={`${EDITOR}-adhoc-sign`} value={sign} onChange={(event) => { setSign(event.currentTarget.value === CREDIT ? CREDIT : DEBIT); }}>
+      <select data-testid={`${EDITOR}-adhoc-sign`} aria-label={t("rule.sign_label")} value={sign} onChange={(event) => { setSign(event.currentTarget.value === CREDIT ? CREDIT : DEBIT); }}>
         <option value={DEBIT}>{t("rule.debit")}</option>
         <option value={CREDIT}>{t("rule.credit")}</option>
       </select>
-      <select data-testid={`${EDITOR}-adhoc-account`} value={account} onChange={(event) => { setAccount(event.currentTarget.value); }}>
+      <select data-testid={`${EDITOR}-adhoc-account`} aria-label={t("rule.account_label")} value={account} onChange={(event) => { setAccount(event.currentTarget.value); }}>
         {catalog.accounts.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
       <button

@@ -60,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A page that is opened or reloaded with a session uses the language saved for the person, and not the one of the browser.
+- Signing in and changing the language keep the title of the page.
+- The checkboxes and pickers of the rules pages have a name.
 - A category keeps its colour in every month of the dashboard.
 - The table of a chart scrolls on a phone instead of losing its last column.
 - The last step to the current month keeps the focus on its button.

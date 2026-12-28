@@ -275,6 +275,11 @@
     margin-inline-start: var(--space-2);
   }
 
+  /* Room for a finger around a box that no label surrounds. */
+  main article > input[type="checkbox"] {
+    margin: var(--space-1);
+  }
+
   main ul:empty {
     display: none;
   }

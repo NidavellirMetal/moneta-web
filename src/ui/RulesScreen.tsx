@@ -398,6 +398,7 @@ function RuleCard({
     >
       <input
         data-testid={`${RULE}-pick-${rule.id}`}
+        aria-label={t("rule.pick", { name: rule.name })}
         type="checkbox"
         checked={picked}
         onChange={(event) => { onPick(rule.id, event.currentTarget.checked); }}
@@ -410,12 +411,15 @@ function RuleCard({
       <ul>
         {rule.lint.map((code) => <li key={code} data-testid={`${RULE}-lint-${rule.id}`}>{code}</li>)}
       </ul>
-      <input
-        data-testid={`${RULE}-switch-${rule.id}`}
-        type="checkbox"
-        checked={rule.enabled}
-        onChange={(event) => { onSwitch(rule.id, event.currentTarget.checked); }}
-      />
+      <label>
+        <input
+          data-testid={`${RULE}-switch-${rule.id}`}
+          type="checkbox"
+          checked={rule.enabled}
+          onChange={(event) => { onSwitch(rule.id, event.currentTarget.checked); }}
+        />
+        {t("rule.enabled")}
+      </label>
       <button data-testid={`${RULE}-up-${rule.id}`} type="button" disabled={!allowed || first} onClick={() => { onMove(rule.id, -1); }}>{t("rule.up")}</button>
       <button data-testid={`${RULE}-down-${rule.id}`} type="button" disabled={!allowed || last} onClick={() => { onMove(rule.id, 1); }}>{t("rule.down")}</button>
       <button data-testid={`${RULE}-duplicate-${rule.id}`} type="button" onClick={() => { onDuplicate(rule.id); }}>{t("rule.duplicate")}</button>

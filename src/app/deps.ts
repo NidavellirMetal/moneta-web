@@ -2,7 +2,7 @@ import type { i18n } from "i18next";
 import type { Client } from "openapi-fetch";
 
 import type { paths } from "../generated/schema.ts";
-import { applyDocumentLocale, writePreLoginLocale } from "../i18n/locale.ts";
+import { showLocale, writePreLoginLocale } from "../i18n/locale.ts";
 import { applyTheme, writeTheme } from "../domain/theme.ts";
 import type { ActionDeps } from "./actions.ts";
 import { endSession, saveLocale, submitCredentials } from "./gate.ts";
@@ -16,9 +16,7 @@ export function shellDeps(instance: i18n, api: Client<paths>, signedIn: boolean)
     saveLocale: (locale) => saveLocale(api, locale),
     logout: () => endSession(api),
     applyLocale(locale) {
-      void instance.changeLanguage(locale).then(() => {
-        applyDocumentLocale(instance);
-      });
+      void showLocale(instance, locale);
     },
     rememberLocale(locale) {
       writePreLoginLocale(localStorage, locale);

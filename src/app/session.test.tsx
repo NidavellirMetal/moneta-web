@@ -139,3 +139,30 @@ void test("boot asks again after a failed session read", async () => {
   assert.equal(textByTestId(view.host, "page-title"), instance.t("nav.settings"));
   view.unmount();
 });
+
+void test("a page that starts signed in speaks the saved language of the person", async () => {
+  const instance = await createI18n("pt-PT");
+  window.history.replaceState(null, "", "/settings/profile");
+  const api = fakeApi((request) => answer(200, request.url.endsWith("/auth/me") ? wire : { items: [] }));
+  const view = await renderWithLocale(createElement(Boot, { instance, api, theme: "light" }), "pt-PT");
+  await settle();
+  assert.equal(document.documentElement.lang, "en");
+  assert.equal(textByTestId(view.host, "page-title"), "Settings");
+  assert.equal(document.title, "Settings · Ledger");
+  view.unmount();
+});
+
+void test("signing in keeps the title of the page", async () => {
+  const instance = await createI18n("en");
+  window.history.replaceState(null, "", "/settings/profile");
+  let signedIn = false;
+  const api = fakeApi((request) => {
+    signedIn ||= request.url.endsWith("/auth/login");
+    return request.url.includes("/auth/") && !signedIn ? answer(401, { code: "unauthenticated" }) : answer(200, request.url.includes("/auth/") ? wire : { items: [] });
+  });
+  const view = await renderWithLocale(createElement(Boot, { instance, api, theme: "light" }), "en");
+  await settle();
+  await submitSignIn(view.host);
+  assert.equal(document.title, "Settings · Ledger");
+  view.unmount();
+});
