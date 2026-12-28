@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+### Changed
+
+- An amount with a minus is red. The minus stays, so the meaning does not depend on the colour. Totals that have no sign keep the colour of the text.
+
+### Security
+
+- StrykerJS takes patched versions of `minimatch` and `qs`. Both are for development only.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

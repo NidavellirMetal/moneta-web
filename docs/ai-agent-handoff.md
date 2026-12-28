@@ -50,7 +50,7 @@
 | MW-009-T15 | Card statements is `src/ui/statements/`. The engine finds the debit by itself, and `PUT` or `DELETE /statements/{id}/settlement` corrects it. `LinePicker.tsx` in `src/ui/txn/` is shared with the links of a line. |
 | MW-009-T16 | Rules is `src/ui/rules/`: the list, the five parts, the editor, the page of a run, and the history. `sentences.ts` writes a rule in words for all of them. `src/api/ruleCatalog.ts` reads the names. |
 | MW-009-T17 to T19 | Setup is `src/ui/accounts/`, `src/ui/taxonomy/`, and `src/ui/settings/`. `SaveDialog.tsx` is the form over a page, `RetireDialog.tsx` names the rules a removal turns off, and `useJob.ts` follows a job of the worker for a minute. The engine keeps the reference incomes as one list, so each change sends all of them. |
-| MW-009 | Done, all tasks. Released as `v0.2.0`. |
+| MW-009 | Done, all tasks. Released as `v0.2.0`. `v0.2.1` shows money out in red, as the household asked. |
 | MW-009-T21 | The defects of the final review are fixed, each with a test. The pitfalls below name the rules that came out of it. |
 
 ## Commands
@@ -183,10 +183,10 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Suggested next work
 
-1. Move the homelab stack to `v0.2.0` and engine `v0.3.1`, with the new health check.
+1. Move the homelab stack to `v0.2.1` and engine `v0.3.2`, with the new health check.
 2. The first script of the page is about 800 kB before compression. Load the pages of the setup group on demand.
 3. Conditions on an account, a type, a currency, or a day cannot be changed in the rule editor. It keeps them.
 4. The list of transactions is not virtual. Look at it again if a long list becomes slow.
 5. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*
+*Last updated: 2026-12-28 (0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*

@@ -136,6 +136,19 @@ void test("an amount has a sign, and a missing one has words", async () => {
   assert.equal(await shown(null, "en"), "no value");
 });
 
+void test("money in and money out have a colour, and a zero or a plain amount has none", async () => {
+  const toneOf = async (minor: number, plain: boolean) => {
+    const view = await renderWithLocale(<MoneyCell minor={minor} plain={plain} testId="cell" />, "pt-PT");
+    const tone = view.host.querySelector("[data-testid='cell']")?.className;
+    view.unmount();
+    return tone;
+  };
+  assert.equal(await toneOf(4500, false), "money money-in");
+  assert.equal(await toneOf(-1234, false), "money money-out");
+  assert.equal(await toneOf(0, false), "money");
+  assert.equal(await toneOf(-1234, true), "money");
+});
+
 void test("a state is a word, and a count is a sentence", async () => {
   const instance = await createI18n("pt-PT");
   const view = await renderWithLocale(
