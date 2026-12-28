@@ -57,6 +57,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The scope and the category of a line change from the list. Ticked lines take one scope, category, or set of tags together, or are cut by one split template. A scope change says what moves first.
 - The filters of Transactions can be saved as a view with a name.
 - An equal cash line asks whether to register it again.
+- Import takes a file by drag and drop or with a button, says that it is sending and then that the file is being read, and keeps the choices after a refusal.
+- An import shows its days, how many lines each level of confidence has, and whether the balance agrees with the statement, with the rows that do not.
+- The columns of a CSV are proposed from the file, with a preview of the first ten lines as they will be read, and are saved as a profile that is sent with the file. The preview stays in the browser.
+- The profiles have a tab of their own, to change or delete them.
+- The import history shows the account and the state of each file, continues an open one, and says what a revert deletes. Lines that were changed after they were registered need a second yes.
+- A file that was imported before leads to the earlier import.
 
 ### Fixed
 
