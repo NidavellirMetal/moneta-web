@@ -639,3 +639,21 @@ milestones:
               - The link of an import lists the lines it registered, and no other
             guardrail_refs:
               - APP-HTTP-005
+          - id: MW-009-T21
+            status: done
+            title: Fix what the final review of the client found
+            instructions:
+              files:
+                - src/ui/kit/Modal.tsx
+                - src/ui/remote.ts
+                - src/ui/review
+                - src/ui/txn/LinePicker.tsx
+                - src/api/pages.ts
+                - e2e/tests/journeys.spec.ts
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A dialog that is open when the session ends comes back with its text after the sign-in
+              - Each defect has a test that fails without its fix
+            guardrail_refs:
+              - WEB-STATE-001
+              - WEB-A11Y-001

@@ -50,6 +50,7 @@
 | MW-009-T15 | Card statements is `src/ui/statements/`. The engine finds the debit by itself, and `PUT` or `DELETE /statements/{id}/settlement` corrects it. `LinePicker.tsx` in `src/ui/txn/` is shared with the links of a line. |
 | MW-009-T16 | Rules is `src/ui/rules/`: the list, the five parts, the editor, the page of a run, and the history. `sentences.ts` writes a rule in words for all of them. `src/api/ruleCatalog.ts` reads the names. |
 | MW-009-T17 to T19 | Setup is `src/ui/accounts/`, `src/ui/taxonomy/`, and `src/ui/settings/`. `SaveDialog.tsx` is the form over a page, `RetireDialog.tsx` names the rules a removal turns off, and `useJob.ts` follows a job of the worker for a minute. The engine keeps the reference incomes as one list, so each change sends all of them. |
+| MW-009-T21 | The defects of the final review are fixed, each with a test. The pitfalls below name the rules that came out of it. |
 
 ## Commands
 
@@ -79,7 +80,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 - `e2e/tests/pages.spec.ts` opens each entry of `ROUTES` in four looks, so a new page needs no test there. A new path with `:id` needs an id in `e2e/tests/setup.ts`.
 - `test` of `e2e/tests/browser.ts` fails on a console error, a failed request, and an answer of 400 or more. A test that provokes one names it in `refused`.
-- The engine takes five sign-ins a minute from one address, so the suite signs in four times. Use the stored sessions for new tests.
+- The engine takes five sign-ins a minute from one address, and the suite signs in five times. Use the stored sessions for new tests.
 - The version of `@playwright/test` and the one of the image in `e2e.yml` move together.
 - Unit tests need Node 24. `docker run` with `node:24-bookworm` helps where the host has an older one.
 
@@ -134,6 +135,13 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - A new password ends every session of the person, so `Password.tsx` shows the sign-in form after it. A wrong current password is a 401 that does not end the session: `src/api/client.ts` tells it apart by its code and path.
 - The client calls `onUnauthorized` for every 401 except the login request. The shell stays mounted, hidden, behind the sign-in form, so a half-filled form survives; another account gets a new shell.
 - A new `load` function identity means new inputs to `useLoad`, so wrap it in `useCallback`. `useAction` runs one request at a time per scope and ignores a second click while it is pending.
+- `replace` of `useLoad` drops a read that is still on its way, and does nothing for inputs that are not on screen any more.
+- With `keep: true`, `value` can belong to the inputs from before. Load it through `readFor(query, read)` and take every label, link, and permission from the `query` in the value, never from the address.
+- While a save runs, the person can go on typing. Clear a field afterwards only when it still holds what was sent, and build the next change from the saved value, not from the list on screen.
+- A page behind the expired sign-in is hidden, not gone. `Behind` (`src/ui/kit/behind.ts`) is true there: `Modal` closes and opens again, and a shortcut on `window` or `document` must not be bound.
+- `everyPage` (`src/api/pages.ts`) reads all pages of a list. Use it for a catalog, because an id that is missing from a catalog is dropped from a save.
+- A comparison of a typed text with a stored one ignores the spaces at its ends. `SearchField` reports the trimmed text and leaves the visible one alone.
+- `routed()` in `src/test/render.tsx` mounts a page with an address that a test can change.
 - A new engine error code needs a line in both `errors.json` files and in `ERROR_KEYS`. Without it the page shows the status only. The engine answers 422 `invalid_body` without field errors.
 - The tests need Node 24. Node 22 fails in jsdom with `ERR_VM_MODULE_LINK_FAILURE`. Without Node 24 on the host, run one command in the image: `docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/w" -w /w node:24-alpine npm run -s test`. `scripts/check-ci-local.sh` already uses that version.
 - fast-check 5 returns a promise from `fc.assert`. A property test without `await` checks nothing. The lint rule `no-floating-promises` catches it.
@@ -177,4 +185,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 1. Release the image of PR #70, and move the homelab pin and health check together.
 2. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (Rules, accounts, categories, and settings rebuilt; before that the reports and card statements, import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.3.0`).*
+*Last updated: 2026-12-28 (The defects of the final review fixed; before that rules, accounts, categories, and settings rebuilt; before that the reports and card statements, import rebuilt: columns, profiles, balance, and history; before that the Joint and Personal pages, Cash and Cashback, the browser suite, and the engine contract `v0.3.0`).*
