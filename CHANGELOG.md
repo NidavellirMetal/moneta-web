@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Added
 
 - The image answers its health check with `/usr/bin/moneta-healthcheck`, a static program that asks only `http://127.0.0.1:8080/`.
@@ -167,7 +169,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
-- **Breaking:** the client needs engine `0.3.0`. The OpenAPI document is pinned to its release `v0.3.0`.
+- **Breaking:** the client needs engine `0.3.0` or later, and is tested with `0.3.1`. The OpenAPI document is pinned to `v0.3.1`.
 - A label that a person picks in Review is saved as manual, so a later run of the rules leaves it alone.
 - A line with a subcategory can be edited. Saving its parts keeps the subcategory and the person.
 - The engine contract is pinned in `vendor/moneta/contract.lock.json`.

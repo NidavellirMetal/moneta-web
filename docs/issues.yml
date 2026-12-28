@@ -304,7 +304,7 @@ milestones:
               - WEB-TEST-001
               - WEB-TEST-002
       - id: MW-009
-        status: open
+        status: done
         title: Reorganize the pages around the work of the household
         overview:
           problem: >-
@@ -373,7 +373,7 @@ milestones:
               - WEB-A11Y-001
               - APP-PAGE-003
           - id: MW-009-T4
-            status: open
+            status: done
             title: Add the household, analysis, and setup pages
             instructions:
               files:
@@ -657,3 +657,17 @@ milestones:
             guardrail_refs:
               - WEB-STATE-001
               - WEB-A11Y-001
+          - id: MW-009-T22
+            status: done
+            title: Pin the engine 0.3.1 contract and release 0.2.0
+            instructions:
+              files:
+                - vendor/moneta
+                - package.json
+                - Dockerfile
+                - CHANGELOG.md
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The browser suite passes against the released engine 0.3.1
+            guardrail_refs:
+              - APP-HTTP-005
