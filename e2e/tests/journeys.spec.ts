@@ -210,4 +210,42 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("joint-adjustments")).toBeHidden();
     await expect(page.getByTestId("joint-transfer")).toHaveText(before);
   });
+
+  test("a trend is chosen by name, and a typed merchant stays out of the address", async ({ page }) => {
+    await page.goto("/reports/annual");
+    await settled(page);
+    await page.getByTestId("reports-tabs").getByRole("link", { name: "Tendências" }).click();
+    await page.getByTestId("reports-key").selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Três anos" }).click();
+    await expect(page.getByTestId("reports-trend-totals")).toBeVisible();
+    await accessible(page);
+
+    await page.getByTestId("reports-dimension").selectOption("merchant");
+    await page.getByTestId("reports-key").fill("mercado azul");
+    await page.getByTestId("reports-key").press("Enter");
+    await expect(page.getByTestId("reports-trend-totals")).toBeVisible();
+    expect(page.url()).not.toContain("mercado");
+    await page.reload();
+    await expect(page.getByTestId("reports-key")).toHaveValue("mercado azul");
+  });
+
+  test("the debit of a card statement is taken away and chosen again", async ({ page }) => {
+    await page.goto("/statements");
+    await settled(page);
+    await page.getByTestId("statements-list").getByRole("link").last().click();
+    const debit = page.getByTestId("statement-debit");
+    const paid = await debit.getByRole("link").innerText();
+    await page.getByTestId("statement-debit-remove").click();
+    await page.getByTestId("statement-debit-removing").getByRole("button", { name: "Retirar o débito" }).click();
+    await expect(debit.getByRole("link")).toHaveCount(0);
+    await expect(page.getByTestId("statement-facts")).toContainText("Falta o débito");
+
+    await page.getByTestId("statement-debit-choose").click();
+    const form = page.getByTestId("statement-debit-form");
+    await form.getByRole("radio").first().check();
+    await accessible(page);
+    await page.getByTestId("statement-debit-save").click();
+    await expect(debit.getByRole("link")).toHaveText(paid);
+    await expect(page.getByTestId("statement-facts")).not.toContainText("Falta o débito");
+  });
 });

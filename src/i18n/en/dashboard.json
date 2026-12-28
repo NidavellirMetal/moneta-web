@@ -1,6 +1,5 @@
 {
   "dash": {
-    "pending": "{{count}} transactions in this period are awaiting confirmation; totals may change. {{amount}}",
     "what": "the month",
     "pending_month_one": "{{count}} transaction to confirm in this month ({{amount}}). Totals may change.",
     "pending_month_other": "{{count}} transactions to confirm in this month ({{amount}}). Totals may change.",

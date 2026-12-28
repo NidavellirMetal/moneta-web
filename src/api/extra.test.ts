@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { CashBody } from "../domain/extra.ts";
-import { extraActions, loadCashback, loadCashPage, loadReport, saveCash } from "./extra.ts";
+import { extraActions, loadCashback, loadCashPage, saveCash } from "./extra.ts";
 import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
 const span = { from: "2099-01-01", to: "2099-12-31", group: "month" as const };
@@ -11,37 +11,6 @@ const pending = { count: 0, total_minor: 0 };
 function client(status: number, data: unknown, seen: Seen[]) {
   return record(apiReturning(status, data), seen);
 }
-
-const annual = { pending, years: [] };
-const trend = { pending, points: [] };
-const tags = { pending, tags: [] };
-const cards = { pending, statements: [] };
-
-void test("each report tab calls its own route", async () => {
-  const seen: Seen[] = [];
-  const loaded = await loadReport(client(200, annual, seen), "annual", span, "category", "");
-  assert.equal(tabOf(loaded), "annual");
-  assert.equal(rowAt(seen, 0).path, "/api/v1/reports/annual");
-  const series = await loadReport(client(200, trend, seen), "trends", span, "merchant", "LOJA CASA");
-  assert.equal(tabOf(series), "trends");
-  assert.deepEqual(rowAt(seen, 1).query, { from: span.from, to: span.to, dimension: "merchant", key: "LOJA CASA" });
-  const labelled = await loadReport(client(200, tags, seen), "tags", span, "category", "");
-  assert.equal(tabOf(labelled), "tags");
-  const reconciled = await loadReport(client(200, cards, seen), "cards", span, "category", "");
-  assert.equal(tabOf(reconciled), "cards");
-  assert.equal(rowAt(seen, 3).path, "/api/v1/reports/card-reconciliation");
-});
-
-void test("a report refusal and a blank body stay on the page", async () => {
-  const blank = await loadReport(client(200, {}, []), "annual", span, "category", "");
-  assert.equal(codeOf(blank), "invalid_body");
-  const refused = await loadReport(client(401, { code: "unauthenticated" }, []), "tags", span, "category", "");
-  assert.equal(codeOf(refused), "unauthenticated");
-  const trend = await loadReport(client(401, { code: "unauthenticated" }, []), "trends", span, "merchant", "LOJA CASA");
-  assert.equal(codeOf(trend), "unauthenticated");
-  const cardsRefused = await loadReport(client(422, { code: "invalid_body" }, []), "cards", span, "category", "");
-  assert.equal(codeOf(cardsRefused), "invalid_body");
-});
 
 void test("cashback reads the programmes first, and then the year of one", async () => {
   const seen: Seen[] = [];
@@ -115,17 +84,7 @@ void test("saving a cash line posts the manual entry", async () => {
   const refused = await saveCash(client(422, { code: "cash_account_required" }, []), body, false);
   assert.ok(refused !== null);
   assert.equal(refused.code, "cash_account_required");
-  const wired = extraActions(client(200, annual, []));
-  const report = await wired.loadReport("annual", span, "category", "");
-  assert.equal(tabOf(report), "annual");
 });
-
-function tabOf(value: object): string {
-  if ("tab" in value && typeof value.tab === "string") {
-    return value.tab;
-  }
-  return "";
-}
 
 function rowAt(seen: readonly Seen[], index: number): Seen {
   const row = seen[index];

@@ -34,7 +34,6 @@ const OLD = { code: "outro", name: "Outro", active: false };
 async function open(context: TestContext, load: ExtraActions["loadCashback"], path = "/cashback") {
   const visited: string[] = [];
   const actions: ExtraActions = {
-    loadReport: () => Promise.resolve(refused(409, "not_found")),
     loadCashback: load,
     loadCashPage: () => Promise.resolve(refused(409, "not_found")),
     saveCash: () => Promise.resolve(null),

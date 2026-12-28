@@ -9,35 +9,17 @@ import {
   cashSpend,
   isoDate,
   programShown,
-  readAnnual,
-  readCards,
   readCash,
   readCashback,
   readCashCatalog,
   readPrograms,
-  readTags,
-  readTrend,
-  reportTab,
-  reportsHref,
-  trendQuery,
 } from "./extra.ts";
 
 const pending = { count: 1, total_minor: -50 };
 const span = { from: "2099-01-01", to: "2099-12-31", group: "month" as const };
 
-void test("report paths stay on their own pages", () => {
-  assert.equal(reportTab("/reports"), "annual");
-  assert.equal(reportTab("/reports/trends"), "trends");
-  assert.equal(reportTab("/reports/tags"), "tags");
-  assert.equal(reportTab("/statements"), "cards");
-});
-
-void test("trend and cashback queries fall back when the address is incomplete", () => {
+void test("cashback queries fall back when the address is incomplete", () => {
   const now = new Date(2099, 3, 2);
-  const trend = trendQuery("/reports/trends?dimension=merchant&key=LOJA%20CASA", now);
-  assert.equal(trend.dimension, "merchant");
-  assert.equal(trend.key, "LOJA CASA");
-  assert.equal(trendQuery("/reports/trends?dimension=nope", now).dimension, "category");
   const cashback = cashbackQuery("/cashback", now);
   assert.deepEqual(cashback, { year: 2099, program: "" });
   assert.deepEqual(cashbackQuery("/cashback?year=1990&program=Outro", now), { year: 2000, program: "Outro" });
@@ -45,14 +27,7 @@ void test("trend and cashback queries fall back when the address is incomplete",
   assert.equal(cashbackQuery("/cashback?year=nope", new Date(1990, 0, 1)).year, 2000);
 });
 
-void test("report links keep the span only where the engine uses it", () => {
-  assert.equal(reportsHref("annual", span, "category", ""), "/reports/annual");
-  assert.equal(reportsHref("cards", span, "category", ""), "/statements");
-  assert.equal(
-    reportsHref("trends", span, "category", "varias"),
-    "/reports/trends?from=2099-01-01&to=2099-12-31&dimension=category&key=varias",
-  );
-  assert.equal(reportsHref("tags", span, "category", ""), "/reports/tags?from=2099-01-01&to=2099-12-31");
+void test("the addresses of cashback and cash keep what is chosen", () => {
   assert.equal(cashbackHref("2099", "a b"), "/cashback?year=2099&program=a+b");
   assert.equal(cashHref(span), "/cash?from=2099-01-01&to=2099-12-31");
 });
@@ -103,46 +78,6 @@ void test("the programmes in use come first, and an unknown one opens the first"
   assert.equal(programShown(programs, "nope")?.code, "a");
   assert.equal(programShown([], ""), null);
   assert.equal(readPrograms({}), null);
-});
-
-void test("annual history drops a broken year", () => {
-  const annual = readAnnual({
-    pending,
-    years: [
-      { year: 2099, total_minor: 2000, categories: [{ code: "varias", label: { "pt-PT": "Várias", en: "Other" }, amount_minor: 2000 }, { code: 1 }] },
-      { year: "nope" },
-    ],
-  });
-  assert.ok(annual !== null);
-  const year = annual.years[0];
-  assert.ok(year !== undefined);
-  const category = year.categories[0];
-  assert.ok(category !== undefined);
-  assert.equal(annual.years.length, 1);
-  assert.equal(category.label.pt, "Várias");
-  assert.equal(readAnnual({ years: [] }), null);
-});
-
-void test("trend, tag, and card documents drop a broken row", () => {
-  const trend = readTrend({ pending, points: [{ period: "2099-04", amount_minor: -100 }, { amount_minor: 1 }] });
-  assert.ok(trend !== null);
-  assert.equal(trend.points.length, 1);
-  assert.equal(readTrend(null), null);
-  const tags = readTags({ pending, tags: [{ name: "viagemteste", kind: "trip", total_minor: 100, first: "2099-04-01", last: "2099-04-02" }, {}] });
-  assert.ok(tags !== null);
-  const tag = tags.tags[0];
-  assert.ok(tag !== undefined);
-  assert.equal(tag.kind, "trip");
-  assert.equal(readTags({ pending, tags: "no" }), null);
-  const cards = readCards({
-    pending,
-    statements: [{ id: "stmt-1", status: "reconciled", difference_minor: 0, amount_debited_minor: 100 }, { id: 1 }],
-  });
-  assert.ok(cards !== null);
-  const statement = cards.statements[0];
-  assert.ok(statement !== undefined);
-  assert.equal(statement.status, "reconciled");
-  assert.equal(readCards({ pending }), null);
 });
 
 void test("cashback and cash documents keep the figures the engine returns", () => {

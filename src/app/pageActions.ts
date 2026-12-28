@@ -6,9 +6,11 @@ import { householdActions } from "../api/household.ts";
 import { importActions } from "../api/imports.ts";
 import { ledgerActions } from "../api/ledger.ts";
 import { runActions } from "../api/reclassify.ts";
+import { reportActions } from "../api/reports.ts";
 import { reviewActions } from "../api/review.ts";
 import { editorActions } from "../api/ruleEditor.ts";
 import { rulesActions } from "../api/rules.ts";
+import { statementActions } from "../api/statements.ts";
 import { taxonomyActions } from "../api/taxonomy.ts";
 import { benchActions } from "../api/workbench.ts";
 import type { paths } from "../generated/schema.ts";
@@ -21,6 +23,8 @@ export function pageActions(api: Client<paths>) {
     household: householdActions(api),
     importing: importActions(api),
     ledger: ledgerActions(api),
+    reports: reportActions(api),
+    statements: statementActions(api),
     reviewing: reviewActions(api),
     rules: rulesActions(api),
     editor: editorActions(api),

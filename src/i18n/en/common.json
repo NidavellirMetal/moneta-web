@@ -63,7 +63,9 @@
     "rule": "Edit rule",
     "run": "Rule preview",
     "document": "{{page}} · {{app}}",
-    "template": "Split template"
+    "template": "Split template",
+    "statement": "Card statement",
+    "report_tags": "Spending by tag"
   },
   "remote": {
     "loading": "Loading",

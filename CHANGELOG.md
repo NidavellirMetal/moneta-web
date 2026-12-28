@@ -69,6 +69,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A period of Joint and Personal opens its transactions.
 - Cash starts with the form of a new expense. It names each empty field, takes the only cash account by itself, and is ready for the next expense after a save. The page shows one month or one year, and says for each month how much has no explanation.
 - Cashback has a chart of the received and the estimated amount, says for each statement how it differs from the rate, and offers the programmes of the household by name.
+- Reports has four tabs. The annual history has a chart by category and a table, and each year opens its transactions. A trend is chosen by name and can lay three years on top of each other. Tags and beneficiaries list what was spent on each in a year.
+- Card statements lists the statements of a year for each card and says what is still open: the debit, its amount, lines that wait, or lines that are missing. A statement shows what it prints, the bank debit, and its lines.
+- The bank debit of a statement can be chosen, changed, and removed.
 
 ### Fixed
 

@@ -9,11 +9,12 @@ import { HistoryScreen } from "../ui/HistoryScreen.tsx";
 import { ImportScreen } from "../ui/import/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
-import { ReportsScreen } from "../ui/ReportsScreen.tsx";
+import { ReportsScreen } from "../ui/reports/ReportsScreen.tsx";
 import { ReviewScreen } from "../ui/review/ReviewScreen.tsx";
 import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { RunScreen } from "../ui/RunScreen.tsx";
+import { StatementsScreen } from "../ui/statements/StatementsScreen.tsx";
 import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
 import { TemplatesScreen } from "../ui/TemplatesScreen.tsx";
 import { TxnScreen } from "../ui/txn/TxnScreen.tsx";
@@ -41,6 +42,10 @@ export type TitleKey =
   | "title.template"
   | "title.rule"
   | "title.run"
+  | "title.report_tags"
+  | "title.statement"
+  | "reports.trends"
+  | "reports.people"
   | "rule.new"
   | "bench.suggestions"
   | "bench.diagnostics"
@@ -113,14 +118,18 @@ const CASH: Shared = {
 const REPORTS: Shared = {
   group: "analysis",
   labelKey: "nav.reports",
-  render: (page) => <ReportsScreen path={page.path} actions={page.actions.extra} onNavigate={page.onNavigate} />,
+  render: (page) => <ReportsScreen path={page.path} actions={page.actions.reports} onNavigate={page.onNavigate} />,
 };
 const CASHBACK: Shared = {
   group: "analysis",
   labelKey: "nav.cashback",
   render: (page) => <CashbackScreen path={page.path} actions={page.actions.extra} onNavigate={page.onNavigate} />,
 };
-const STATEMENTS: Shared = { group: "analysis", labelKey: "nav.statements", render: REPORTS.render };
+const STATEMENTS: Shared = {
+  group: "analysis",
+  labelKey: "nav.statements",
+  render: (page) => <StatementsScreen path={page.path} actions={page.actions.statements} onNavigate={page.onNavigate} />,
+};
 const RULES: Shared = {
   group: "setup",
   labelKey: "nav.rules",
@@ -167,10 +176,12 @@ export const ROUTES: readonly Route[] = [
   { ...PERSONAL, path: "/members/:id", titleKey: "title.member" },
   { ...CASH, path: "/cash", titleKey: "nav.cash", testId: "nav-cash" },
   { ...REPORTS, path: "/reports/annual", titleKey: "nav.reports", testId: "nav-reports" },
-  { ...REPORTS, path: "/reports/trends", titleKey: "nav.reports" },
-  { ...REPORTS, path: "/reports/tags", titleKey: "nav.reports" },
+  { ...REPORTS, path: "/reports/trends", titleKey: "reports.trends" },
+  { ...REPORTS, path: "/reports/tags", titleKey: "title.report_tags" },
+  { ...REPORTS, path: "/reports/people", titleKey: "reports.people" },
   { ...CASHBACK, path: "/cashback", titleKey: "nav.cashback", testId: "nav-cashback" },
   { ...STATEMENTS, path: "/statements", titleKey: "nav.statements", testId: "nav-statements" },
+  { ...STATEMENTS, path: "/statements/:id", titleKey: "title.statement" },
   { ...RULES, path: "/rules", titleKey: "nav.rules", testId: "nav-rules" },
   { ...EDITOR, path: "/rules/new", titleKey: "rule.new" },
   { ...BENCH, path: "/rules/suggestions", titleKey: "bench.suggestions" },

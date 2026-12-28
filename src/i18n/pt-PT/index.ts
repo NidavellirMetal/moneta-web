@@ -13,6 +13,7 @@ import review from "./review.json" with { type: "json" };
 import rules from "./rules.json" with { type: "json" };
 import run from "./run.json" with { type: "json" };
 import settings from "./settings.json" with { type: "json" };
+import statements from "./statements.json" with { type: "json" };
 import transactions from "./transactions.json" with { type: "json" };
 import workbench from "./workbench.json" with { type: "json" };
 
@@ -33,6 +34,7 @@ export const pages = {
   ...rules,
   ...run,
   ...settings,
+  ...statements,
   ...transactions,
   ...workbench,
 };

@@ -50,6 +50,7 @@ test("Ada signs in, and the paths with an id get one", async ({ page }) => {
   const ids = {
     "/transactions/:id": await first(page, "/api/v1/transactions"),
     "/members/:id": await first(page, "/api/v1/members", (member) => member.kind === "adult"),
+    "/statements/:id": await first(page, "/api/v1/statements"),
     "/rules/:id": await first(page, "/api/v1/rules"),
     "/rules/:id/history": await first(page, "/api/v1/rules"),
     "/templates/:id": (await call(page, "POST", "/api/v1/split-templates", template) as { id: string }).id,
