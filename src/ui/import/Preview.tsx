@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { missingField, type CsvOptions } from "../../domain/csvOptions.ts";
+import { missingField, type CsvField, type CsvOptions } from "../../domain/csvOptions.ts";
 import { isReadable, previewLines, type PreviewLine, type Read, type Table } from "../../domain/csvPreview.ts";
 import { formatDay, formatMoney } from "../../domain/format.ts";
 import { DataTable } from "../kit/DataTable.tsx";
@@ -14,6 +14,7 @@ import { useMedia, WIDE } from "../kit/useMedia.ts";
 const PREVIEW = "import-preview";
 const STATE = "import-preview-state";
 const WARN = "warn";
+const END = "end" as const;
 
 /** The first lines, as the engine will probably read them. The file is read in the browser. */
 export function Preview({ table, options }: { readonly table: Table; readonly options: CsvOptions }) {
@@ -53,14 +54,16 @@ function Lines({ lines, options }: { readonly lines: readonly PreviewLine[]; rea
       />
     );
   }
+  const shows = (field: CsvField) => (options.columns[field] ?? "") !== "";
   const columns: readonly Column<PreviewLine>[] = [
     { id: "row", header: t("import.row"), align: "end", main: true, cell: (line) => line.row },
     { id: "booking", header: t("import.booking_date"), cell: (line) => day(line.booking) },
     { id: "value", header: t("import.value_date"), spare: true, cell: (line) => day(line.value) },
     { id: "description", header: t("import.description"), wide: true, cell: (line) => words(line.description) },
     { id: "amount", header: t("import.amount"), align: "end", cell: (line) => money(line.amount, line) },
-    ...((options.columns.currency ?? "") === "" ? [] : [{ id: "currency", header: t("import.currency"), cell: (line: PreviewLine) => words(line.currency) }]),
-    ...((options.columns.balance ?? "") === "" ? [] : [{ id: "balance", header: t("import.balance"), align: "end" as const, cell: (line: PreviewLine) => money(line.balance, line) }]),
+    ...(shows("currency") ? [{ id: "currency", header: t("import.currency"), cell: (line: PreviewLine) => words(line.currency) }] : []),
+    ...(shows("balance") ? [{ id: "balance", header: t("import.balance"), align: END, cell: (line: PreviewLine) => money(line.balance, line) }] : []),
+    ...(shows("original_amount") ? [{ id: "original", header: t("import.original"), align: END, cell: (line: PreviewLine) => <AsRead cell={line.original} show={(value) => value} bad={t("import.bad_amount")} /> }] : []),
   ];
   return <DataTable testId={PREVIEW} caption={label} columns={columns} rows={lines} rowId={rowId} />;
 }

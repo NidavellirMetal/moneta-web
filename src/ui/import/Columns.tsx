@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { ImportActions, ProfileDraft } from "../../api/imports.ts";
 import { preventThen } from "../../app/actions.ts";
-import { recut, guessOptions, sampleTable } from "../../domain/csvGuess.ts";
+import { fits, guessOptions, recut, sampleTable } from "../../domain/csvGuess.ts";
 import { CSV_PARSER, emptyOptions, missingField, profileCode, sentOptions, type CsvOptions } from "../../domain/csvOptions.ts";
 import { columnChoices } from "../../domain/csvPreview.ts";
 import type { ImportCatalog, Profile } from "../../domain/importRead.ts";
@@ -65,6 +65,12 @@ function startOf({ profile, catalog, accountId }: ColumnsProps, bytes: Sample["b
   return profile?.options ?? (bytes === null ? emptyOptions(currency) : guessOptions(bytes, currency));
 }
 
+/** A profile that reads nothing of this file stays as it is, and the file gets one of its own. */
+function kept(profile: Profile | null, bytes: Sample["bytes"]): Profile | null {
+  const other = bytes !== null && profile !== null && profile.options !== null && !fits(bytes, profile.options);
+  return other ? null : profile;
+}
+
 /** The choices of the form, and the draft they make. */
 function useDraft(props: ColumnsProps, bytes: Sample["bytes"]) {
   const { profile, catalog } = props;
@@ -87,8 +93,9 @@ function useDraft(props: ColumnsProps, bytes: Sample["bytes"]) {
 
 function ColumnsForm(props: ColumnsProps & { readonly bytes: Sample["bytes"] }) {
   const { t } = useTranslation();
-  const { bytes, profile, actions } = props;
-  const form = useDraft(props, bytes);
+  const { bytes, actions } = props;
+  const [profile] = useState(() => kept(props.profile, bytes));
+  const form = useDraft({ ...props, profile }, bytes);
   const { options } = form;
   const writing = useAction();
   const labels = useFieldLabels();

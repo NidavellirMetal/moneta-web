@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A fee takes the labels and the split chosen for its purchase, and the card shows them before the confirm.
 - The card offers the three best guesses of the model with the keys 1, 2, and 3. A key picks a guess and does not confirm.
 - The card names the account, picks a subcategory, and says in one sentence why a line was proposed, with a link to the rule. It also says when lines of a merchant are often split.
-- Review says when proposals are being worked out, and reads the lines again when they are ready. With an edit on the screen it waits for a button.
+- Review says when proposals are being worked out, also after a rule was saved there, and reads the lines again when they are ready. With an edit on the screen it waits for a button.
 - On a phone the confirm button of the card stays in sight, beside Previous and Next, and "More" holds the other actions. A new card never leaves a control half under that bar.
 - The settings can turn off the keys of one character in Review.
 - The rule of a suggestion is saved with its id, which accepts the suggestion. Leaving the editor keeps it open.
@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import takes a file by drag and drop or with a button, says that it is sending and then that the file is being read, and keeps the choices after a refusal.
 - An import shows its days, how many lines each level of confidence has, and whether the balance agrees with the statement, with the rows that do not.
 - The columns of a CSV are proposed from the file, with a preview of the first ten lines as they will be read, and are saved as a profile that is sent with the file. The preview stays in the browser.
+- The amount in another currency can be one of the columns, so that the fees of such a purchase follow it. A profile that reads nothing of a file is not changed: the file gets a new one.
 - The profiles have a tab of their own, to change or delete them.
 - The import history shows the account and the state of each file, continues an open one, and says what a revert deletes. Lines that were changed after they were registered need a second yes.
 - A file that was imported before leads to the earlier import.

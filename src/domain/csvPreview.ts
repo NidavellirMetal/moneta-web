@@ -158,6 +158,8 @@ export interface PreviewLine {
   readonly amount: Read<number>;
   readonly currency: Read<string>;
   readonly balance: Read<number>;
+  /** What a purchase in another currency cost there. */
+  readonly original: Read<string>;
 }
 
 /** The rows of a file, apart from the ones to skip. */
@@ -213,7 +215,13 @@ function lineOf(cell: (field: CsvField) => string, options: CsvOptions, row: num
     amount: amountOf(cell, options),
     currency: read(currency === "" ? options.default_currency : currency, (text) => /^\p{Lu}{3}$/u.test(text) ? text : null),
     balance: optional(cell("balance"), options),
+    original: read(cell("original_amount"), (text) => text === "" || isOriginal(text) ? text : null),
   };
+}
+
+/** `10,00USD`: the engine reads the amount and the currency from one cell, and only like this. */
+export function isOriginal(text: string): boolean {
+  return /^-?\d+(\.\d{3})*,\d{2}[A-Z]{3}$/u.test(text);
 }
 
 function read<Value>(raw: string, reader: (text: string) => Value | null): Read<Value> {
@@ -238,5 +246,5 @@ function amountOf(cell: (field: CsvField) => string, options: CsvOptions): Read<
 
 /** True when the engine can read every cell of the line. */
 export function isReadable(line: PreviewLine): boolean {
-  return [line.booking, line.value, line.description, line.amount, line.currency, line.balance].every((cell) => cell.ok);
+  return [line.booking, line.value, line.description, line.amount, line.currency, line.balance, line.original].every((cell) => cell.ok);
 }

@@ -1,7 +1,7 @@
 /** What the options of a CSV probably are. A person sees the result and corrects it. Pure. */
 
 import { DATE_FORMATS, DELIMITERS, MOST_SKIPPED, type CsvField, type CsvOptions } from "./csvOptions.ts";
-import { csvRows, decode, foldTitle, isUtf8, readDay, tableOf, type Table } from "./csvPreview.ts";
+import { csvRows, decode, foldTitle, isOriginal, isUtf8, previewLines, readDay, tableOf, type Table } from "./csvPreview.ts";
 
 /** How many rows a guess looks at. The preview needs the skipped ones too. */
 const SAMPLED = MOST_SKIPPED + 30;
@@ -126,6 +126,11 @@ const TITLES = {
   description: /descri|detalhe|detail|texto|memo|movimento/u,
 } as const;
 
+/** True when the options read the first line of the file. */
+export function fits(bytes: Uint8Array, options: CsvOptions): boolean {
+  return previewLines(sampleTable(bytes, options), options)[0]?.amount.ok === true;
+}
+
 /** Which column is what, by its cells first and then by its title. */
 function guessColumns(table: Table, headed: boolean): CsvOptions["columns"] {
   const all = columnsOf(table).map((cells, index): Titled => ({
@@ -142,6 +147,7 @@ function guessColumns(table: Table, headed: boolean): CsvOptions["columns"] {
     ...amountColumns(numbers),
     ...optionalColumn("balance", titled(numbers, TITLES.balance)),
     ...optionalColumn("currency", titled(texts, TITLES.currency)),
+    ...optionalColumn("original_amount", texts.find((item) => item.cells.length > 0 && item.cells.every(isOriginal))),
   };
 }
 

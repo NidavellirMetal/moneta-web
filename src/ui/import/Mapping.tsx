@@ -17,14 +17,14 @@ export function useFieldLabels(): Labels {
     credit: t("import.credit"),
     balance: t("import.balance"),
     currency: t("import.currency"),
-    original_amount: t("import.amount"),
+    original_amount: t("import.original"),
     fx_rate: t("import.amount"),
     default_currency: t("import.default_currency"),
   };
 }
 
 const NEEDED = ["booking_date", "value_date", "description"] as const;
-const OPTIONAL = ["balance", "currency"] as const;
+const OPTIONAL = ["balance", "currency", "original_amount"] as const;
 
 interface Option {
   readonly value: string;

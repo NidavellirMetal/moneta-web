@@ -4,7 +4,7 @@ import { test } from "node:test";
 import * as fc from "fast-check";
 
 import { DATE_FORMATS, type CsvOptions } from "./csvOptions.ts";
-import { guessOptions, recut, sampleTable } from "./csvGuess.ts";
+import { fits, guessOptions, recut, sampleTable } from "./csvGuess.ts";
 import {
   columnChoices,
   columnIndex,
@@ -126,6 +126,20 @@ void test("a cell the engine refuses is marked", () => {
   });
   assert.deepEqual([lines[0]?.description.ok, lines[0]?.currency.ok, lines[0]?.balance.ok], [false, false, false]);
   assert.deepEqual([lines[1]?.amount.ok, lines[1]?.currency.value, lines[1]?.balance.ok], [false, "EUR", true]);
+});
+
+void test("the amount in another currency has the form the engine reads, and its column is found", () => {
+  const text = "Data;Texto;Valor;Original\n28-11-2026;HOTEL TESTE;-9,20;-1.010,00USD\n28-11-2026;LOJA TESTE;-1,00;\n";
+  const { options, lines } = shown(text);
+  assert.equal(options.columns.original_amount, "Original");
+  assert.deepEqual(lines.map((line) => [line.original.value, isReadable(line)]), [["-1.010,00USD", true], ["", true]]);
+  assert.equal(shown(text.replace("00USD", "00 USD"), { columns: options.columns }).lines[0]?.original.ok, false);
+});
+
+void test("options fit a file when they read its first line", () => {
+  const bytes = bytesOf(FILE);
+  const options = guessOptions(bytes, "EUR");
+  assert.deepEqual([options, { ...options, delimiter: "," }, { ...options, columns: { ...options.columns, amount: "Valor" } }].map((item) => fits(bytes, item)), [true, false, false]);
 });
 
 void test("a day is read in its format only, between 2000 and 2100", async () => {

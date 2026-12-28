@@ -186,6 +186,17 @@ void test("a profile of an older release is not sent until its columns are set u
   view.unmount();
 });
 
+void test("a profile that reads nothing of the file stays, and the file gets a new one", async () => {
+  const saved: unknown[] = [];
+  const view = await shown({ saveProfile: (draft, id) => { saved.push([id, draft.code, draft.options.columns.amount]); return Promise.resolve(refused(503, "busy")); } }, [{ ...STORED, options: { ...OPTIONS, columns: { ...OPTIONS.columns, amount: "Montante" } } }]);
+  await choose(view.host, csv);
+  await configure(view.host);
+  await click(byRole(view.host, "button", "Save the profile and send"));
+  await settle();
+  assert.deepEqual(saved, [[null, "conta_casa_2", "Valor"]]);
+  view.unmount();
+});
+
 void test("a file that the browser can no longer read says so", async () => {
   const view = await shown();
   const gone = new File([TEXT], "extrato.csv");

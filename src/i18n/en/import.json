@@ -106,6 +106,7 @@
     "credit": "Credit",
     "balance": "Balance",
     "currency": "Currency",
+    "original": "Original amount",
     "no_column": "None",
     "default_currency": "Currency of the account",
     "date_format": "Date format",
