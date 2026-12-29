@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+This version needs engine 0.5.0.
+
+### Added
+
+- A member can have the mark **Pays the joint bills**. The settlement needs it to know who owes whom. Without it, the pages say where to set it and show no figure.
+
 ### Changed
 
 - Dependabot leaves out TypeScript 6.1 and later until 2027-01-28, because `typescript-eslint` cannot use it yet. After that day `scripts/check-review-dates.sh` fails in every pull request and in the weekly run, until the hold is removed or renewed.

@@ -865,3 +865,38 @@ milestones:
               - WEB-A11Y-001
               - WEB-STATE-001
               - APP-I18N-001
+      - id: MW-013
+        status: done
+        title: Let the household say who pays the joint bills
+        overview:
+          problem: >-
+            The settlement showed the figure of the wrong adult, because the
+            engine guessed who pays the joint bills. Engine 0.5.0 asks for a
+            mark on the member and gives no figure without it.
+          goal: >-
+            One checkbox sets the mark, and a page without a figure says where
+            to set it.
+        decision: >-
+          In the context of a figure that depends on who pays, facing an
+          engine that cannot know it, we decided to show the mark beside the
+          choice of who settles, to achieve one place for both choices,
+          accepting that the figure is empty until the mark is set.
+        acceptance_criteria:
+          - The mark is offered only to an adult who takes part in the settlement
+          - The list of members shows who has the mark
+          - A page without a figure names the place of the setting
+        guardrail_refs:
+          - APP-I18N-001
+        tasks:
+          - id: MW-013-T1
+            status: done
+            title: Add the mark to the members, and pin engine 0.5.0
+            instructions:
+              files:
+                - src/ui/accounts/Members.tsx
+                - src/domain/accounts.ts
+                - vendor/moneta/contract.lock.json
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-I18N-001

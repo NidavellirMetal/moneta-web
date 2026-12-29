@@ -1,11 +1,11 @@
 {
   "repository": "NidavellirMetal/moneta-engine",
-  "tag": "v0.4.0",
+  "tag": "v0.5.0",
   "files": [
     {
       "source": "asset:openapi.json",
       "path": "vendor/moneta/openapi.json",
-      "sha256": "33a002d05e02a784a64fa0b1677389fbc8dba5b36afb553d675ea78d4d67a3c9"
+      "sha256": "3d824e5892810b7dc1bc61ef9d8eeb75cf45784abfc5ddadaf8dafbfc3a170a4"
     }
   ]
 }

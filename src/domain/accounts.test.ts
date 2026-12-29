@@ -28,7 +28,7 @@ import {
 } from "./accounts.ts";
 
 const ACCOUNT: Account = { id: "a1", name: "Conta Teste", kind: "checking", institution: "Banco Teste", currency: "EUR", scopeId: "s1", last4: "", closedOn: "", merchantKey: "" };
-const ADULT: Member = { id: "m1", name: "Membro Teste", kind: "adult", settles: true, active: true };
+const ADULT: Member = { id: "m1", name: "Membro Teste", kind: "adult", settles: true, pays: true, active: true };
 const SCOPE: Scope = { id: "s1", code: "personal_teste", label: { pt: "Teste", en: "" }, joint: false, memberId: "m1" };
 
 void test("each part of the page has its own address", () => {
@@ -43,9 +43,9 @@ void test("a page without rows is refused, and a row that cannot be read is left
   }
   const account = { id: "a1", name: "Conta Teste", kind: "checking", institution: "Banco Teste", currency: "EUR", default_scope_id: "s1", identifier_last4: null, closed_on: null, settlement_merchant_key: null };
   assert.deepEqual(readAccounts({ items: [account, { ...account, id: "" }, { ...account, kind: "loan" }, 3] }), [ACCOUNT]);
-  assert.deepEqual(readMembers({ items: [{ id: "m1", display_name: "Membro Teste", kind: "adult", is_settlement_party: true, active: true }, { kind: "child" }, { id: "m2", kind: "child" }] }), [
+  assert.deepEqual(readMembers({ items: [{ id: "m1", display_name: "Membro Teste", kind: "adult", is_settlement_party: true, pays_joint: true, active: true }, { kind: "child" }, { id: "m2", kind: "child" }] }), [
     ADULT,
-    { id: "m2", name: "", kind: "child", settles: false, active: false },
+    { id: "m2", name: "", kind: "child", settles: false, pays: false, active: false },
   ]);
   assert.deepEqual(readScopes({ items: [{ id: "s1", code: "personal_teste", label: { "pt-PT": "Teste", en: null }, kind: "personal", member_id: "m1" }, { id: "s2" }, { code: "x" }] }), [SCOPE]);
 });
@@ -104,7 +104,7 @@ void test("a percentage has up to two decimals, with a comma or a point", () => 
 });
 
 void test("the form has the adults of the settlement, and whoever the newest shares name", () => {
-  const child: Member = { ...ADULT, id: "m2", kind: "child", settles: false };
+  const child: Member = { ...ADULT, id: "m2", kind: "child", settles: false, pays: false };
   const gone: Member = { ...ADULT, id: "m3", active: false };
   assert.deepEqual(sharers([ADULT, child, gone], []).map(({ id }) => id), ["m1"]);
   assert.deepEqual(sharers([ADULT, child, gone], [{ from: "2099-01-01", parts: [{ memberId: "m3", bp: 1, from: "2099-01-01" }] }]).map(({ id }) => id), ["m1", "m3"]);
@@ -112,7 +112,7 @@ void test("the form has the adults of the settlement, and whoever the newest sha
 
 void test("the lists follow the names, with the adults and the joint scope first", () => {
   const account = (name: string): Account => ({ id: name, name, kind: "cash", institution: "", currency: "EUR", scopeId: "", last4: "", closedOn: "", merchantKey: "" });
-  const member = (name: string, kind: "adult" | "child"): Member => ({ id: name, name, kind, settles: false, active: true });
+  const member = (name: string, kind: "adult" | "child"): Member => ({ id: name, name, kind, settles: false, pays: false, active: true });
   const scope = (pt: string, joint: boolean): Scope => ({ id: pt, code: pt, label: { pt, en: "" }, joint, memberId: "" });
   assert.deepEqual(accountsInOrder(["Zinco", "Água", "Barro"].map(account)).map((row) => row.name), ["Água", "Barro", "Zinco"]);
   assert.deepEqual(membersInOrder([member("Ana", "child"), member("Rui", "adult"), member("Eva", "adult")]).map((row) => row.name), ["Eva", "Rui", "Ana"]);

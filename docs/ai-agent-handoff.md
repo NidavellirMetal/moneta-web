@@ -42,7 +42,8 @@
 | MW-009-T1, shell | The sidebar, the bar and menu of a phone, the menu of the person, the skip link, the number of lines that wait, and the sign-in form are in. |
 | MW-009-T1, dashboard | `DashboardScreen.tsx` and `DashboardCards.tsx` use the kit: figures, charts, transfer, cash, imports, merchants. The order on a phone differs in the document, not only in CSS. The transfer has no names, because the engine sends only a signed number. |
 | MW-009-T7 to T9 | Transactions is `src/ui/txn/`: list, filters, open line, change of many lines, saved views. Split templates are on `/templates`. |
-| MW-009-T10, T20 | The contract is engine `v0.4.0`, and the client needs it for the report by beneficiary. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
+| MW-013 | The settlement needs the member who pays the joint bills (`pays_joint`, engine `v0.5.0`). Without it the engine gives no figure |
+| MW-009-T10, T20 | The report by beneficiary needs engine `v0.4.0`. Review has the three guesses of the model, the reason in a sentence, the account, the fees as the engine relabels them, and the wait for new proposals. |
 | MW-009-T3 | Import is `src/ui/import/`: file, columns of a CSV, result, history, and profiles. `src/domain/csvPreview.ts` reads the start of a CSV as the engine does, and `csvGuess.ts` proposes the options. |
 | MW-009-T12 | Cash and Cashback use the kit. `/cash` takes one month or one year; other days in the address open their year. The form stays mounted while a period loads. `/cashback` reads the programmes first, because the engine answers 404 for a programme it does not have. |
 | MW-009-T13 | Joint and Personal are `JointScreen.tsx`, `MemberScreen.tsx`, and `src/ui/household/`. `transfer_minor` of the engine counts from the first line and already holds the adjustments, so the page only splits it. The engine says payer and payee of an adjustment, but it is a debt, and the form asks who owes. The yearly table reads five years. |
@@ -190,4 +191,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 4. The list of transactions is not virtual. Look at it again if a long list becomes slow.
 5. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-29 (the homelab runs 0.3.0 with engine 0.4.0, and MW-012 is open. 0.3.0: the report by beneficiary, the lines that block a revert, Node 26, and the new owner. 0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*
+*Last updated: 2026-12-29 (0.4.0: who pays the joint bills, on engine 0.5.0. MW-012 is open. 0.3.0: the report by beneficiary, the lines that block a revert, Node 26, and the new owner. 0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*

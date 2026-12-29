@@ -66,7 +66,7 @@ LABEL org.opencontainers.image.title="moneta-web" \
       org.opencontainers.image.url="https://github.com/NidavellirMetal/moneta-web" \
       org.opencontainers.image.documentation="https://github.com/NidavellirMetal/moneta-web/blob/main/README.md" \
       org.opencontainers.image.licenses="LicenseRef-Proprietary" \
-      org.opencontainers.image.version="0.3.0"
+      org.opencontainers.image.version="0.4.0"
 
 ARG REVISION=unknown
 LABEL org.opencontainers.image.revision="${REVISION}"
