@@ -784,3 +784,84 @@ milestones:
               - sh scripts/check-ci-local.sh
             guardrail_refs:
               - SC-DEP-003
+      - id: MW-012
+        status: open
+        title: Revamp the design and the use of the client
+        overview:
+          problem: >-
+            The pages were built one feature at a time and tested with
+            invented data. The household now starts to use the client, and
+            the owner wants a better look and an easier use.
+          goal: >-
+            One agreed design for all pages, chosen by the household from
+            examples and tried with a full history of more than ten years.
+        decision: >-
+          In the context of a client that has every feature, facing a design
+          that nobody has tested in daily use, we decided to record the
+          problems first, to choose one direction from clickable examples,
+          and then to rebuild page by page, to achieve a client that is
+          pleasant and quick, accepting that the look differs between pages
+          until the last one is done.
+        acceptance_criteria:
+          - The household has chosen the direction before a page is rebuilt
+          - Import, review, and the monthly comparison need no more steps than before, on a desktop and on a phone
+          - Every page uses the new design, in Portuguese and English, light and dark
+          - The accessibility and browser suites pass without a new exception
+        guardrail_refs:
+          - WEB-A11Y-001
+          - WEB-A11Y-004
+          - WEB-STATE-001
+          - APP-I18N-001
+        tasks:
+          - id: MW-012-T1
+            status: open
+            title: Record what is hard to use, page by page
+            instructions:
+              files:
+                - docs/issues.yml
+            verification:
+              - Each problem names the page, the screen size, and the step
+              - The steps of import, review, and the monthly comparison are counted
+            guardrail_refs:
+              - WEB-A11Y-001
+          - id: MW-012-T2
+            status: open
+            title: Compare design directions and let the household choose
+            instructions:
+              files:
+                - e2e/gallery
+                - src/styles/tokens.css
+            verification:
+              - Two or three directions show the dashboard, the review page, and a phone screen with invented data
+              - The choice is recorded in the epic
+            guardrail_refs:
+              - WEB-A11Y-004
+          - id: MW-012-T3
+            status: open
+            title: Rebuild the navigation, the tokens, and the components
+            instructions:
+              files:
+                - src/styles
+                - src/ui/kit
+                - src/ui/Navigation.tsx
+                - src/ui/Shell.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-A11Y-001
+              - WEB-A11Y-004
+          - id: MW-012-T4
+            status: open
+            title: Move every page to the new design
+            instructions:
+              files:
+                - src/ui
+                - src/i18n
+                - e2e/tests
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The browser suite passes against the released engine
+            guardrail_refs:
+              - WEB-A11Y-001
+              - WEB-STATE-001
+              - APP-I18N-001
