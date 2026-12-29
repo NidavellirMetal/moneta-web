@@ -16,7 +16,7 @@
     "empty": "No transactions yet.",
     "no_result": "Nothing in {{month}}.",
     "no_expenses": "No expenses in {{month}}.",
-    "transfer_missing": "Two adults are required.",
+    "transfer_missing": "Under Members, mark two adults for the settlement and who pays the joint bills.",
     "transfer_none": "No transfer is needed.",
     "transfer_amount": "{{amount}} to transfer.",
     "transfer_until": "Balance up to the end of {{month}}.",

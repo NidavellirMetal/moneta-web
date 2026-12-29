@@ -33,7 +33,7 @@ void test("each change goes to its own route", async () => {
     "PUT /api/v1/scopes/s1/shares": {},
   }, seen);
   const account = { name: "Conta Teste", kind: "cash", institution: "Banco Teste", currency: "EUR", default_scope_code: null } as const;
-  const member = { display_name: "Membro Teste", kind: "adult", is_settlement_party: true } as const;
+  const member = { display_name: "Membro Teste", kind: "adult", is_settlement_party: true, pays_joint: true } as const;
   const share = { member_id: "m1", share_bp: 10_000, valid_from: "2099-01-01" };
   const results = [
     await actions.createAccount(account),

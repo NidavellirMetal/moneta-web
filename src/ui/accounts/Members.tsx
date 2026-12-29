@@ -21,6 +21,7 @@ const DIALOG = "member";
 const NAME = "member-name";
 const KIND = "member-kind";
 const SETTLES = "member-settles";
+const PAYS = "member-pays";
 const ACTIVE = "member-active";
 /** The limit of the engine. */
 const LONGEST = 80;
@@ -69,19 +70,23 @@ export function Members({ page, actions, onChanged }: SetupProps) {
 
 function Who({ member }: { readonly member: Member }) {
   const { t } = useTranslation();
-  const kind = member.kind === "adult" ? t("accounts.adult") : t("accounts.child");
+  const about = [
+    member.kind === "adult" ? t("accounts.adult") : t("accounts.child"),
+    ...(member.settles ? [t("accounts.settles_short")] : []),
+    ...(member.pays ? [t("accounts.pays_short")] : []),
+  ];
   return (
     <>
       <span className="lines-main">
         <span>{member.name}</span>
-        <span className="muted">{member.settles ? `${kind} · ${t("accounts.settles_short")}` : kind}</span>
+        <span className="muted">{about.join(" · ")}</span>
       </span>
       {member.active ? null : <Badge>{t("accounts.inactive")}</Badge>}
     </>
   );
 }
 
-const NOBODY: Omit<Member, "id"> = { name: "", kind: "adult", settles: true, active: true };
+const NOBODY: Omit<Member, "id"> = { name: "", kind: "adult", settles: true, pays: false, active: true };
 
 function MemberDialog({ member, actions, onSaved, onClose }: {
   readonly member: Member | null;
@@ -94,7 +99,8 @@ function MemberDialog({ member, actions, onSaved, onClose }: {
   const [draft, setDraft] = useState(before);
   const set = (patch: Partial<Member>) => { setDraft((now) => ({ ...now, ...patch })); };
   const name = draft.name.trim();
-  const body = name === "" ? null : { display_name: name, kind: draft.kind, is_settlement_party: draft.kind === "adult" && draft.settles };
+  const settles = draft.kind === "adult" && draft.settles;
+  const body = name === "" ? null : { display_name: name, kind: draft.kind, is_settlement_party: settles, pays_joint: settles && draft.pays };
   return (
     <SaveDialog
       title={member === null ? t("accounts.member_new") : t("accounts.edit_name", { name: member.name })}
@@ -116,7 +122,8 @@ function MemberDialog({ member, actions, onSaved, onClose }: {
             options={[{ id: "adult", name: t("accounts.adult") }, { id: "child", name: t("accounts.child") }]}
             onPick={(kind) => { set({ kind }); }}
           />
-          {draft.kind === "adult" ? <CheckField label={t("accounts.settles")} help={t("accounts.settles_help")} testId={SETTLES} checked={draft.settles} onChange={(settles) => { set({ settles }); }} /> : null}
+          {draft.kind === "adult" ? <CheckField label={t("accounts.settles")} help={t("accounts.settles_help")} testId={SETTLES} checked={draft.settles} onChange={(checked) => { set({ settles: checked }); }} /> : null}
+          {settles ? <CheckField label={t("accounts.pays")} help={t("accounts.pays_help")} testId={PAYS} checked={draft.pays} onChange={(pays) => { set({ pays }); }} /> : null}
           {member === null ? null : <CheckField label={t("accounts.active")} help={t("accounts.active_help")} testId={ACTIVE} checked={draft.active} onChange={(active) => { set({ active }); }} />}
         </>
       )}

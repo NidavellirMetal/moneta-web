@@ -11,9 +11,9 @@ import { renderWithLocale, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, descriptionOf, write } from "../../test/roles.ts";
 import { AccountsScreen } from "./AccountsScreen.tsx";
 
-const ANA: Member = { id: "m1", name: "Membro Fixturea", kind: "adult", settles: true, active: true };
-const BRUNO: Member = { id: "m2", name: "Membro Fixtureb", kind: "adult", settles: true, active: true };
-const RUI: Member = { id: "m3", name: "Membro Fixturec", kind: "child", settles: false, active: false };
+const ANA: Member = { id: "m1", name: "Membro Fixturea", kind: "adult", settles: true, pays: true, active: true };
+const BRUNO: Member = { id: "m2", name: "Membro Fixtureb", kind: "adult", settles: true, pays: false, active: true };
+const RUI: Member = { id: "m3", name: "Membro Fixturec", kind: "child", settles: false, pays: false, active: false };
 const JOINT: Scope = { id: "s1", code: "joint", label: { pt: "Conjunta", en: "Shared" }, joint: true, memberId: "" };
 const OWN: Scope = { id: "s2", code: "personal_a", label: { pt: "Pessoal A", en: "" }, joint: false, memberId: "m1" };
 const BANK: Account = { id: "a1", name: "Conta Teste", kind: "checking", institution: "Banco Teste", currency: "EUR", scopeId: "s1", last4: "1234", closedOn: "", merchantKey: "" };
@@ -132,7 +132,7 @@ void test("a child is never part of the settlement", async (context) => {
   assert.equal(allByRole(host, "checkbox", t("accounts.settles")).length, 0);
   await click(byRole(host, "checkbox", t("accounts.active")));
   await click(byRole(host, "button", t("kit.save")));
-  assert.deepEqual(changes()[0]?.args, ["m2", { display_name: BRUNO.name, kind: "child", is_settlement_party: false, active: false }]);
+  assert.deepEqual(changes()[0]?.args, ["m2", { display_name: BRUNO.name, kind: "child", is_settlement_party: false, pays_joint: false, active: false }]);
 });
 
 void test("a new member needs a name", async (context) => {
@@ -141,9 +141,20 @@ void test("a new member needs a name", async (context) => {
   await click(byRole(host, "button", t("kit.save")));
   assert.deepEqual(changes(), []);
   await write(byRole(host, "textbox", t("accounts.name")), "Membro Novo");
+  await click(byRole(host, "checkbox", t("accounts.pays")));
   await click(byRole(host, "checkbox", t("accounts.settles")));
+  assert.equal(allByRole(host, "checkbox", t("accounts.pays")).length, 0);
   await click(byRole(host, "button", t("kit.save")));
-  assert.deepEqual(changes()[0]?.args, [{ display_name: "Membro Novo", kind: "adult", is_settlement_party: false }]);
+  assert.deepEqual(changes()[0]?.args, [{ display_name: "Membro Novo", kind: "adult", is_settlement_party: false, pays_joint: false }]);
+});
+
+void test("one adult is marked as the one who pays the joint bills", async (context) => {
+  const { host, t, changes } = await open(context, "/accounts/members");
+  assert.equal(textByTestId(host, "members-list").split(t("accounts.pays_short")).length, 2);
+  await click(edit(host, BRUNO.name));
+  await click(byRole(host, "checkbox", t("accounts.pays")));
+  await click(byRole(host, "button", t("kit.save")));
+  assert.deepEqual(changes()[0]?.args, ["m2", { display_name: BRUNO.name, kind: "adult", is_settlement_party: true, pays_joint: true, active: true }]);
 });
 
 void test("a scope is renamed in both languages", async (context) => {

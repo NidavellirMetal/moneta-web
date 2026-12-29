@@ -49,6 +49,8 @@ export interface Member {
   readonly name: string;
   readonly kind: "adult" | "child";
   readonly settles: boolean;
+  /** Pays the joint bills. The other adult transfers a share. */
+  readonly pays: boolean;
   readonly active: boolean;
 }
 
@@ -108,6 +110,7 @@ export interface MemberBody {
   readonly display_name: string;
   readonly kind: "adult" | "child";
   readonly is_settlement_party: boolean;
+  readonly pays_joint: boolean;
 }
 
 export interface ScopeBody {
@@ -155,6 +158,7 @@ export function readMembers(value: unknown): readonly Member[] | null {
     name: text(row.display_name),
     kind: row.kind === "child" ? "child" : "adult",
     settles: row.is_settlement_party === true,
+    pays: row.pays_joint === true,
     active: row.active === true,
   });
 }

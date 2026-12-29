@@ -3181,7 +3181,9 @@ export interface components {
         };
         /**
          * DashboardReport
-         * @description One month. `transfer_minor` is null when no two adults settle.
+         * @description One month.
+         *
+         *     `transfer_minor` is null when no two adults settle, or when no one of them pays the joint bills.
          */
         DashboardReport: {
             /** Month */
@@ -4051,6 +4053,11 @@ export interface components {
              * @default false
              */
             is_settlement_party: boolean;
+            /**
+             * Pays Joint
+             * @default false
+             */
+            pays_joint: boolean;
         };
         /**
          * MemberKind
@@ -4078,6 +4085,8 @@ export interface components {
             kind?: components["schemas"]["MemberKind"] | null;
             /** Is Settlement Party */
             is_settlement_party?: boolean | null;
+            /** Pays Joint */
+            pays_joint?: boolean | null;
             /** Active */
             active?: boolean | null;
         };
@@ -4129,6 +4138,9 @@ export interface components {
         /**
          * MemberView
          * @description A household member. `kind` is `adult` or `child` today.
+         *
+         *     `pays_joint` marks the adult who pays the joint bills. At most one member has it, and the
+         *     settlement needs it to know who owes whom.
          */
         MemberView: {
             /** Id */
@@ -4139,6 +4151,8 @@ export interface components {
             kind: string;
             /** Is Settlement Party */
             is_settlement_party: boolean;
+            /** Pays Joint */
+            pays_joint: boolean;
             /** Active */
             active: boolean;
         };

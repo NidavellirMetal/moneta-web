@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "moneta-engine",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -9461,7 +9461,7 @@
           "merchants"
         ],
         "title": "DashboardReport",
-        "description": "One month. `transfer_minor` is null when no two adults settle."
+        "description": "One month.\n\n`transfer_minor` is null when no two adults settle, or when no one of them pays the joint bills."
       },
       "DebitBody": {
         "properties": {
@@ -11743,6 +11743,11 @@
             "type": "boolean",
             "title": "Is Settlement Party",
             "default": false
+          },
+          "pays_joint": {
+            "type": "boolean",
+            "title": "Pays Joint",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -11827,6 +11832,17 @@
               }
             ],
             "title": "Is Settlement Party"
+          },
+          "pays_joint": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pays Joint"
           },
           "active": {
             "anyOf": [
@@ -11982,6 +11998,10 @@
             "type": "boolean",
             "title": "Is Settlement Party"
           },
+          "pays_joint": {
+            "type": "boolean",
+            "title": "Pays Joint"
+          },
           "active": {
             "type": "boolean",
             "title": "Active"
@@ -11993,10 +12013,11 @@
           "display_name",
           "kind",
           "is_settlement_party",
+          "pays_joint",
           "active"
         ],
         "title": "MemberView",
-        "description": "A household member. `kind` is `adult` or `child` today."
+        "description": "A household member. `kind` is `adult` or `child` today.\n\n`pays_joint` marks the adult who pays the joint bills. At most one member has it, and the\nsettlement needs it to know who owes whom."
       },
       "MerchantAmount": {
         "properties": {

@@ -16,7 +16,7 @@
     "empty": "Ainda não há movimentos.",
     "no_result": "Sem movimentos em {{month}}.",
     "no_expenses": "Sem despesas em {{month}}.",
-    "transfer_missing": "Faltam dois adultos.",
+    "transfer_missing": "Em Membros, indique dois adultos no acerto e quem paga as contas conjuntas.",
     "transfer_none": "Não é necessário transferir.",
     "transfer_amount": "Há {{amount}} a transferir.",
     "transfer_until": "Saldo até ao fim de {{month}}.",
