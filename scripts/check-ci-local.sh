@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: node-quality required
-# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build smoke image-checks publish version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder mutation eol-node browser
+# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build smoke image-checks publish version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder mutation eol-node browser review-dates
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -151,6 +151,7 @@ workflow_lint() {
 	actionlint
 	sh scripts/check-no-data-files.sh
 	sh scripts/check-pins.sh
+	sh scripts/check-review-dates.sh
 }
 
 # Each part writes its own log. The logs print in order, and one failed part fails the run.
@@ -184,7 +185,7 @@ python3 "${COMMON}/scripts/contract_lock.py" --lock vendor/moneta/contract.lock.
 git diff --exit-code -- src/generated
 
 ran node-quality docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract
-ran lint build smoke image-checks version-preflight browser
+ran lint build smoke image-checks version-preflight browser review-dates
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped required "an aggregate of GitHub job results"

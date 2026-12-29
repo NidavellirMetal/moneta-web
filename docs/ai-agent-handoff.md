@@ -184,10 +184,10 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Suggested next work
 
-1. Move the homelab stack to `v0.3.0` and engine `v0.4.0`, with the new health check.
+1. MW-012: revamp the design. Start with T1 and T2; the household chooses the direction before a page is rebuilt.
 2. The first script of the page is about 800 kB before compression. Load the pages of the setup group on demand.
 3. Conditions on an account, a type, a currency, or a day cannot be changed in the rule editor. It keeps them.
 4. The list of transactions is not virtual. Look at it again if a long list becomes slow.
 5. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-28 (0.3.0: the report by beneficiary, the lines that block a revert, Node 26, and the new owner. 0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*
+*Last updated: 2026-12-29 (the homelab runs 0.3.0 with engine 0.4.0, and MW-012 is open. 0.3.0: the report by beneficiary, the lines that block a revert, Node 26, and the new owner. 0.2.1: money out in red. Release 0.2.0: every page rebuilt, the defects of the final review fixed, and the contract of engine `v0.3.1`).*
